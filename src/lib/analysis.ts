@@ -222,6 +222,11 @@ export function buildMoves(moves: Move[], evals: PositionEval[]): MoveReview[] {
   });
 }
 
+function sideAccuracy(moves: MoveReview[], side: Side): number | null {
+  const xs = moves.filter((m) => m.color === side).map((m) => m.accuracy);
+  return xs.length ? Math.round(mean(xs)) : null;
+}
+
 function mean(xs: number[]) {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
 }
@@ -244,8 +249,8 @@ export async function reviewGame(
     evals,
     moves: reviewed,
     accuracy: {
-      w: Math.round(mean(reviewed.filter((m) => m.color === "w").map((m) => m.accuracy))),
-      b: Math.round(mean(reviewed.filter((m) => m.color === "b").map((m) => m.accuracy))),
+      w: sideAccuracy(reviewed, "w"),
+      b: sideAccuracy(reviewed, "b"),
     },
     analysedAt: Date.now(),
   };

@@ -18,13 +18,19 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
-function write(key: string, value: unknown) {
+/** Returns false when the browser refuses (storage full or blocked), so callers can tell the player. */
+function write(key: string, value: unknown, notify = true): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
-    window.dispatchEvent(new Event("kibitz:change"));
+    if (notify) window.dispatchEvent(new Event("kibitz:change"));
+    return true;
   } catch {
-    // Storage full or blocked: the review still works for this visit.
+    return false;
   }
+}
+
+function notifyChange() {
+  window.dispatchEvent(new Event("kibitz:change"));
 }
 
 export const getSettings = () => read<Settings>(SETTINGS, {});
@@ -41,10 +47,13 @@ export function listGames(): StoredGame[] {
     .sort((a, b) => b.endTime - a.endTime);
 }
 
-export function saveGame(g: StoredGame) {
+/** Saves one game. Returns false if the browser's storage is full. */
+export function saveGame(g: StoredGame): boolean {
+  if (!write(GAME + g.id, g, false)) return false;
   const index = read<string[]>(INDEX, []);
-  if (!index.includes(g.id)) write(INDEX, [g.id, ...index]);
-  write(GAME + g.id, g);
+  if (!index.includes(g.id)) write(INDEX, [g.id, ...index], false);
+  notifyChange();
+  return true;
 }
 
 /** Works out which side the user played from their saved usernames. */
@@ -55,11 +64,28 @@ export function guessUserColor(g: GameMeta, s = getSettings()): Side | undefined
   return undefined;
 }
 
-export function upsertImported(g: GameMeta): StoredGame {
+function merge(g: GameMeta, s: Settings): StoredGame {
   const existing = getGame(g.id);
-  const stored: StoredGame = { ...g, ...existing, userColor: existing?.userColor ?? guessUserColor(g) };
+  return { ...g, ...existing, userColor: existing?.userColor ?? guessUserColor(g, s) };
+}
+
+export function upsertImported(g: GameMeta): StoredGame {
+  const stored = merge(g, getSettings());
   saveGame(stored);
   return stored;
+}
+
+/** Saves a batch of imported games with one index write and one change event. */
+export function upsertMany(games: GameMeta[]) {
+  const s = getSettings();
+  const index = read<string[]>(INDEX, []);
+  const added: string[] = [];
+  for (const g of games) {
+    if (!write(GAME + g.id, merge(g, s), false)) break;
+    if (!index.includes(g.id)) added.push(g.id);
+  }
+  if (added.length) write(INDEX, [...added, ...index], false);
+  notifyChange();
 }
 
 // React bindings: subscribe to localStorage so components re-render when games or settings change.

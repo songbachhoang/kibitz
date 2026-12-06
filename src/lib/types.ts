@@ -61,7 +61,7 @@ export type Review = {
   depth: number;
   evals: PositionEval[]; // length = plies + 1
   moves: MoveReview[];
-  accuracy: { w: number; b: number };
+  accuracy: { w: number | null; b: number | null }; // null when that side made no moves
   analysedAt: number;
 };
 

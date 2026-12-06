@@ -21,6 +21,18 @@ function hash(s: string) {
   return (h >>> 0).toString(36);
 }
 
+/** Lichess paths that look like 8-character game ids but aren't games. */
+export const LICHESS_RESERVED = new Set(["analysis", "training", "practice", "tutorial", "streamer", "learning", "tournament"]);
+
+/** Same id the username import gives a game, so pasting an imported game doesn't make a second copy. */
+function siteId(url?: string): Pick<GameMeta, "id" | "source"> | null {
+  const cc = url && /chess\.com\/game\/(live|daily)\/(\d+)/.exec(url);
+  if (cc) return { id: `chesscom-${cc[1]}-${cc[2]}`, source: "chesscom" };
+  const li = url && /lichess\.org\/([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?(?:[/?#]|$)/.exec(url);
+  if (li && !LICHESS_RESERVED.has(li[1].toLowerCase())) return { id: `lichess-${li[1]}`, source: "lichess" };
+  return null;
+}
+
 /** Builds GameMeta from pasted PGN. Throws with a readable message if it isn't a game. */
 export function metaFromPgn(pgn: string): GameMeta {
   let parsed: ParsedGame;
@@ -34,10 +46,12 @@ export function metaFromPgn(pgn: string): GameMeta {
   const date = h.UTCDate ?? h.Date;
   const t = date ? Date.parse(date.replace(/\./g, "-")) : NaN;
   const elo = (v?: string) => (v && /^\d+$/.test(v) ? Number(v) : undefined);
+  const url = [h.Link, h.Site].find((v) => v?.startsWith("http"));
   return {
     id: `pgn-${hash(parsed.moves.map((m) => m.lan).join(" ") + (h.White ?? "") + (h.Date ?? ""))}`,
     source: "pgn",
-    url: [h.Link, h.Site].find((v) => v?.startsWith("http")),
+    ...siteId(url),
+    url,
     pgn,
     white: h.White ?? "White",
     black: h.Black ?? "Black",

@@ -13,15 +13,35 @@ export class Engine {
   private ready: Promise<void>;
   private queue: Promise<unknown> = Promise.resolve();
   private listener: ((line: string) => void) | null = null;
+  private fail: ((e: Error) => void) | null = null;
+  private dead: Error | null = null;
 
-  constructor(multiPv = 2) {
+  constructor(multiPv = 2, startTimeoutMs = 20_000) {
     this.worker = new Worker(ENGINE_URL);
     this.worker.onmessage = (e: MessageEvent<string>) => this.listener?.(String(e.data));
+    // A missing file, a WASM compile error or a crash inside the worker: fail every pending wait instead of hanging.
+    this.worker.onerror = (e) => {
+      e.preventDefault();
+      this.die(new Error("engine-crashed"));
+    };
+    this.worker.onmessageerror = () => this.die(new Error("engine-crashed"));
+    const timeout = setTimeout(() => this.die(new Error("engine-timeout")), startTimeoutMs);
     this.ready = this.waitFor("uciok", () => this.send("uci")).then(async () => {
       this.send(`setoption name MultiPV value ${multiPv}`);
       this.send("setoption name Hash value 32");
       await this.waitFor("readyok", () => this.send("isready"));
+      clearTimeout(timeout);
     });
+    this.ready.catch(() => clearTimeout(timeout));
+  }
+
+  private die(err: Error) {
+    if (this.dead) return;
+    this.dead = err;
+    this.listener = null;
+    this.fail?.(err);
+    this.fail = null;
+    this.worker.terminate();
   }
 
   private send(cmd: string) {
@@ -29,11 +49,14 @@ export class Engine {
   }
 
   private waitFor(token: string, start: () => void, onLine?: (l: string) => void) {
-    return new Promise<void>((resolve) => {
+    return new Promise<void>((resolve, reject) => {
+      if (this.dead) return reject(this.dead);
+      this.fail = reject;
       this.listener = (line) => {
         onLine?.(line);
         if (line.startsWith(token)) {
           this.listener = null;
+          this.fail = null;
           resolve();
         }
       };
@@ -73,6 +96,9 @@ export class Engine {
   }
 
   terminate() {
+    this.dead ??= new Error("engine-stopped");
+    this.listener = null;
+    this.fail = null;
     this.worker.terminate();
   }
 }

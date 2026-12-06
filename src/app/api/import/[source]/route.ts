@@ -24,11 +24,17 @@ function chesscomResult(g: ChesscomGame) {
   return "1/2-1/2";
 }
 
+/** Live and daily games have separate id sequences, so the type is part of the id. */
+function chesscomId(url: string) {
+  const [type, num] = url.split("/").slice(-2);
+  return `chesscom-${type}-${num}`;
+}
+
 function openingFromEcoUrl(eco?: string) {
   if (!eco) return undefined;
   const slug = eco.split("/openings/")[1];
   if (!slug) return undefined;
-  return slug.replace(/-\d.*$/, "").replace(/-/g, " ");
+  return slug.replace(/-with-.*$/, "").replace(/-\d.*$/, "").replace(/-/g, " ");
 }
 
 async function chesscom(username: string): Promise<GameMeta[]> {
@@ -46,7 +52,7 @@ async function chesscom(username: string): Promise<GameMeta[]> {
     if (games.length >= MAX_GAMES) break;
   }
   return games.slice(0, MAX_GAMES).map((g) => ({
-    id: `chesscom-${g.url.split("/").pop()}`,
+    id: chesscomId(g.url),
     source: "chesscom",
     url: g.url,
     pgn: g.pgn!,

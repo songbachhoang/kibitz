@@ -16,8 +16,11 @@ Product plan with mock-ups: https://claude.ai/artifact/9pjGpCzKEBooqV7WKsQfjU
   GPL-3: the footer links to the engine source.
 - **Web first.** Username import makes sharing unnecessary; the phone app with "Share → Kibitz"
   comes in weeks 11–15.
-- **Look:** blue-slate board (#dfe6f2 / #7b93b8), ink blue #1a2747, coral for mistakes, green for
-  best moves, Familjen Grotesk + Inter. Our own move labels; no Chess.com badges.
+- **Look:** Untitled UI React (open-source, MIT; React Aria underneath), copied into
+  `src/components/base` with its CLI, Inter type. Chosen 2026-12-06 after the first hand-rolled
+  look read as "AI-made". Board stays blue-slate (#dfe6f2 / #7b93b8). Our own move labels as
+  Untitled badges; no Chess.com badges. Build new screens from Untitled components and tokens
+  (`bg-primary`, `text-tertiary`, `ring-secondary`…), not one-off colours.
 - **Name:** "Kibitz" is a working name. Trademark and domain check still to do.
 
 ## Phases
@@ -40,6 +43,12 @@ Done:
       2 misses, "show me", summary, results saved per game
 - [x] My progress: accuracy by month, accuracy and mistakes by phase with a headline weak spot,
       winning positions not converted, openings table, fix-it record
+- [x] Whole app restyled in Untitled UI React (games, review, Fix it now, progress; mobile to 375px)
+- [x] Code review fixes: engine load errors and a 20s start timeout surface a message; a full
+      browser storage shows a warning instead of silently dropping reviews (saved reviews drop
+      engine lines, ~35 KB a game); a side with no moves gets no accuracy instead of 0%; Chess.com
+      ids include live/daily; a pasted PGN of an imported game merges instead of duplicating;
+      underpromotions solvable in Fix it; one change event per background refresh
 
 Still to do in this phase:
 - [ ] Accounts + server copy of games (today everything is in localStorage, one browser only)
@@ -71,7 +80,8 @@ npm run dev
 
 ## Known limits (v0.1)
 
-- Games and progress live in one browser's localStorage; clearing site data loses them.
+- Games and progress live in one browser's localStorage; clearing site data loses them, and a
+  heavy player fills it after roughly 150 reviewed games (the app warns when it's full).
 - Explanations are rule-based. They're accurate about material and mate, but generic for
   positional mistakes ("your winning chances drop from 46% to 32%").
 - The lite engine at depth 14 is far stronger than any human, but it can disagree with
