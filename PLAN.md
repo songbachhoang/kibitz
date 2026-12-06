@@ -55,7 +55,10 @@ Still to do in this phase:
 - [ ] Shareable review link (needs the server copy)
 - [ ] Better explanations: language-model "why" from engine lines, cached per position (the one real cost)
 - [ ] Weighted / harmonic accuracy like Lichess; "book" moves for the first plies
-- [ ] Deploy: GitHub repo, Vercel project, per-PR previews with a smoke test
+- [x] Deploy: private repo songbachhoang/kibitz, Vercel project `oss-free/kibitz`, live at
+      https://kibitz-lac.vercel.app (first deploy 2026-12-06 from the CLI)
+- [ ] Connect the Vercel GitHub app to the repo (needs the repo added to the app's access list on
+      GitHub), so every PR gets a preview; then a CI smoke test against the preview
       (import a known public game → review page loads → engine finishes)
 - [ ] Launch basics: real 404, robots/sitemap, OG image, favicons, privacy page
 
