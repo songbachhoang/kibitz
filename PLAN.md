@@ -18,8 +18,26 @@ below is parked, not pending). Decided:
   if the week-1 gate fails (85-ply review under 30 s on an iPhone and a mid-range Android).
 - expo-sqlite for games (no 5 MB cap), direct Chess.com/Lichess API calls (no server), share-in via
   expo-share-intent. App in `mobile/`, sharing `src/lib`.
-- **Waiting on Bach:** sign-off on the native plan screens before building; Stockfish GPL-3 vs the
-  app stores (publish our source like Lichess, or ship the engine separately) before submission.
+- Bach approved the native plan 2026-12-06; **week 1 (engine + board on phones) in progress**.
+
+### Native week 1 · engine + board on phones
+
+Done (2026-12-06):
+- [x] `mobile/`: Expo SDK 56 + expo-router + NativeWind + RN Reusables (card, button, badge, progress)
+- [x] UCI protocol split into `src/lib/uci.ts`, shared by the web worker and the phone's WebView
+- [x] Stockfish 19 lite WASM in a hidden WebView (`mobile/engine/`): wasm sent in as base64, worker
+      from a blob URL, crash → reload, timeouts reject instead of hanging
+- [x] Skia board (react-native-chessboard): drag a piece, Back/Next, last-move highlight
+- [x] Engine-check screen: full review of an 85-ply game, timed, accuracy + move card
+- [x] **iPhone 17 simulator (iOS 26.5): 85 plies at depth 14 in 10.5 s (122 ms/position) — under
+      the 30 s gate.** The simulator runs on the Mac's CPU, so this is an upper bound on speed.
+
+Still to do before week 1 is closed:
+- [ ] Same check on a real iPhone (needs Bach's device + a signing team)
+- [ ] Same check on a mid-range Android (no emulator on this Mac yet)
+- **Waiting on Bach before store submission:** Stockfish GPL-3 vs the app stores (publish our
+  source like Lichess, or ship the engine separately); the real bundle id (today the placeholder
+  `app.kibitz.mobile`) and the name check.
 
 ## Decisions so far
 
