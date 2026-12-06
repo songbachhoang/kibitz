@@ -3,7 +3,7 @@ import { AlertTriangle, ChevronLeft, ChevronLeftDouble, ChevronRight, ChevronRig
 import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CLASS_LABEL, formatEval, reviewGame, uciToSan } from "@/lib/analysis";
-import { Engine } from "@/lib/engine";
+import { createWebEngine, type Engine } from "@/lib/engine";
 import { parseGame } from "@/lib/pgn";
 import { saveGame, useStoredGame } from "@/lib/storage";
 import type { MoveReview, PositionEval, Review, Side, StoredGame } from "@/lib/types";
@@ -64,7 +64,7 @@ export function ReviewClient({ params }: { params: Promise<{ id: string }> }) {
     Promise.resolve()
       .then(() => {
         try {
-          engine = new Engine(2);
+          engine = createWebEngine(2);
         } catch {
           throw new Error("Your browser couldn't start the chess engine. Try a recent Chrome, Safari or Firefox.");
         }

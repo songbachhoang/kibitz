@@ -1,5 +1,5 @@
 import { Chess, type Move, type PieceSymbol } from "chess.js";
-import type { Engine } from "./engine";
+import type { Engine } from "./uci";
 import { parseGame } from "./pgn";
 import type { MoveClass, MoveReview, PositionEval, Review, Side } from "./types";
 

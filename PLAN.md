@@ -5,6 +5,39 @@ Lichess, review them with Stockfish running in their own browser, fix their mist
 and build a long-term profile that drives what they train.
 
 Product plan with mock-ups: https://claude.ai/artifact/9pjGpCzKEBooqV7WKsQfjU
+Native app plan, screens and style sample: https://claude.ai/artifact/4t523hxetx8Ypqs288cR66
+
+## 2026-12-06: going native
+
+Bach doesn't want a web app: Kibitz becomes an iPhone + Android app first. The web version stays
+live at https://kibitz-lac.vercel.app as a demo, with no new work (so the Vercel GitHub connection
+below is parked, not pending). Decided:
+- Expo + expo-router, components from **RN Reusables** (shadcn/ui for React Native, NativeWind) —
+  Bach's pick over gluestack-ui and Tamagui.
+- Stockfish 19 lite WASM in a hidden WebView first (same engine as the web); a native module only
+  if the week-1 gate fails (85-ply review under 30 s on an iPhone and a mid-range Android).
+- expo-sqlite for games (no 5 MB cap), direct Chess.com/Lichess API calls (no server), share-in via
+  expo-share-intent. App in `mobile/`, sharing `src/lib`.
+- Bach approved the native plan 2026-12-06; **week 1 (engine + board on phones) in progress**.
+
+### Native week 1 · engine + board on phones
+
+Done (2026-12-06):
+- [x] `mobile/`: Expo SDK 56 + expo-router + NativeWind + RN Reusables (card, button, badge, progress)
+- [x] UCI protocol split into `src/lib/uci.ts`, shared by the web worker and the phone's WebView
+- [x] Stockfish 19 lite WASM in a hidden WebView (`mobile/engine/`): wasm sent in as base64, worker
+      from a blob URL, crash → reload, timeouts reject instead of hanging
+- [x] Skia board (react-native-chessboard): drag a piece, Back/Next, last-move highlight
+- [x] Engine-check screen: full review of an 85-ply game, timed, accuracy + move card
+- [x] **iPhone 17 simulator (iOS 26.5): 85 plies at depth 14 in 10.5 s (122 ms/position) — under
+      the 30 s gate.** The simulator runs on the Mac's CPU, so this is an upper bound on speed.
+
+Still to do before week 1 is closed:
+- [ ] Same check on a real iPhone (needs Bach's device + a signing team)
+- [ ] Same check on a mid-range Android (no emulator on this Mac yet)
+- **Waiting on Bach before store submission:** Stockfish GPL-3 vs the app stores (publish our
+  source like Lichess, or ship the engine separately); the real bundle id (today the placeholder
+  `app.kibitz.mobile`) and the name check.
 
 ## Decisions so far
 
@@ -57,7 +90,7 @@ Still to do in this phase:
 - [ ] Weighted / harmonic accuracy like Lichess; "book" moves for the first plies
 - [x] Deploy: private repo songbachhoang/kibitz, Vercel project `oss-free/kibitz`, live at
       https://kibitz-lac.vercel.app (first deploy 2026-12-06 from the CLI)
-- [ ] Connect the Vercel GitHub app to the repo (needs the repo added to the app's access list on
+- [ ] (parked: web is demo-only) Connect the Vercel GitHub app to the repo (needs the repo added to the app's access list on
       GitHub), so every PR gets a preview; then a CI smoke test against the preview
       (import a known public game → review page loads → engine finishes)
 - [ ] Launch basics: real 404, robots/sitemap, OG image, favicons, privacy page
