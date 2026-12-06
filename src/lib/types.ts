@@ -1,0 +1,72 @@
+export type Source = "chesscom" | "lichess" | "pgn";
+export type Side = "w" | "b";
+
+/** A game as it arrives from an import, before any review. */
+export type GameMeta = {
+  id: string;
+  source: Source;
+  url?: string;
+  pgn: string;
+  white: string;
+  black: string;
+  whiteElo?: number;
+  blackElo?: number;
+  result: string; // "1-0" | "0-1" | "1/2-1/2" | "*"
+  endTime: number; // ms epoch
+  timeClass?: string; // bullet | blitz | rapid | classical | daily
+  opening?: string;
+};
+
+/** Engine view of one position, always from White's point of view. */
+export type PositionEval = {
+  fen: string;
+  cp?: number; // centipawns, White POV
+  mate?: number; // moves to mate, + for White, - for Black
+  best?: string; // best move in UCI
+  pv: string[]; // principal variation (UCI) from this position
+  second?: { cp?: number; mate?: number; move: string }; // MultiPV line 2
+  depth: number;
+};
+
+export type MoveClass =
+  | "best"
+  | "excellent"
+  | "good"
+  | "inaccuracy"
+  | "mistake"
+  | "blunder";
+
+export type MoveReview = {
+  ply: number; // 1-based ply index
+  san: string;
+  uci: string;
+  color: Side;
+  cls: MoveClass;
+  winBefore: number; // mover's win % before the move
+  winAfter: number; // mover's win % after the move
+  loss: number; // win % points lost
+  accuracy: number; // 0..100
+  bestSan?: string;
+  explanation?: string;
+  phase: "opening" | "middlegame" | "endgame";
+};
+
+export type FixResult = {
+  ply: number;
+  outcome: "first-try" | "solved" | "revealed";
+  at: number;
+};
+
+export type Review = {
+  depth: number;
+  evals: PositionEval[]; // length = plies + 1
+  moves: MoveReview[];
+  accuracy: { w: number; b: number };
+  analysedAt: number;
+};
+
+export type StoredGame = GameMeta & {
+  userColor?: Side;
+  review?: Review;
+  fixes?: FixResult[];
+};

@@ -1,26 +1,143 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #10141d);
+  --panel: light-dark(#f5f7fb, #171d2a);
+  --card: light-dark(#ffffff, #1b2232);
+  --ink: light-dark(#14192a, #e8ebf2);
+  --soft: light-dark(#5a6278, #a3abbf);
+  --line: light-dark(#e2e6ee, #2a3245);
+  --deep: #1a2747;
+  --deep-ink: light-dark(#1a2747, #9fb4e6);
+  --sq-light: #dfe6f2;
+  --sq-dark: #7b93b8;
+  --coral: #ff5a4e;
+  --leaf: #2fa866;
+  --sun: #f2c94c;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-deep: var(--deep);
+  --color-deep-ink: var(--deep-ink);
+  --color-coral: var(--coral);
+  --color-leaf: var(--leaf);
+  --color-sun: var(--sun);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-familjen), var(--font-inter), sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  min-width: 0;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-familjen), var(--font-inter), sans-serif;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--deep) 60%, #6f8fd6);
+  outline-offset: 2px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 15px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--deep-ink);
+  cursor: pointer;
+}
+.btn:hover {
+  border-color: color-mix(in srgb, var(--deep-ink) 40%, var(--line));
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn-pri {
+  background: var(--deep);
+  border-color: var(--deep);
+  color: #fff;
+}
+.btn-pri:hover {
+  background: #24365f;
+}
+
+.field {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.tag {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.t-best,
+.t-excellent {
+  background: light-dark(#dcf3e5, #173b28);
+  color: light-dark(#1d7a47, #7fdca6);
+}
+.t-good {
+  background: light-dark(#e8edf7, #222c42);
+  color: light-dark(#3b4a6e, #b9c6e6);
+}
+.t-inaccuracy {
+  background: light-dark(#fdf1cf, #3d3416);
+  color: light-dark(#8a6500, #f2d27a);
+}
+.t-mistake {
+  background: light-dark(#ffe9d6, #43291a);
+  color: light-dark(#a24a00, #ffb27a);
+}
+.t-blunder {
+  background: light-dark(#ffe3e0, #451d1b);
+  color: light-dark(#b3261e, #ff9a92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
