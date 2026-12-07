@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
-import { createNativeEngine } from '@/engine/native-engine';
+import { createNativeEngine, useEngineInfo } from '@/engine/native-engine';
 import { SAMPLE_GAME } from '@/lib/sample-game';
 import { CLASS_LABEL, reviewGame } from '@lib/analysis';
 import { parseGame } from '@lib/pgn';
@@ -17,12 +17,16 @@ import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
 // Week 1 of the native plan: prove Stockfish (WASM in a hidden WebView) and the Skia board on real
 // phones. Gate: an 85-ply game reviewed at depth 14 in under 30 s.
 const DEPTH = 14;
+const RECHECK_DEPTH = 18; // second pass on the moves that matter
 const GATE_MS = 30_000;
 const BOARD = { white: '#dfe6f2', black: '#7b93b8' };
 
 type Run = { done: number; total: number; startedAt: number; finishedAt?: number; review?: Review; error?: string };
 
 const BADGE: Record<MoveReview['cls'], string> = {
+  book: 'bg-secondary',
+  brilliant: 'bg-sky-100 dark:bg-sky-950',
+  great: 'bg-blue-100 dark:bg-blue-950',
   best: 'bg-green-100 dark:bg-green-950',
   excellent: 'bg-green-100 dark:bg-green-950',
   good: 'bg-secondary',
@@ -30,6 +34,8 @@ const BADGE: Record<MoveReview['cls'], string> = {
   mistake: 'bg-orange-100 dark:bg-orange-950',
   blunder: 'bg-red-100 dark:bg-red-950',
 };
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default function EngineCheck() {
   const { width } = useWindowDimensions();
@@ -40,6 +46,7 @@ export default function EngineCheck() {
   const [, tick] = React.useState(0);
   const engine = React.useRef<Engine | null>(null);
   const board = React.useRef<ChessboardRef>(null);
+  const info = useEngineInfo();
 
   React.useEffect(() => () => engine.current?.terminate(), []);
 
@@ -65,7 +72,9 @@ export default function EngineCheck() {
     // Only this run's callbacks may update the screen (a stopped engine rejects its last search).
     const update = (f: (r: Run) => Run) => setRun((r) => (r && r.startedAt === startedAt ? f(r) : r));
     setRun({ done: 0, total: game.fens.length, startedAt });
-    reviewGame(SAMPLE_GAME.pgn, e, DEPTH, (done, total) => update((r) => ({ ...r, done, total })))
+    reviewGame(SAMPLE_GAME.pgn, e, DEPTH, (done, total) => update((r) => ({ ...r, done, total })), {
+      recheckDepth: RECHECK_DEPTH,
+    })
       .then((review) => {
         update((r) => ({ ...r, review, finishedAt: Date.now() }));
         const firstBad = review.moves.find((m) => m.color === 'w' && (m.cls === 'mistake' || m.cls === 'blunder'));
@@ -95,7 +104,11 @@ export default function EngineCheck() {
               {SAMPLE_GAME.white} vs {SAMPLE_GAME.black}
             </CardTitle>
             <CardDescription>
-              Blitz · {game.moves.length} plies · Stockfish 19 lite at depth {DEPTH}
+              Blitz · {game.moves.length} plies · {info.name} at depth {DEPTH}
+            </CardDescription>
+            <CardDescription>
+              {info.loaded ? `Engine loaded in ${((info.loadMs ?? 0) / 1000).toFixed(1)} s` : 'Loading the engine…'}
+              {info.fellBack ? ` · full network failed (${info.fellBack}), using lite` : ''}
             </CardDescription>
           </CardHeader>
           <CardContent className="gap-3">
@@ -126,8 +139,13 @@ export default function EngineCheck() {
                   <Text className="text-foreground">{elapsed < GATE_MS ? 'Under 30 s' : 'Over 30 s'}</Text>
                 </Badge>
               </View>
+              {review.opening && (
+                <CardDescription>
+                  {review.opening.eco} {review.opening.name} · {review.bookPlies} book plies
+                </CardDescription>
+              )}
               <CardDescription>
-                {Math.round(elapsed / run.total)} ms per position on {Platform.OS} {String(Platform.Version)}
+                {game.fens.length} positions at depth {DEPTH} + {run.total - game.fens.length} rechecked at {RECHECK_DEPTH} · {info.name} · {Platform.OS} {String(Platform.Version)}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex-row gap-3">
@@ -136,7 +154,10 @@ export default function EngineCheck() {
                   <Text className="text-sm text-muted-foreground">{side === 'w' ? SAMPLE_GAME.white : SAMPLE_GAME.black}</Text>
                   <Text className="text-2xl font-semibold tabular-nums">{review.accuracy[side] ?? '–'}%</Text>
                   <Text className="text-xs text-muted-foreground">
-                    {count(side, ['mistake'])} mistakes · {count(side, ['blunder'])} blunders
+                    {plural(count(side, ['mistake']), 'mistake')} · {plural(count(side, ['blunder']), 'blunder')}
+                  </Text>
+                  <Text className="text-xs text-muted-foreground">
+                    {count(side, ['brilliant'])} brilliant · {count(side, ['great'])} great
                   </Text>
                 </View>
               ))}

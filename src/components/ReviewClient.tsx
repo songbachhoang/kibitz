@@ -19,9 +19,11 @@ import { FixSession, fixTargets } from "./FixSession";
 
 const DEPTH = 14;
 const FLAGGED = new Set(["inaccuracy", "mistake", "blunder"]);
-const SYMBOL: Partial<Record<MoveReview["cls"], string>> = { inaccuracy: "?!", mistake: "?", blunder: "??", best: "★" };
+const SYMBOL: Partial<Record<MoveReview["cls"], string>> = { inaccuracy: "?!", mistake: "?", blunder: "??", best: "★", great: "!", brilliant: "!!" };
 
 function praise(m: MoveReview) {
+  if (m.explanation) return m.explanation; // great and brilliant moves carry their own note
+  if (m.cls === "book") return "Opening theory: a well-known move in this position.";
   if (m.cls === "best") return "The engine's top choice.";
   if (m.cls === "excellent") return "Excellent: practically as strong as the engine's choice.";
   return m.bestSan && m.bestSan !== m.san ? `A good move. ${m.bestSan} was slightly more precise.` : "A good move.";
@@ -361,6 +363,9 @@ export function ReviewClient({ params }: { params: Promise<{ id: string }> }) {
 }
 
 const BADGE = {
+  book: "gray",
+  brilliant: "sky",
+  great: "blue",
   best: "success",
   excellent: "success",
   good: "gray",
