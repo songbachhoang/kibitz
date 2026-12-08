@@ -53,7 +53,25 @@ function ensureReady(): Promise<boolean | null> {
   return ready;
 }
 
+/**
+ * Ready without showing any form: true only if this session's setup already said yes, or the answer
+ * saved on the phone allows ads. Used inside the app's screens, where a consent form must never pop up.
+ */
+async function readyQuietly(): Promise<boolean> {
+  if (ready && (await ready) === true) return true;
+  const info = await AdsConsent.getConsentInfo().catch(() => null);
+  if (!info?.canRequestAds) return false;
+  await mobileAds().setRequestConfiguration({ maxAdContentRating: MaxAdContentRating.G });
+  await mobileAds().initialize();
+  ready ??= Promise.resolve(true);
+  return true;
+}
+
+/** A load that hasn't answered in this long is given up, so the next lesson can start a new one. */
+const LOAD_STUCK_MS = 60_000;
+
 let ad: InterstitialAd | null = null;
+let loadStartedAt = 0;
 let loadedAt = 0;
 let showing = false;
 
@@ -73,12 +91,18 @@ export const sdk: AdSdk = {
 
   setup: ensureReady,
 
+  readyQuietly,
+
   load(unitId) {
     if (showing) return;
-    if (ad && (!ad.loaded || Date.now() - loadedAt < LOADED_FOR_MS)) return; // loading, or loaded and fresh
+    const now = Date.now();
+    const loading = !!ad && !ad.loaded && now - loadStartedAt < LOAD_STUCK_MS;
+    const fresh = !!ad?.loaded && now - loadedAt < LOADED_FOR_MS;
+    if (loading || fresh) return;
     drop();
     const next = InterstitialAd.createForAdRequest(unitId, { requestNonPersonalizedAdsOnly: true });
     ad = next;
+    loadStartedAt = now;
     next.addAdEventListener(AdEventType.LOADED, () => {
       if (ad === next) loadedAt = Date.now();
     });

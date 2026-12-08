@@ -270,7 +270,12 @@ Fields with their limits.
   username a player types to Chess.com's or Lichess's public API. Confirm the answers against the
   import code once it ships, because both stores have their own rules on data sent to third
   parties. Recheck too if analytics or crash reporting is added. The release that turns on ads
-  changes both forms: see [docs/privacy-with-ads.md](privacy-with-ads.md).
+  changes both forms: see [docs/privacy-with-ads.md](privacy-with-ads.md). Builds before then
+  already contain Google's ads SDK, switched off (no real IDs, so it never starts, and Android blocks
+  the advertising ID), but its own iOS privacy manifest is still in the binary and lists the data it
+  *would* collect. Before submitting a build with "Data Not Collected", open Xcode's privacy report
+  for the archive and be ready to explain in App Review notes that the SDK is inactive; if Apple
+  objects, declare Google's types or ship that build without the SDK.
 - **Copyright:** `2026 {company}`.
 - **App Review notes:** "No sign-in. Tap a sample game, then Review this game, then Make it a
   lesson. The chess engine runs on the device." Add import instructions once it ships.

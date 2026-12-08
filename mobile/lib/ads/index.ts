@@ -19,14 +19,18 @@ export async function startAds(now = Date.now()) {
   const saved = getAdState();
   const state = withFirstOpen(saved, now);
   if (state !== saved) setAdState(state);
-  if (pastFirstDay(state, now)) await sdk.setup();
+  if (pastFirstDay(state, now)) {
+    await sdk.setup();
+    consentChanged();
+  }
 }
 
 /** When a lesson opens: if an ad may show today, load one in the background so it is ready at Done. */
 export async function prepareAd(now = Date.now()) {
   const unit = sdk.unitId();
   if (!adsActive || !unit || !canShowAd(getAdState(), now)) return;
-  if ((await sdk.setup()) === true) sdk.load(unit);
+  // Never the consent form here: that belongs to launch (startAds), not to a lesson.
+  if (await sdk.readyQuietly()) sdk.load(unit);
 }
 
 /**
@@ -38,8 +42,21 @@ export async function showAdIfDue(now = Date.now()): Promise<boolean> {
   return sdk.show(() => setAdState({ ...getAdState(), lastShownAt: Date.now() }));
 }
 
+// Settings re-reads "is the privacy button needed?" whenever the consent answer may have changed.
+let consentVersion = 0;
+const consentListeners = new Set<() => void>();
+function consentChanged() {
+  consentVersion++;
+  consentListeners.forEach((l) => l());
+}
+function subscribeConsent(l: () => void) {
+  consentListeners.add(l);
+  return () => consentListeners.delete(l);
+}
+
 /** Settings: whether to offer "Ad privacy choices" (only where Google's consent rules apply). */
 export function useAdPrivacyOptions() {
+  const version = React.useSyncExternalStore(subscribeConsent, () => consentVersion);
   const [required, setRequired] = React.useState(false);
   React.useEffect(() => {
     if (!adsActive) return;
@@ -48,6 +65,10 @@ export function useAdPrivacyOptions() {
     return () => {
       live = false;
     };
+  }, [version]);
+  const open = React.useCallback(async () => {
+    await sdk.showPrivacyOptions();
+    consentChanged();
   }, []);
-  return { required, open: () => sdk.showPrivacyOptions() };
+  return { required, open };
 }

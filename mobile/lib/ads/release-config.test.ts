@@ -27,6 +27,20 @@ describe('AdMob release config', () => {
     }
   });
 
+  it('Android blocks the advertising ID exactly while there are no real unit IDs', () => {
+    // No real IDs: release builds show no ads, so the store forms say "no advertising ID". With real
+    // IDs the block must come out (and the Play Advertising ID form says "yes, advertising").
+    const real = !!(INTERSTITIAL_UNIT_IDS.ios || INTERSTITIAL_UNIT_IDS.android);
+    const blocked: string[] = appConfig.expo.android.blockedPermissions;
+    for (const perm of [
+      'com.google.android.gms.permission.AD_ID',
+      'android.permission.ACCESS_ADSERVICES_AD_ID',
+      'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
+      'android.permission.ACCESS_ADSERVICES_TOPICS',
+    ])
+      expect(blocked.includes(perm), perm).toBe(!real);
+  });
+
   it('never asks for tracking: no ATT prompt text, and the privacy manifest says no tracking', () => {
     expect(plugin![1].userTrackingUsageDescription).toBeUndefined();
     expect((appConfig.expo.ios as { infoPlist?: Record<string, unknown> }).infoPlist?.NSUserTrackingUsageDescription).toBeUndefined();

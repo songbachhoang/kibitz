@@ -5,6 +5,7 @@ export const sdk: AdSdk = {
   available: false,
   unitId: () => null,
   setup: async () => false,
+  readyQuietly: async () => false,
   load: () => undefined,
   isLoaded: () => false,
   show: async () => false,

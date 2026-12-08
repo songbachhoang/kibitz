@@ -5,6 +5,8 @@ export type AdSdk = {
   unitId(): string | null;
   /** Consent (Google UMP, a form only where the law asks for it) then SDK start. true = ads may be requested; false = no consent; null = couldn't tell (offline). */
   setup(): Promise<boolean | null>;
+  /** Like setup, but never shows a form: true only if consent is already settled and allows ads. */
+  readyQuietly(): Promise<boolean>;
   /** Start loading an ad in the background, unless one is loaded or loading. */
   load(unitId: string): void;
   isLoaded(): boolean;
