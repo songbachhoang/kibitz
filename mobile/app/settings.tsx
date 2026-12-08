@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { UsernameForm } from '@/components/username-form';
+import { adsActive, useAdPrivacyOptions } from '@/lib/ads';
 import { APP_NAME } from '@/lib/brand';
 import { evalCount } from '@/lib/db';
 import { updateAccount, useAccount } from '@/lib/my-games';
@@ -16,6 +17,7 @@ export default function SettingsScreen() {
   const account = useAccount();
   const [allowed, setAllowed] = React.useState<boolean | null>(null);
   const cached = React.useMemo(() => evalCount(), []);
+  const adPrivacy = useAdPrivacyOptions();
 
   React.useEffect(() => {
     notificationsAllowed().then(setAllowed, () => setAllowed(false));
@@ -67,6 +69,26 @@ export default function SettingsScreen() {
             <Text className="text-sm text-muted-foreground">Notifications are off for {APP_NAME} in the phone's Settings.</Text>
           )}
         </View>
+
+        {adsActive && (
+          <View className="gap-2">
+            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Ads</Text>
+            <Text className="text-sm text-muted-foreground">
+              {APP_NAME} shows at most one ad a day, after you finish a lesson. Ads are never personalized.
+            </Text>
+            {adPrivacy.required && (
+              <Button
+                variant="outline"
+                onPress={() => {
+                  // Google's form can't open over this sheet: close Settings, then show it.
+                  router.back();
+                  adPrivacy.open().catch(() => undefined);
+                }}>
+                <Text>Ad privacy choices</Text>
+              </Button>
+            )}
+          </View>
+        )}
 
         <View className="gap-2">
           <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">On this phone</Text>

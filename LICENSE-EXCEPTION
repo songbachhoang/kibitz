@@ -1,0 +1,21 @@
+Matewise: additional permission under GNU GPL version 3 section 7
+
+Matewise is free software under the GNU General Public License version 3 or (at your option) any
+later version (see LICENSE). The copyright holders of Matewise add the following permission to
+that licence for the code they hold copyright in:
+
+  If you modify this Program, or any covered work, by linking or combining it with the Google
+  Mobile Ads SDK or the Google User Messaging Platform SDK (or a modified version of those
+  libraries), containing parts covered by the terms of Google's licences for those SDKs, the
+  licensors of this Program grant you additional permission to convey the resulting work.
+  Corresponding Source for a non-source form of such a combination shall not include the source
+  code for the parts of those SDKs used, as well as that of the covered work.
+
+This permission does not apply to third-party code in this repository or in the app, such as the
+Stockfish chess engine, which keeps its own licence (GPL-3) unchanged. Stockfish runs as a separate
+program (WebAssembly in a WebView, spoken to over the UCI text protocol) and is not linked with
+those SDKs.
+
+You may remove this permission from your copy of this Program, or from any covered work you
+convey; it then falls back to the plain GPL. Contributions to Matewise are accepted under the GPL
+with this same permission.

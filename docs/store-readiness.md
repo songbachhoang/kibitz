@@ -263,12 +263,19 @@ Fields with their limits.
   `https://matewise-app.vercel.app`, `https://matewise-app.vercel.app/privacy` (move to `matewise.app`
   once registered, and update `WEB_URL` in `mobile/lib/brand.ts`).
 - **Age rating:** 4+ (App Store) / Everyone (IARC questionnaire on Play): no user content, no
-  chat, no ads, no purchases.
+  chat, no purchases. Ads: "no" while release builds have no real AdMob IDs (they show none);
+  "contains ads" from the release that adds them ([docs/privacy-with-ads.md](privacy-with-ads.md)).
 - **App Privacy ("nutrition label")**: likely *Data Not Collected*. **Play Data safety:** likely no
   data collected or shared. Today the app talks to no server of ours. Phone import will send the
   username a player types to Chess.com's or Lichess's public API. Confirm the answers against the
   import code once it ships, because both stores have their own rules on data sent to third
-  parties. Recheck too if analytics or crash reporting is added.
+  parties. Recheck too if analytics or crash reporting is added. The release that turns on ads
+  changes both forms: see [docs/privacy-with-ads.md](privacy-with-ads.md). Builds before then
+  already contain Google's ads SDK, switched off (no real IDs, so it never starts, and Android blocks
+  the advertising ID), but its own iOS privacy manifest is still in the binary and lists the data it
+  *would* collect. Before submitting a build with "Data Not Collected", open Xcode's privacy report
+  for the archive and be ready to explain in App Review notes that the SDK is inactive; if Apple
+  objects, declare Google's types or ship that build without the SDK.
 - **Copyright:** `2026 {company}`.
 - **App Review notes:** "No sign-in. Tap a sample game, then Review this game, then Make it a
   lesson. The chess engine runs on the device." Add import instructions once it ships.
