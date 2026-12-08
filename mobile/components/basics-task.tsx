@@ -95,8 +95,13 @@ function Collect({ task, size, onDone }: { task: CollectTask; size: number; onDo
 
   function hint() {
     const route = shortestCollect(fen);
+    if (!route?.first) {
+      // A pawn pushed past its target can't go back: say so rather than point at nothing.
+      setMessage("This can't be finished from here. Tap Start again.");
+      return;
+    }
     board.current?.resetBoard(fen);
-    shade(fen, route?.first);
+    shade(fen, route.first);
     setMessage('Try the yellow move.');
   }
 

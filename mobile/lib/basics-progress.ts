@@ -1,7 +1,7 @@
 import { useBasics, useEndgames, useTraps, type BasicsStats, type EndgameStats, type TrapStats } from '@/lib/store';
 import { EASY_SET_DONE, UNITS, type Unit, type UnitItem } from '@lib/basics';
 import { getConcept } from '@lib/concepts';
-import { EASY_SETS } from '@lib/easy-sets';
+import { EASY_SETS, easyPuzzles, type EasySet } from '@lib/easy-sets';
 import { ENDGAMES } from '@lib/endgames';
 import { TRAPS } from '@lib/traps';
 import type { Href } from 'expo-router';
@@ -16,13 +16,15 @@ export type PathView = { units: UnitView[]; next?: { unit: UnitView; item: ItemV
 /** The key a concept page records when you open it from anywhere. */
 export const conceptKey = (id: string) => `concept:${id}`;
 
+const SET_SIZE = Object.fromEntries((Object.keys(EASY_SETS) as EasySet[]).map((s) => [s, easyPuzzles(s).length])) as Record<EasySet, number>;
+
 function itemView(item: UnitItem, basics: BasicsStats, endgames: EndgameStats, traps: TrapStats): ItemView {
   switch (item.kind) {
     case 'lesson':
       return { key: item.lesson.id, title: item.lesson.title, href: `/basics/lesson/${item.lesson.id}`, done: !!basics.lessons[item.lesson.id] };
     case 'easy': {
       const solved = basics.puzzles[item.set]?.solved.length ?? 0;
-      return { key: `easy:${item.set}`, title: EASY_SETS[item.set].title, href: `/easy/${item.set}`, done: solved >= EASY_SET_DONE, aside: `${solved}/40` };
+      return { key: `easy:${item.set}`, title: EASY_SETS[item.set].title, href: `/easy/${item.set}`, done: solved >= EASY_SET_DONE, aside: `${solved}/${SET_SIZE[item.set]}` };
     }
     case 'concept':
       return { key: conceptKey(item.id), title: `Read: ${getConcept(item.id)?.title ?? item.id}`, href: `/concepts/${item.id}`, done: !!basics.lessons[conceptKey(item.id)] };

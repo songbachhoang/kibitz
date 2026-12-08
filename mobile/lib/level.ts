@@ -32,12 +32,13 @@ export function useLevelPrompt():
   const account = useAccount();
   const games = useMyGames();
   return React.useMemo(() => {
-    if (!hasUsername(account)) return undefined;
-    if (account.level === undefined) return account.levelAsked ? undefined : { kind: 'choose' };
-    if (account.level === 'auto') return undefined;
+    if (!hasUsername(account) || account.level === 'auto') return undefined;
+    // Installs from before levels are on Improving: their ratings get a say before the generic card.
+    const current = account.level ?? 'improving';
     const s = suggestLevel(games);
-    if (!s || s.level === account.level || account.levelHintFor === account.level) return undefined;
-    return { kind: 'suggest', ...s };
+    if (s && s.level !== current && account.levelHintFor !== current) return { kind: 'suggest', ...s };
+    if (account.level === undefined && !account.levelAsked) return { kind: 'choose' };
+    return undefined;
   }, [account, games]);
 }
 

@@ -255,7 +255,13 @@ function LevelPrompt() {
           </CardDescription>
         </CardHeader>
         <View className="flex-row gap-2 px-4">
-          <Button size="sm" className="flex-1" onPress={() => router.push('/settings')}>
+          <Button
+            size="sm"
+            className="flex-1"
+            onPress={() => {
+              updateAccount({ levelAsked: true });
+              router.push('/settings');
+            }}>
             <Text>Choose</Text>
           </Button>
           <Button size="sm" variant="ghost" className="flex-1" onPress={() => updateAccount({ levelAsked: true })}>

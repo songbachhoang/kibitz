@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONCEPTS } from "./concepts";
 import { ENDGAMES } from "./endgames";
 import type { TurningPoint } from "./lesson";
-import { beginnerPoints, CONCEPT_LEVEL, ENDGAME_LEVEL, forLevel, levelForRating, sanWords, suggestLevel, symbolWords, TRAP_LEVEL } from "./levels";
+import { beginnerPoints, CONCEPT_LEVEL, ENDGAME_LEVEL, forLevel, levelForRating, sanWords, suggestLevel, symbolWords, TRAP_LEVEL, type Level } from "./levels";
 import { TRAPS } from "./traps";
 
 describe("levels", () => {
@@ -35,7 +35,7 @@ describe("levels", () => {
 
   it("orders items by level: yours, then harder, then easier", () => {
     const items = ["c1", "b1", "i1", "b2", "c2", "i2"];
-    const lv = (s: string) => (s[0] === "b" ? "beginner" : s[0] === "i" ? "improving" : "club") as const;
+    const lv = (s: string): Level => (s[0] === "b" ? "beginner" : s[0] === "i" ? "improving" : "club");
     expect(forLevel(items, lv, "beginner")).toEqual(["b1", "b2", "i1", "i2", "c1", "c2"]);
     expect(forLevel(items, lv, "improving")).toEqual(["i1", "i2", "c1", "c2", "b1", "b2"]);
     expect(forLevel(items, lv, "club")).toEqual(["c1", "c2", "i1", "i2", "b1", "b2"]);

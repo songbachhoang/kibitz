@@ -30,7 +30,8 @@ export default function BasicsLessonScreen() {
 
   const unit = unitOf(lesson.id)!;
   const unitNo = UNITS.indexOf(unit) + 1;
-  const index = unit.items.findIndex((i) => i.kind === 'lesson' && i.lesson.id === lesson.id);
+  const lessons = unit.items.flatMap((i) => (i.kind === 'lesson' ? [i.lesson] : []));
+  const index = lessons.findIndex((l) => l.id === lesson.id);
   const total = lesson.tasks.length;
   const finished = step >= total;
   const task = lesson.tasks[step];
@@ -54,7 +55,7 @@ export default function BasicsLessonScreen() {
       <ScrollView ref={scroll} contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-2">
           <Text className="text-xs text-muted-foreground">
-            Unit {unitNo} · Lesson {index + 1} of {unit.items.filter((i) => i.kind === 'lesson').length}
+            Unit {unitNo} · Lesson {index + 1} of {lessons.length}
           </Text>
           <Progress value={(Math.min(step + (done[step] ? 1 : 0), total) / total) * 100} />
         </View>
@@ -90,7 +91,7 @@ export default function BasicsLessonScreen() {
                 <Text>Next lesson</Text>
               </Button>
             ) : (
-              <Button onPress={() => router.replace(`/basics/${UNITS[unitNo]?.id ?? unit.id}`)}>
+              <Button onPress={() => router.replace(UNITS[unitNo] ? `/basics/${UNITS[unitNo].id}` : '/basics')}>
                 <Text>{UNITS[unitNo] ? `On to unit ${unitNo + 1}` : 'Back to Start here'}</Text>
               </Button>
             )}
