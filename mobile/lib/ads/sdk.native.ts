@@ -1,0 +1,130 @@
+import { Platform } from 'react-native';
+import mobileAds, {
+  AdEventType,
+  AdsConsent,
+  AdsConsentPrivacyOptionsRequirementStatus,
+  InterstitialAd,
+  MaxAdContentRating,
+  TestIds,
+} from 'react-native-google-mobile-ads';
+import { INTERSTITIAL_UNIT_IDS } from './config';
+import type { AdSdk } from './types';
+
+// Google Mobile Ads on the phone: consent, start, and one interstitial at a time. Follows Gambit
+// Room's src/monetization/ads.native.ts. Ads are always non-personalized and rated G, so nothing
+// tracks the player and iOS needs no tracking prompt.
+
+/** Google drops a loaded interstitial after an hour; reload a little before that. */
+const LOADED_FOR_MS = 50 * 60_000;
+/** Backstop if the SDK never reports the ad closing; long enough for any video interstitial. */
+const WATCHDOG_MS = 3 * 60_000;
+
+let ready: Promise<boolean | null> | null = null;
+
+async function setup(): Promise<boolean | null> {
+  // Shows Google's consent form only where required (EU/UK/Switzerland). If that check fails
+  // (offline, form error), fall back to the answer saved last time; never assume consent.
+  let checked = true;
+  const consent = await AdsConsent.gatherConsent().catch(() => {
+    checked = false;
+    return AdsConsent.getConsentInfo().catch(() => null);
+  });
+  // No saved "yes" and the check failed: unknown, not a refusal.
+  if (!consent?.canRequestAds) return checked ? false : null;
+  await mobileAds().setRequestConfiguration({ maxAdContentRating: MaxAdContentRating.G });
+  await mobileAds().initialize();
+  return true;
+}
+
+/** Run setup once; a "no" or an error is not kept, so a later call (after a new answer, or back online) checks again. */
+function ensureReady(): Promise<boolean | null> {
+  ready ??= setup().then(
+    (ok) => {
+      if (!ok) ready = null;
+      return ok;
+    },
+    () => ((ready = null), null),
+  );
+  return ready;
+}
+
+let ad: InterstitialAd | null = null;
+let loadedAt = 0;
+let showing = false;
+
+function drop() {
+  ad?.removeAllListeners();
+  ad = null;
+  loadedAt = 0;
+}
+
+export const sdk: AdSdk = {
+  available: true,
+
+  unitId() {
+    if (__DEV__) return TestIds.INTERSTITIAL;
+    return INTERSTITIAL_UNIT_IDS[Platform.OS === 'ios' ? 'ios' : 'android'];
+  },
+
+  setup: ensureReady,
+
+  load(unitId) {
+    if (showing) return;
+    if (ad && (!ad.loaded || Date.now() - loadedAt < LOADED_FOR_MS)) return; // loading, or loaded and fresh
+    drop();
+    const next = InterstitialAd.createForAdRequest(unitId, { requestNonPersonalizedAdsOnly: true });
+    ad = next;
+    next.addAdEventListener(AdEventType.LOADED, () => {
+      if (ad === next) loadedAt = Date.now();
+    });
+    // A failed load is dropped; the next finished lesson tries again. No retry loop.
+    next.addAdEventListener(AdEventType.ERROR, () => {
+      if (ad === next && !showing) drop();
+    });
+    next.load();
+  },
+
+  isLoaded() {
+    return !!ad?.loaded && Date.now() - loadedAt < LOADED_FOR_MS;
+  },
+
+  show(onShown) {
+    const current = ad;
+    if (!current || !sdk.isLoaded() || showing) return Promise.resolve(false);
+    showing = true;
+    return new Promise<boolean>((resolve) => {
+      let opened = false;
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(watchdog);
+        showing = false;
+        if (ad === current) drop(); // an interstitial shows once
+        resolve(opened);
+      };
+      const watchdog = setTimeout(finish, WATCHDOG_MS);
+      current.addAdEventListener(AdEventType.OPENED, () => {
+        if (opened) return;
+        opened = true;
+        onShown();
+      });
+      current.addAdEventListener(AdEventType.CLOSED, finish);
+      current.addAdEventListener(AdEventType.ERROR, finish);
+      current.show().catch(finish);
+    });
+  },
+
+  async privacyOptionsRequired() {
+    const info = await AdsConsent.getConsentInfo().catch(() => null);
+    return info?.privacyOptionsRequirementStatus === AdsConsentPrivacyOptionsRequirementStatus.REQUIRED;
+  },
+
+  async showPrivacyOptions() {
+    await AdsConsent.showPrivacyOptionsForm().catch(() => undefined);
+    // A "yes" that became a "no" must stop future requests: forget the cached result.
+    ready = null;
+    drop();
+    return ensureReady();
+  },
+};

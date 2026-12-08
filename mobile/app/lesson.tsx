@@ -5,6 +5,7 @@ import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { PlanList } from '@/components/plan-list';
 import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
+import { prepareAd, showAdIfDue } from '@/lib/ads';
 import { getLessonSource } from '@/lib/lesson-source';
 import { getDeck, getGames, setDeck, setGames, useGames } from '@/lib/store';
 import { forSide } from '@lib/analysis';
@@ -57,6 +58,12 @@ export default function LessonScreen() {
   }, [source, lesson]);
 
   React.useEffect(() => scroll.current?.scrollTo({ y: 0, animated: false }), [step]);
+
+  // The day's one ad (if any) loads in the background now, so it is ready when Done is tapped.
+  React.useEffect(() => {
+    prepareAd().catch(() => undefined);
+  }, []);
+  const [leaving, setLeaving] = React.useState(false);
 
   if (!source || !lesson) {
     return (
@@ -134,7 +141,15 @@ export default function LessonScreen() {
               <Text>{step === 0 ? (tps.length ? 'Start the lesson' : 'See the takeaway') : tp && !outcomes[tp.ply] ? 'Skip' : 'Next'}</Text>
             </Button>
           ) : (
-            <Button className="flex-1" onPress={() => router.back()}>
+            <Button
+              className="flex-1"
+              disabled={leaving}
+              onPress={async () => {
+                // A finished lesson is the only place an ad can appear: at most one a day (docs/ads-plan.md).
+                setLeaving(true);
+                await showAdIfDue().catch(() => false);
+                router.back();
+              }}>
               <Text>Done</Text>
             </Button>
           )}

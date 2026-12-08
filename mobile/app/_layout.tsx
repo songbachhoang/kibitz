@@ -1,5 +1,6 @@
 import '@/global.css';
 
+import { AdsHost } from '@/components/ads-host';
 import { Retention } from '@/components/retention';
 import { EngineHost } from '@/engine/native-engine';
 import { NAV_THEME } from '@/lib/theme';
@@ -28,6 +29,7 @@ export default function RootLayout() {
         </Stack>
         <EngineHost />
         <Retention />
+        <AdsHost />
         <PortalHost />
       </ThemeProvider>
     </GestureHandlerRootView>
