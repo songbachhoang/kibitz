@@ -91,7 +91,7 @@ reason is only shown when the position clearly backs it; on-device AI may only r
     "show the answer", the game move is called out) → takeaway with results
   - tests: `npm test` (vitest) on detector positions and four reviewed games
     (`npm run fixtures` re-makes them with Stockfish 19 in Node)
-- [x] **Slice 2 (built 2026-12-07, branch `lesson-slice2`, PR pending Bach's merge):**
+- [x] **Slice 2 (merged 2026-12-07, PR #5):**
   - concept library (`src/lib/concepts.ts`, 31 explainers in 6 groups: tactics, king safety, pawns,
     pieces, endgames, habits), each with "how to spot it" and an example: a hand-made position
     (checked by the detectors in tests) or a real puzzle to try. Every lesson theme links to one.
