@@ -1,17 +1,21 @@
 # Phone app: store readiness
 
 Where the phone app (`mobile/`) stands against App Store and Google Play submission, and what waits
-on Bach. "Kibitz" is a working name: this doc writes `{APP_NAME}` wherever the final name goes.
+on Bach. The name is **Matewise** (Bach's choice, 2026-12-08). The app's screens already use it;
+the store identifiers still say Kibitz until the rename PR described under "Renaming".
 
 ## Waiting on Bach
 
 These block submission and only Bach can settle them.
 
-- [ ] **The name.** Then the rename below (one sitting, ~15 minutes), the trademark check, and a
-      domain for the privacy policy and support pages.
+- [x] **The name:** Matewise, chosen 2026-12-08. Still open: a trademark check in the stores'
+      countries (Bach).
+- [ ] **Register `matewise.app`** (Bach). It was unregistered on 2026-12-08; `matewise.com` is
+      taken. It hosts the privacy policy and support pages, and backs the bundle id.
 - [ ] **The bundle id / package name.** Today the placeholder `app.kibitz.mobile` on both
-      platforms. It can't change once the app is in a store, so it should use a domain Bach
-      controls (reverse-DNS, e.g. `com.<domain>.app`).
+      platforms; it can't change once the app is in a store. Suggested: `app.matewise.ios` (iOS)
+      and `app.matewise.android` (Android), reverse-DNS of `matewise.app`. Final once Bach decides
+      which Apple and Google developer accounts publish the app.
 - [ ] **Stockfish is GPL-3.** The app ships Stockfish 19 (`stockfish` npm package, GPL-3.0). The
       usual way to ship it in the stores, as the Lichess app does, is to publish the whole app's
       source under GPL-3 and link to it from the app and the listing. That means making
@@ -27,7 +31,7 @@ These block submission and only Bach can settle them.
 - [ ] **Signing.** With EAS, `eas credentials` creates and stores the iOS distribution certificate,
       provisioning profile and the Android upload key on first build. Nothing to make by hand; it
       needs the Apple and Google accounts above.
-- [ ] **Icon and splash art** once the name is chosen (requirements below).
+- [ ] **Icon and splash art** for Matewise (requirements below).
 - [ ] **Privacy policy and support URL**: both stores require a hosted privacy policy, even for an
       app that collects nothing. Needs the domain. Draft text can come from the data-safety answers
       below; legal text goes live only after Bach approves it.
@@ -35,9 +39,10 @@ These block submission and only Bach can settle them.
 
 ## Done in the repo
 
-- [x] **The name is one edit.** `mobile/lib/brand.ts` reads the display name and version from
-      `app.json` and holds the tagline and engine source link. In-app text uses `APP_NAME` (About
-      screen, Training's About link); no screen hard-codes the name.
+- [x] **The in-app name is one constant.** `mobile/lib/brand.ts` holds `APP_NAME = 'Matewise'`,
+      the tagline and the engine source link, and reads the version from `app.json`. In-app text
+      uses `APP_NAME` (About screen, Training's About link); no screen hard-codes the name. The
+      home-screen name comes from `app.json` and changes in the rename PR.
 - [x] **`mobile/eas.json`** with `development` (Debug simulator build / debug APK), `preview`
       (internal ad-hoc / APK) and `production` (store builds) profiles. Build numbers are kept by
       EAS (`appVersionSource: remote`, `autoIncrement` on production), so nobody bumps them by hand.
@@ -92,28 +97,42 @@ These block submission and only Bach can settle them.
 
 ## Renaming
 
-The display name is one edit; the other values belong to the same rename and must be set before
-the first store upload, because the stores never let them change afterwards.
+One rename PR, opened **after the five slice 4 PRs merge** (endgames, openings, traps, phone
+import, store readiness) so it doesn't conflict with them. The bundle id and package must be final
+before the first store upload: the stores never let them change afterwards.
 
-| Where | Key | Today | Notes |
+**Phone app: must change**
+
+| Where | Key | Today | Becomes |
 | --- | --- | --- | --- |
-| `mobile/app.json` | `expo.name` | `Kibitz` | Name under the icon; `brand.ts` and the About screen follow it. Keep it ≤ 12 characters or iOS truncates it on the home screen. |
-| `mobile/app.json` | `expo.slug` | `kibitz` | Expo project slug (EAS project URL). Lowercase. |
-| `mobile/app.json` | `expo.scheme` | `kibitz` | Deep-link scheme (`kibitz://…`). Nothing links to it yet. |
-| `mobile/app.json` | `expo.ios.bundleIdentifier` | `app.kibitz.mobile` | Permanent once uploaded. |
-| `mobile/app.json` | `expo.android.package` | `app.kibitz.mobile` | Permanent once uploaded. |
-| `mobile/assets/images/icon.png` | | template atom icon | 1024×1024, see "Icon and splash". |
-| `mobile/assets/images/adaptive-icon.png` | | template | Android foreground layer. |
-| `mobile/assets/images/splash.png` | | template | Splash image, see below. |
-| `mobile/package.json` | `name` | `kibitz-mobile` | Cosmetic, optional. |
-| Xcode scheme / folder | `ios/Kibitz…` | | Generated from `expo.name` by `npx expo prebuild --clean`; nothing to edit. |
+| `mobile/app.json` | `expo.name` | `Kibitz` | `Matewise` (8 characters, fits under the icon). Must equal `APP_NAME` in `mobile/lib/brand.ts`. |
+| `mobile/app.json` | `expo.slug` | `kibitz` | `matewise` (EAS project; set before the first `eas build`, which links the project) |
+| `mobile/app.json` | `expo.scheme` | `kibitz` | `matewise` (deep links `matewise://…`; check nothing new links to `kibitz://`) |
+| `mobile/app.json` | `expo.ios.bundleIdentifier` | `app.kibitz.mobile` | suggested `app.matewise.ios`, final per Bach's Apple account |
+| `mobile/app.json` | `expo.android.package` | `app.kibitz.mobile` | suggested `app.matewise.android`, final per Bach's Google account |
+| `mobile/assets/images/icon.png`, `adaptive-icon.png`, `splash.png` | | starter template art | Matewise art, see "Icon and splash" (can land separately) |
+| `mobile/README.md` | title | `Kibitz for iPhone and Android` | `Matewise for iPhone and Android` |
 
-Don't rename these with the app: the `kibitz:` keys in `mobile/lib/store.ts` (players would lose
-their saved deck and progress), the `__kibitz*` engine-bridge functions and the
-`engine.kibitz.local` WebView base URL (internal, never shown).
+Also grep the branch for `Kibitz` at that time: the phone-import work may add strings such as
+an API User-Agent.
+
+**Phone app: optional / cosmetic:** `mobile/package.json` `name` (`kibitz-mobile`), the comment in
+`mobile/lib/store.ts`. The Xcode project folder `ios/Kibitz…` is generated from `expo.name` by
+`npx expo prebuild --clean` (git-ignored, nothing to edit).
+
+**Must NOT change:** the `kibitz:` keys in `mobile/lib/store.ts` (players would lose their saved
+deck and progress), the `__kibitz*` engine-bridge functions and the `engine.kibitz.local` WebView
+base URL (internal, never shown).
+
+**Web demo, repo, docs (Bach's call whether they're in the same PR):** `README.md` title,
+`src/app/layout.tsx` page title, `src/components/site-header.tsx` wordmark and comment,
+`src/components/GamesHome.tsx` and `src/components/ReviewClient.tsx` copy, the
+`src/app/api/import/[source]/route.ts` User-Agent, the `globals.css` comment, `PLAN.md`; the
+repo name `songbachhoang/kibitz` and the Vercel project `oss-free/kibitz` (GitHub redirects the
+old repo URL, Vercel's `kibitz-lac.vercel.app` URL stays unless re-aliased).
 
 After the edit: `npx expo prebuild --clean -p ios`, `pod install`, rebuild, check the home-screen
-name and the About screen.
+name and the About screen; then re-check that `APP_NAME` and `expo.name` match.
 
 ## Icon and splash
 
@@ -147,7 +166,8 @@ Checked 2026-12-08 on the iPhone 17 simulator (iOS 26.5), Expo SDK 56, RN 0.85:
   Mac was running other builds (load average 300–600); the unloaded figure from the engine work
   is 25.3 s.
 - "Make it a lesson" opened the lesson (story, eval graph, plans card, the serif font).
-- Training and the About screen opened; the About title and body show the name from `app.json`.
+- Training and the About screen opened; the About title and body showed `APP_NAME` (then read from `app.json`; it's now the
+  `'Matewise'` constant, a one-string change).
 
 Nothing broke only in Release, so no fixes were needed. To repeat the check:
 
@@ -163,9 +183,9 @@ xcrun simctl launch booted app.kibitz.mobile
 
 ## Store listing draft
 
-Fields with their limits. `{APP_NAME}` stays a placeholder until the name is chosen.
+Fields with their limits.
 
-- **Name** (App Store 30, Play 30): `{APP_NAME}`, or `{APP_NAME}: Chess Game Review`.
+- **Name** (App Store 30, Play 30): `Matewise`, or `Matewise: Chess Game Review`.
 - **Subtitle** (App Store, 30): `Review games, learn from them` (29).
 - **Short description** (Play, 80): `Free unlimited chess game review that turns your mistakes into lessons.` (72)
 - **Promotional text** (App Store, 170): `Review every game you play with Stockfish 19 on your phone, free and unlimited. Then replay the moments that decided it until they stick.`
@@ -173,7 +193,7 @@ Fields with their limits. `{APP_NAME}` stays a placeholder until the name is cho
   `chess,game review,analysis,stockfish,lessons,puzzles,openings,tactics,coach,blunder,trainer`
 - **Description** (4000):
 
-  > {APP_NAME} reviews your chess games for free, as many as you like, with Stockfish 19 running
+  > Matewise reviews your chess games for free, as many as you like, with Stockfish 19 running
   > on your phone. No account and no server: your games and progress stay on your device.
   >
   > Every review becomes a lesson. Instead of a comment on every move, you get the story of the
@@ -187,10 +207,11 @@ Fields with their limits. `{APP_NAME}` stays a placeholder until the name is cho
   > • Practice puzzles by theme from the Lichess puzzle database
   > • A concept library and plans for common openings and pawn structures
   >
-  > {APP_NAME} uses Stockfish (GPL-3). Source: {SOURCE_URL}
+  > Matewise uses Stockfish (GPL-3). Source: {SOURCE_URL}
 
   Add the import line (Chess.com / Lichess usernames) once phone import ships.
-- **Support URL**, **marketing URL**, **privacy policy URL**: need the domain.
+- **Support URL**, **marketing URL**, **privacy policy URL**: on `matewise.app` once registered
+  (e.g. `https://matewise.app/support`, `https://matewise.app/privacy`).
 - **Age rating:** 4+ (App Store) / Everyone (IARC questionnaire on Play): no user content, no
   chat, no ads, no purchases.
 - **App Privacy ("nutrition label")**: likely *Data Not Collected*. **Play Data safety:** likely no

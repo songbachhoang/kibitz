@@ -68,14 +68,16 @@ Bach also asked for the strongest engine possible.
       Lichess" (OAuth PKCE, no server) or the bundled opening list.
 - **Waiting on Bach before store submission:** Stockfish GPL-3 vs the app stores (publish our
   source like Lichess, or ship the engine separately); the real bundle id (today the placeholder
-  `app.kibitz.mobile`) and the name check. Full list in
+  `app.kibitz.mobile`; suggested `app.matewise.ios` / `app.matewise.android`) and registering
+  `matewise.app`. Full list in
   [docs/store-readiness.md](docs/store-readiness.md).
 
 ### 2026-12-08: store readiness (everything short of Bach's decisions)
 
 Checklist, rename steps, listing draft and screenshot list: [docs/store-readiness.md](docs/store-readiness.md).
-- [x] Name is one edit: `mobile/lib/brand.ts` reads `expo.name` from `app.json`; the doc lists the
-      other values that change with it (slug, scheme, bundle id, package, icon, splash)
+- [x] **Name: Matewise** (Bach, 2026-12-08). The screens use `APP_NAME` from `mobile/lib/brand.ts`.
+      `app.json` (name, slug, scheme, bundle id, package) and the web strings stay Kibitz until
+      one rename PR after the five slice 4 PRs merge; the doc lists exactly what it changes
 - [x] `mobile/eas.json` (development / preview / production; build numbers kept by EAS)
 - [x] iOS: privacy manifest with the pods' required-reason APIs, `ITSAppUsesNonExemptEncryption`
       false, no usage strings (no permissions asked), iPhone only until iPad is checked
@@ -83,8 +85,10 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
 - [x] About screen with the Stockfish GPL-3 credit and source link
 - [x] Release build (JS bundled, no Metro) checked on the iOS simulator
 - [x] `npx expo lint` works in `mobile/` (Expo flat config)
-- [ ] Waiting on Bach: name, bundle id, GPL-3 / public repo, Apple + Google + Expo accounts, icon
-      art, privacy-policy domain
+- [ ] Waiting on Bach: register `matewise.app` (free on 2026-12-08; `.com` taken), trademark
+      check, final bundle id (depends on the publishing Apple/Google accounts), GPL-3 / public
+      repo, Apple + Google + Expo accounts, icon art
+- [ ] Rename PR (after slice 4 merges): `app.json` name/slug/scheme/ids → Matewise, per the doc
 - [ ] The home screen is still the week-1 engine check; it must become the games list before review
 
 ### 2026-12-07: every game becomes a lesson (approved by Bach)
@@ -170,7 +174,8 @@ reason is only shown when the position clearly backs it; on-device AI may only r
   look read as "AI-made". Board stays blue-slate (#dfe6f2 / #7b93b8). Our own move labels as
   Untitled badges; no Chess.com badges. Build new screens from Untitled components and tokens
   (`bg-primary`, `text-tertiary`, `ring-secondary`…), not one-off colours.
-- **Name:** "Kibitz" is a working name. Trademark and domain check still to do.
+- **Name:** Matewise (chosen 2026-12-08; "Kibitz" was the working name). `matewise.app` to
+  register; trademark check still to do.
 
 ## Phases
 

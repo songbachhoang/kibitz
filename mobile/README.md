@@ -12,8 +12,8 @@ npm run lint         # npx expo lint
 ```
 
 Store builds go through EAS (`eas.json`: development, preview, production); what's left before
-submission is in [docs/store-readiness.md](../docs/store-readiness.md). The app's name lives in
-`app.json` and reaches the screens through `lib/brand.ts`.
+submission is in [docs/store-readiness.md](../docs/store-readiness.md). The name on screens is
+`APP_NAME` in `lib/brand.ts` (Matewise); `app.json` still says Kibitz until the rename PR.
 
 How the engine runs: `engine/native-engine.tsx` mounts one hidden WebView (`<EngineHost />` in the
 root layout). The app reads `assets/engine/stockfish-full.wasm` (Stockfish 19, full NNUE network,
