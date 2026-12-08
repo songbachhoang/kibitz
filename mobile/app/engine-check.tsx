@@ -13,16 +13,18 @@ import type { MoveReview, Review } from '@lib/types';
 import type { Engine } from '@lib/uci';
 import { setLessonSource } from '@/lib/lesson-source';
 import { MOVE_BADGE } from '@/lib/move-badge';
+import { REVIEW, REVIEW_DEPTH } from '@/lib/review-settings';
 import { router, Stack } from 'expo-router';
 import * as React from 'react';
 import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
 import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
 
 // Development screen (from the home screen's footer in dev builds, and "Try a sample game"): times a
-// full review of a sample game on this phone. Week-1 gate: an 85-ply game at depth 14 in under 30 s.
-const DEPTH = 14;
-const RECHECK_DEPTH = 18; // second pass on the moves that matter
-const GATE_MS = 30_000;
+// full review of a sample game on this phone, with the same settings as reviews of your games.
+// Target: an 85-ply game in about 10 s.
+const DEPTH = REVIEW_DEPTH;
+const RECHECK_DEPTH = REVIEW.recheckDepth;
+const GATE_MS = 10_000;
 const BOARD = { white: '#dfe6f2', black: '#7b93b8' };
 
 type Run = { done: number; total: number; startedAt: number; finishedAt?: number; review?: Review; error?: string };
@@ -68,9 +70,7 @@ export default function EngineCheck() {
     // Only this run's callbacks may update the screen (a stopped engine rejects its last search).
     const update = (f: (r: Run) => Run) => setRun((r) => (r && r.startedAt === startedAt ? f(r) : r));
     setRun({ done: 0, total: game.fens.length, startedAt });
-    reviewGame(meta.pgn, e, DEPTH, (done, total) => update((r) => ({ ...r, done, total })), {
-      recheckDepth: RECHECK_DEPTH,
-    })
+    reviewGame(meta.pgn, e, DEPTH, (done, total) => update((r) => ({ ...r, done, total })), REVIEW)
       .then((review) => {
         update((r) => ({ ...r, review, finishedAt: Date.now() }));
         const firstBad = review.moves.find((m) => m.cls === 'mistake' || m.cls === 'blunder');
@@ -117,7 +117,7 @@ export default function EngineCheck() {
               {meta.white} vs {meta.black}
             </CardTitle>
             <CardDescription>
-              {meta.timeClass === 'blitz' ? 'Blitz · ' : ''}{game.moves.length} plies · {info.name} at depth {DEPTH}
+              {meta.timeClass === 'blitz' ? 'Blitz · ' : ''}{game.moves.length} plies · {info.name} · depth {DEPTH} or {REVIEW.moveTimeMs} ms a move
             </CardDescription>
             <CardDescription>
               {info.error ? 'The engine couldn’t start' : info.loaded ? `Engine loaded in ${((info.loadMs ?? 0) / 1000).toFixed(1)} s` : 'Loading the engine…'}
@@ -151,7 +151,7 @@ export default function EngineCheck() {
               <View className="flex-row items-center justify-between">
                 <CardTitle>{(elapsed / 1000).toFixed(1)} s</CardTitle>
                 <Badge className={elapsed < GATE_MS ? BADGE.best : BADGE.blunder}>
-                  <Text className="text-foreground">{elapsed < GATE_MS ? 'Under 30 s' : 'Over 30 s'}</Text>
+                  <Text className="text-foreground">{elapsed < GATE_MS ? 'Under 10 s' : 'Over 10 s'}</Text>
                 </Badge>
               </View>
               {review.opening && (
@@ -160,7 +160,7 @@ export default function EngineCheck() {
                 </CardDescription>
               )}
               <CardDescription>
-                {game.fens.length} positions at depth {DEPTH} + {run.total - game.fens.length} rechecked at {RECHECK_DEPTH} · {info.name} · {Platform.OS} {String(Platform.Version)}
+                {game.fens.length} positions at depth {DEPTH} + {run.total - game.fens.length} rechecked at {RECHECK_DEPTH} or {REVIEW.recheckTimeMs} ms · {info.name} · {Platform.OS} {String(Platform.Version)}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex-row gap-3">

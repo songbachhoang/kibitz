@@ -5,13 +5,12 @@ import type { GameMeta, Review, Side } from '@lib/types';
 import Storage from 'expo-sqlite/kv-store';
 import * as React from 'react';
 import { db, sqliteEvalCache } from './db';
+import { REVIEW, REVIEW_DEPTH } from './review-settings';
 
 // Your own games: the Chess.com / Lichess usernames you gave (kept on this phone, sent only to that
 // site in the API call), the games fetched for them, and their reviews.
 
 export const SITES: Site[] = ['chesscom', 'lichess'];
-export const REVIEW_DEPTH = 14;
-export const RECHECK_DEPTH = 18;
 /** Opening the app refreshes at most this often per site; pull-to-refresh skips the wait. */
 const REFRESH_EVERY_MS = 5 * 60_000;
 
@@ -262,7 +261,7 @@ export type ReviewRun = { promise: Promise<Review>; cancel: () => void };
  */
 export function startReview(game: GameMeta, onProgress: (done: number, total: number) => void): ReviewRun {
   const engine = createNativeEngine(2);
-  const promise = reviewGame(game.pgn, engine, REVIEW_DEPTH, onProgress, { recheckDepth: RECHECK_DEPTH, cache: evalCache })
+  const promise = reviewGame(game.pgn, engine, REVIEW_DEPTH, onProgress, { ...REVIEW, cache: evalCache })
     .then((review) => {
       saveReview(game.id, review);
       return review;

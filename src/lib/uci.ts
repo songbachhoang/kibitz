@@ -68,8 +68,11 @@ export class Engine {
     });
   }
 
-  /** Scores come back from the side to move's point of view, as UCI defines them. */
-  analyse(fen: string, depth: number): Promise<EngineResult> {
+  /**
+   * Scores come back from the side to move's point of view, as UCI defines them. With `moveTimeMs`
+   * the search also stops after that long, at whatever depth it has reached.
+   */
+  analyse(fen: string, depth: number, moveTimeMs?: number): Promise<EngineResult> {
     const job = this.queue.then(async () => {
       await this.ready;
       const lines = new Map<number, EngineLine>();
@@ -77,7 +80,7 @@ export class Engine {
       this.send(`position fen ${fen}`);
       await this.waitFor(
         "bestmove",
-        () => this.send(`go depth ${depth}`),
+        () => this.send(`go depth ${depth}${moveTimeMs ? ` movetime ${Math.round(moveTimeMs)}` : ""}`),
         (line) => {
           if (line.startsWith("bestmove")) {
             const m = line.split(" ")[1];
