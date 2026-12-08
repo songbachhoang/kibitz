@@ -185,7 +185,13 @@ Checked 2026-12-08 on the iPhone 17 simulator (iOS 26.5), Expo SDK 56, RN 0.85:
 - Training and the About screen opened; the About title and body showed `APP_NAME` (then read from `app.json`; it's now the
   `'Matewise'` constant, a one-string change).
 
-Nothing broke only in Release, so no fixes were needed. To repeat the check:
+Nothing broke only in Release, so no fixes were needed.
+
+**Also check on the newest iOS.** Build 3 passed the check above on iOS 26.5 but crashed at
+launch on iOS 27 (`_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`): iOS 27 kills
+apps built with its SDK that don't use UIScene. `plugins/with-scene-lifecycle.js` fixes that until
+Expo SDK 58. Install the newest simulator runtime with `xcodebuild -downloadPlatform iOS` and run
+the check there too. To repeat the check:
 
 ```bash
 cd mobile && npx expo prebuild -p ios --no-install && (cd ios && pod install)
