@@ -50,6 +50,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         UIApplication.LaunchOptionsKey.userActivityType: activity.activityType,
       ]
     }
+    // expo-router takes the cold-start link from expo-linking, which only learns it through the
+    // app delegate's open-URL call, so pass it on as well.
+    self.scene(scene, openURLContexts: connectionOptions.urlContexts)
     factory.startReactNative(withModuleName: "main", in: window, launchOptions: launchOptions)
 
     for activity in connectionOptions.userActivities {

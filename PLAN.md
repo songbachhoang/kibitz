@@ -93,7 +93,7 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
       iPhone): apps built with the iOS 27 SDK must adopt the UIScene life cycle. Expo only does
       this from SDK 58, so `mobile/plugins/with-scene-lifecycle.js` backports it (scene manifest,
       `SceneDelegate.swift`, no window in `AppDelegate`). Checked on the iOS 27.2 simulator: the old
-      build dies with SIGTRAP, the new one launches and deep links still open screens. Build 4
+      build dies with SIGTRAP; the new one launches, survives background/foreground, and deep links open the right screen both warm and from a cold start. Build 4
       carries it. **Remove the plugin when upgrading to SDK 58+** (its prebuild throws to remind you).
 - [ ] Waiting on Bach: register `matewise.app` (free on 2026-12-08; `.com` taken), wider trademark
       check, Google + Expo accounts
