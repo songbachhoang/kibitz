@@ -1,0 +1,131 @@
+import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { getTraps, recordTrap } from '@/lib/store';
+import { formatEval } from '@lib/analysis';
+import { getOpening } from '@lib/opening-plans';
+import type { Grade } from '@lib/srs';
+import { getTrap, numberedFrom, plyLabel, trapCheck, trapLine, trapPuzzle, TRAPS } from '@lib/traps';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import * as React from 'react';
+import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+
+// One trap: the moves that lead into it, the punish to find on the board, then why it works and how
+// not to fall for it.
+const SERIF = { fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }) };
+const COLOR = { w: 'White', b: 'Black' } as const;
+const score = (e: { cp?: number; mate?: number }) =>
+  e.mate !== undefined ? `${e.mate > 0 ? 'White' : 'Black'} mates in ${Math.abs(e.mate)}` : formatEval(e);
+
+export default function TrapScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const t = getTrap(id);
+  const { width } = useWindowDimensions();
+  const boardSize = Math.floor((width - 32) / 8) * 8;
+  const [outcome, setOutcome] = React.useState<Grade>();
+  const scroll = React.useRef<ScrollView>(null);
+  const puzzle = React.useMemo(() => (t ? trapPuzzle(t) : undefined), [t]);
+
+  if (!t || !puzzle) {
+    return (
+      <View className="flex-1 items-center justify-center p-6">
+        <Stack.Screen options={{ title: 'Trap' }} />
+        <Text className="text-muted-foreground">This trap isn't in the school.</Text>
+      </View>
+    );
+  }
+
+  const l = trapLine(t);
+  const mistake = plyLabel(l.ply, l.sans.at(-1)!);
+  const lead = numberedFrom(1, l.sans.slice(0, -1));
+  const check = trapCheck(t.id);
+  const opening = t.openingId ? getOpening(t.openingId) : undefined;
+
+  function done(o: Grade) {
+    setOutcome(o);
+    recordTrap(t!.id, o);
+  }
+
+  function next() {
+    // The next trap you haven't punished yet; once all are done, simply the next one.
+    const progress = getTraps();
+    const at = TRAPS.findIndex((x) => x.id === t!.id);
+    const order = TRAPS.map((_, k) => TRAPS[(at + 1 + k) % TRAPS.length]);
+    const n = order.find((x) => !progress[x.id]?.found) ?? order[0];
+    setOutcome(undefined);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+    router.replace(`/traps/${n.id}`);
+  }
+
+  return (
+    <>
+      <Stack.Screen options={{ title: 'Trap school' }} />
+      <ScrollView ref={scroll} contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
+        <View className="gap-1">
+          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t.opening}</Text>
+          <Text className="text-2xl font-semibold tracking-tight">{t.name}</Text>
+          <Text className="text-sm text-muted-foreground">
+            {lead} <Text className="text-sm font-semibold text-foreground">{mistake}??</Text>
+          </Text>
+        </View>
+        <Text style={SERIF} className="text-base leading-6">
+          {t.bait}
+        </Text>
+        <Text className="font-medium">
+          {COLOR[l.trapper]} to play and punish {mistake}
+        </Text>
+
+        <PuzzleBoard key={puzzle.id} puzzle={puzzle} size={boardSize} outcome={outcome} onDone={done} />
+
+        {outcome && (
+          <>
+            <Card className="gap-2 py-4">
+              <CardHeader className="px-4">
+                <View className="flex-row items-center justify-between gap-2">
+                  <CardTitle className="flex-1">{numberedFrom(l.ply + 1, l.punish.map((m) => m.san))}</CardTitle>
+                  <Badge className="bg-secondary">
+                    <Text className="text-foreground">{OUTCOME[outcome]}</Text>
+                  </Badge>
+                </View>
+                {check && (
+                  <CardDescription>
+                    Engine: {plyLabel(l.ply, check.best)} {score(check.before)} · {mistake} {score(check.after)}
+                  </CardDescription>
+                )}
+              </CardHeader>
+              <CardContent className="gap-2 px-4">
+                <Text style={SERIF} className="text-base leading-6">
+                  {t.point}
+                </Text>
+                {l.then.length > 0 && (
+                  <Text className="text-sm text-muted-foreground">
+                    The full trap: {numberedFrom(l.ply + 1 + l.punish.length, l.then.map((m) => m.san))}
+                  </Text>
+                )}
+              </CardContent>
+            </Card>
+            <View className="gap-1.5 rounded-lg bg-secondary p-3">
+              <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                How not to fall for it as {COLOR[l.victim]}
+              </Text>
+              <Text className="text-sm">{t.avoid}</Text>
+            </View>
+          </>
+        )}
+
+        <View className="flex-row gap-2">
+          {opening && (
+            <Button variant="outline" className="flex-1" onPress={() => router.push(`/openings/${opening.id}`)}>
+              <Text numberOfLines={1}>Plans: {opening.name}</Text>
+            </Button>
+          )}
+          <Button variant={outcome ? 'default' : 'outline'} className="flex-1" onPress={next}>
+            <Text>{outcome ? 'Next trap' : 'Skip'}</Text>
+          </Button>
+        </View>
+      </ScrollView>
+    </>
+  );
+}

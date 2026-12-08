@@ -7,6 +7,7 @@ import type { MoveClass, MoveReview, PositionEval, Review, Side } from "./types"
 import { NAME } from "./tactics";
 import { openingPlan, planOf } from "./opening-plans";
 import { getStructure, mainStructure, planFor, type StructureId } from "./structures";
+import { findTraps, plyLabel, trapLine } from "./traps";
 
 export type Phase = MoveReview["phase"];
 
@@ -58,6 +59,18 @@ export type Lesson = {
     opening?: { id: string; name: string; idea: string; plan: string[] };
     structure?: { id: StructureId; name: string; phrase: string; fromMove: number; yours: boolean | null; plan: string[] };
   };
+  /** A known opening trap this game ran into: you fell for it, or your opponent did. */
+  trap?: LessonTrap;
+};
+
+export type LessonTrap = {
+  id: string;
+  name: string;
+  ply: number;
+  role: "victim" | "trapper";
+  /** Undefined when the game stopped right after the mistake. */
+  punished?: boolean;
+  text: string;
 };
 
 export const MARK: Partial<Record<MoveClass, string>> = { blunder: "??", mistake: "?", inaccuracy: "?!", great: "!", brilliant: "!!" };
@@ -138,11 +151,8 @@ export const THEMES: Record<Theme, { noun: string; topic: string; principle: str
 
 const BAD: MoveClass[] = ["blunder", "mistake", "inaccuracy"];
 
-/** "42…Bxd5", "43.Nb5+" */
-export function moveLabel(ply: number, san: string) {
-  const n = Math.ceil(ply / 2);
-  return ply % 2 === 1 ? `${n}.${san}` : `${n}…${san}`;
-}
+/** "42…Bxd5", "43.Nb5+" (one numbering for lessons and traps). */
+export const moveLabel = plyLabel;
 
 const moveNo = (ply: number) => Math.ceil(ply / 2);
 
@@ -358,7 +368,8 @@ export function buildLesson(review: Review, side: Side, result: string): Lesson 
     .join(" · ");
 
   const slips = flagged.map((m) => ({ ply: m.ply, theme: themeOf(m), loss: m.loss }));
-  return { side, result: res, title, subtitle, chapters, turningPoints, takeaway, slips, plans };
+  const trap = trapFor(review, side);
+  return { side, result: res, title, subtitle, chapters, turningPoints, takeaway, slips, plans, ...(trap && { trap }) };
 }
 
 /**
@@ -386,4 +397,31 @@ export function plansFor(review: Pick<Review, "opening" | "bookPlies" | "moves" 
     };
   }
   return plans;
+}
+
+/** The first known opening trap the game followed, told from `side`'s point of view. */
+export function trapFor(review: Pick<Review, "moves" | "evals">, side: Side): LessonTrap | undefined {
+  const hit = findTraps(
+    review.evals.map((e) => e.fen),
+    review.moves.map((m) => m.uci),
+  )[0];
+  if (!hit) return undefined;
+  const { trap, ply, punished } = hit;
+  const mistake = moveLabel(ply, review.moves[ply - 1].san);
+  const punish = moveLabel(ply + 1, punished ? review.moves[ply].san : trapLine(trap).punish[0].san);
+  const role = hit.victim === side ? "victim" : "trapper";
+  const fell = `You fell into the ${trap.name} at move ${moveNo(ply)} with ${mistake}`;
+  const text =
+    role === "victim"
+      ? punished === undefined
+        ? `${fell}. The game stopped there; the punish was ${punish}.`
+        : punished
+          ? `${fell}, and ${punish} punished it.`
+          : `${fell}, but your opponent missed ${punish}.`
+      : punished === undefined
+        ? `Your opponent fell into the ${trap.name} with ${mistake}. The game stopped there; the punish was ${punish}.`
+        : punished
+          ? `You sprang the ${trap.name}: your opponent took the bait with ${mistake} and you found ${punish}.`
+          : `Your opponent fell into the ${trap.name} with ${mistake}, but you missed ${punish}.`;
+  return { id: trap.id, name: trap.name, ply, role, punished, text };
 }

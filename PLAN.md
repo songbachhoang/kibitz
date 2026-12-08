@@ -245,6 +245,30 @@ reason is only shown when the position clearly backs it; on-device AI may only r
     moves that leave the book make a card (another book move is a different line, not a mistake);
     missing a position again sends its card back to tomorrow.
   - entry: "Practise this opening" on each opening page, "Opening trainer" on Training.
+- [ ] **Slice 4c (PR open, 2026-12-08):** trap school
+  - 19 well-known opening traps (`src/lib/traps.ts`): the opening, the moves into it, the bait (the
+    natural-looking mistake), the punish to find on the shared puzzle board, the "full trap" line when
+    the victim carries on, and how not to fall for it as the victim
+  - every line checked with Stockfish 19 at depth 20 by `npm run traps` (`scripts/check-traps.mts`):
+    legal; the mistake costs the victim at least 20 win-% points and leaves the trapper at 75%+; each
+    punishing move is the engine's choice with no equally good second move (the board would reject
+    it); each reply is the engine's best defence; the "better move instead" holds. Results go to
+    `src/lib/traps.verified.json`, and the tests fail if a line changes without a new check.
+  - dropped after the engine check: Mortimer (only about −2 after the punish), Tarrasch trap in the Ruy
+    Lopez (+1.2), Würzburger (the engine says 8…Nxh1 is fine), Monticelli (my line had 9…Nxc3 as the
+    mistake; it's Black's best move), Philidor …Be7 (+2.8, 74%), and the 4.Nxe5 version of the
+    Blackburne Shilling (−0.7: the trap is 5.Nxf7). Rubinstein trap left out: couldn't state its line
+    exactly.
+  - lessons: a game whose moves reach a trap's position and play its mistake (any move order) gets an
+    "Opening trap" card on the story step: "You fell into the Légal trap at move 5 with 5…Bxd1, and
+    6.Bxf7+ punished it" / "You sprang…" / "…but you missed 6.Bxf7+", linking to the trap. The Légal
+    and Blackburne samples trigger it; the Hikaru and club games trigger nothing.
+  - phone: Trap school from Training (grouped by first move, punished count), a trap page (moves,
+    bait, find-the-move, engine score before and after the mistake, how not to fall for it), "Traps in
+    this opening" on 10 of the 26 opening pages; progress kept on the phone (`kibitz:traps`)
+  - checked in the iOS simulator (iPhone 17, Debug build on Metro): the Légal trap played through
+    on the board (Bxf7+ Ke7 Nd5#, "Found first try"), the list then showed 1/19 and "✓ punished", and
+    the Philidor page's trap link opened it. Screenshots are on PR #7
 - [ ] **On-device rewording — tried, not shipped.** Branch `reword-experiment` has a working Expo
       module on Apple Foundation Models, a fact check (`src/lib/reword.ts`: same moves with their ?/!
       marks, numbers, pieces, results, no "I"/"we", no filler) and `scripts/reword-eval/run.sh`,
@@ -315,6 +339,7 @@ Still to do in this phase:
 
 ### Weeks 4–6 · Trap school
 40 common traps, taught from both sides; reviews name traps you fell for or missed; short clips.
+(Native slice 4c ships the first 19, engine-checked; see the lesson slices above.)
 
 ### Weeks 7–10 · Endgames and openings
 25 endgames against the Lichess tablebase API; repertoire from your games on spaced repetition;
