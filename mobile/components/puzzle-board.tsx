@@ -1,0 +1,154 @@
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { judge, solution, type Puzzle } from '@lib/practice';
+import type { Grade } from '@lib/srs';
+import { NAME } from '@lib/tactics';
+import { Chess } from 'chess.js';
+import * as Haptics from 'expo-haptics';
+import * as React from 'react';
+import { View } from 'react-native';
+import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-chessboard';
+
+// One board for every puzzle in the app: a lesson's turning point, a card in your review deck, a
+// practice puzzle. Plays the opponent's replies, gives a hint after two misses, shows the answer.
+// Key it by puzzle id: it keeps its own progress through the line.
+export const BOARD_COLORS = { white: '#dfe6f2', black: '#7b93b8' };
+export const OUTCOME: Record<Grade, string> = { 'first-try': 'Found first try', solved: 'Found', revealed: 'Shown' };
+
+type Square = Parameters<ChessboardRef['highlight']>[0]['square'];
+const sq = (uci?: string) => (uci ? { from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square } : null);
+const HINT = 'rgba(250, 204, 21, 0.55)';
+
+export function PuzzleBoard({
+  puzzle,
+  size,
+  outcome,
+  onDone,
+  wrongMessage,
+}: {
+  puzzle: Puzzle;
+  size: number;
+  /** Set once solved or shown: the board shows the final position. */
+  outcome?: Grade;
+  onDone: (o: Grade) => void;
+  /** A custom message for a wrong move, e.g. "That's the move from the game." */
+  wrongMessage?: (uci: string) => string | undefined;
+}) {
+  const board = React.useRef<ChessboardRef>(null);
+  const steps = React.useMemo(() => solution(puzzle), [puzzle]);
+  const solver = puzzle.fen.split(' ')[1] as 'w' | 'b';
+  const [at, setAt] = React.useState(0); // index in the line of the move to find
+  const [misses, setMisses] = React.useState(0);
+  const [hint, setHint] = React.useState(false);
+  const [message, setMessage] = React.useState<string>();
+  const [busy, setBusyState] = React.useState(false); // a wrong move or a reply is on its way
+  const busyRef = React.useRef(false); // read in onMove, which can fire before a re-render
+  const setBusy = (b: boolean) => {
+    busyRef.current = b;
+    setBusyState(b);
+  };
+  const solving = !outcome;
+  const fenAt = steps[at]?.before ?? puzzle.fen;
+  const lastAt = at === 0 ? puzzle.lastMove : steps[at - 1]?.uci;
+  const expected = steps[at]?.uci;
+
+  const showHint = React.useCallback(() => {
+    if (expected) board.current?.highlight({ square: expected.slice(0, 2) as Square, color: HINT });
+  }, [expected]);
+
+  // First show: the puzzle, or the final position when coming back to a finished one.
+  React.useEffect(() => {
+    if (outcome) {
+      const last = steps.at(-1)!;
+      board.current?.resetBoard(last.after, { lastMove: sq(last.uci) });
+    } else board.current?.resetBoard(puzzle.fen, { lastMove: sq(puzzle.lastMove) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  React.useEffect(() => {
+    if (hint && solving && !busy) showHint();
+  }, [hint, solving, busy, showHint]);
+
+  function onMove({ move }: MoveResult) {
+    if (move.color !== solver || !solving || busyRef.current) return; // our own replies come through here too
+    const uci = move.from + move.to + (move.promotion ?? '');
+    const v = judge(puzzle, at, fenAt, uci);
+    if (v.ok) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (v.done) {
+        setMessage(uci === expected ? undefined : `${move.san} works too.`);
+        onDone(misses === 0 && !hint ? 'first-try' : 'solved');
+        return;
+      }
+      setMessage('Right. Keep going.');
+      setBusy(true);
+      setTimeout(async () => {
+        const r = sq(v.reply)!;
+        await board.current?.move({ ...r, promotion: v.reply![4] as never });
+        setAt((a) => a + 2);
+        setBusy(false);
+      }, 350);
+      return;
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    const n = misses + 1;
+    setMisses(n);
+    if (n >= 2) setHint(true);
+    setMessage(wrongMessage?.(uci) ?? 'Not this one. Try again.');
+    setBusy(true);
+    setTimeout(() => {
+      board.current?.resetBoard(fenAt, { lastMove: sq(lastAt) });
+      setBusy(false);
+    }, 450);
+  }
+
+  async function reveal() {
+    setBusy(true);
+    setMessage(undefined);
+    board.current?.resetBoard(fenAt, { lastMove: sq(lastAt) });
+    for (const s of steps.slice(at)) {
+      await new Promise((r) => setTimeout(r, 380));
+      await board.current?.move({ ...sq(s.uci)!, promotion: s.uci[4] as never });
+    }
+    setBusy(false);
+    onDone('revealed');
+  }
+
+  const piece = expected ? new Chess(fenAt).get(expected.slice(0, 2) as Square) : undefined;
+  return (
+    <View className="gap-3">
+      <View className="items-center">
+        <Chessboard
+          ref={board}
+          boardSize={size}
+          fen={puzzle.fen}
+          flipped={solver === 'b'}
+          gestureEnabled={solving && !busy}
+          colors={BOARD_COLORS}
+          durations={{ move: 120 }}
+          onMove={onMove}
+        />
+      </View>
+      {message && <Text className="text-center text-sm text-muted-foreground">{message}</Text>}
+      {solving && (
+        <View className="gap-2">
+          {hint && piece && (
+            <Text className="text-center text-sm">
+              Hint: move your {NAME[piece.type]} on {expected!.slice(0, 2)}.
+            </Text>
+          )}
+          <View className="flex-row gap-2">
+            {!hint && (
+              <Button variant="outline" className="flex-1" disabled={busy} onPress={() => setHint(true)}>
+                <Text>Hint</Text>
+              </Button>
+            )}
+            <Button variant="outline" className="flex-1" disabled={busy} onPress={reveal}>
+              <Text>Show the answer</Text>
+            </Button>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}

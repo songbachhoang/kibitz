@@ -10,7 +10,8 @@
     "postinstall": "node scripts/copy-engine.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "fixtures": "tsx scripts/make-review-fixtures.mts"
+    "fixtures": "tsx scripts/make-review-fixtures.mts",
+    "puzzles": "tsx scripts/make-puzzles.mts"
   },
   "dependencies": {
     "@tailwindcss/typography": "^0.5.20",

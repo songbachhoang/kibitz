@@ -3,27 +3,28 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
+import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
 import { getLessonSource } from '@/lib/lesson-source';
-import { acceptsMove, forSide } from '@lib/analysis';
-import { buildLesson, type Chapter, type Lesson, type TurningPoint } from '@lib/lesson';
+import { getDeck, getGames, setDeck, setGames, useGames } from '@/lib/store';
+import { forSide } from '@lib/analysis';
+import { conceptFor } from '@lib/concepts';
+import { buildLesson, THEMES, type Chapter, type Lesson, type TurningPoint } from '@lib/lesson';
+import { findPattern, summarize, upsertSummary } from '@lib/pattern';
+import { fromTurningPoint, type Puzzle } from '@lib/practice';
+import { addCards, newCard, type Grade } from '@lib/srs';
 import type { PositionEval, Side } from '@lib/types';
-import * as Haptics from 'expo-haptics';
 import { router, Stack } from 'expo-router';
 import * as React from 'react';
 import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
-import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-chessboard';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 // A finished review, taught as a lesson: the story of the game, the moments that decided it as
 // "find the move" puzzles on the board, then one takeaway. One step per screen.
-const BOARD = { white: '#dfe6f2', black: '#7b93b8' };
-type Outcome = 'first-try' | 'solved' | 'revealed';
-type Square = Parameters<ChessboardRef['highlight']>[0]['square'];
+type Outcome = Grade;
 
 const PHASE: Record<Chapter['phase'], string> = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' };
 // Book-style annotations read in a serif, like a chess book.
 const SERIF = { fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }) };
-const OUTCOME: Record<Outcome, string> = { 'first-try': 'Found first try', solved: 'Found', revealed: 'Shown' };
 
 export default function LessonScreen() {
   const source = getLessonSource();
@@ -39,6 +40,19 @@ export default function LessonScreen() {
     () => (source ? buildLesson(source.review, side, source.game.result) : null),
     [source, side]
   );
+
+  const puzzles = React.useMemo(() => {
+    if (!source || !lesson) return {};
+    const { game, review } = source;
+    return Object.fromEntries(
+      lesson.turningPoints.map((tp) => [tp.ply, fromTurningPoint(`${game.id}:${side}:${tp.ply}`, tp, review.evals[tp.ply - 1], review.moves[tp.ply - 2]?.uci)])
+    ) as Record<number, Puzzle | null>;
+  }, [source, lesson, side]);
+
+  // Every lesson counts toward "your pattern" (one entry per game, from the side last chosen).
+  React.useEffect(() => {
+    if (source && lesson) setGames(upsertSummary(getGames(), summarize(source.game.id, source.game.endTime, lesson)));
+  }, [source, lesson]);
 
   React.useEffect(() => scroll.current?.scrollTo({ y: 0, animated: false }), [step]);
 
@@ -58,6 +72,19 @@ export default function LessonScreen() {
   const tps = lesson.turningPoints;
   const total = tps.length + 2;
   const tp = step >= 1 && step <= tps.length ? tps[step - 1] : undefined;
+
+  function finish(tp: TurningPoint, o: Outcome) {
+    setOutcomes((r) => ({ ...r, [tp.ply]: o }));
+    // The moments you got wrong come back for review, on a schedule set by how this went.
+    const puzzle = puzzles[tp.ply];
+    if (tp.kind !== 'mistake' || !puzzle) return;
+    const card = newCard(
+      { id: puzzle.id, puzzle, label: `${tp.label}${tp.mark}`, game: `${game.white} vs ${game.black}`, note: tp.note, theme: tp.theme },
+      o,
+      Date.now()
+    );
+    setDeck(addCards(getDeck(), [card]));
+  }
 
   function pickSide(s: Side) {
     setSide(s);
@@ -80,16 +107,15 @@ export default function LessonScreen() {
           <Story lesson={lesson} evals={review.evals} side={side} names={[game.white, game.black]} onSide={pickSide} />
         )}
 
-        {tp && (
-          <Puzzle
+        {tp && puzzles[tp.ply] && (
+          <TurningPointStep
             key={`${side}-${tp.ply}`}
             tp={tp}
+            puzzle={puzzles[tp.ply]!}
             side={side}
-            before={review.evals[tp.ply - 1]}
-            lastMove={review.moves[tp.ply - 2]?.uci}
             boardSize={boardSize}
             outcome={outcomes[tp.ply]}
-            onDone={(o) => setOutcomes((r) => ({ ...r, [tp.ply]: o }))}
+            onDone={(o) => finish(tp, o)}
           />
         )}
 
@@ -184,78 +210,24 @@ function EvalGraph({ evals, side, marks }: { evals: PositionEval[]; side: Side; 
   );
 }
 
-function Puzzle({
+function TurningPointStep({
   tp,
+  puzzle,
   side,
-  before,
-  lastMove,
   boardSize,
   outcome,
   onDone,
 }: {
   tp: TurningPoint;
+  puzzle: Puzzle;
   side: Side;
-  before: PositionEval;
-  lastMove?: string;
   boardSize: number;
   outcome?: Outcome;
   onDone: (o: Outcome) => void;
 }) {
-  const board = React.useRef<ChessboardRef>(null);
-  const [misses, setMisses] = React.useState(0);
-  const [message, setMessage] = React.useState<string>();
-  const [hint, setHint] = React.useState(false);
-  const [resetting, setResetting] = React.useState(false); // a wrong move is on the board until it's taken back
-  const solving = !outcome;
-  const showHint = React.useCallback(() => board.current?.highlight({ square: tp.answer!.from as Square, color: 'rgba(250, 204, 21, 0.55)' }), [tp]);
-  const last = lastMove ? { from: lastMove.slice(0, 2) as Square, to: lastMove.slice(2, 4) as Square } : null;
-  const answer = tp.answer!;
-
-  // Coming back to a solved step shows the position after the answer.
-  React.useEffect(() => {
-    if (outcome) board.current?.resetBoard(answer.fenAfter, { lastMove: { from: answer.from as Square, to: answer.to as Square } });
-    else board.current?.resetBoard(tp.fen, { lastMove: last });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  React.useEffect(() => {
-    if (hint && solving) showHint();
-  }, [hint, solving, showHint]);
-
-  function onMove({ move }: MoveResult) {
-    if (!solving || resetting) return;
-    const uci = move.from + move.to + (move.promotion ?? '');
-    if (uci === answer.uci || acceptsMove(before, uci)) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setMessage(uci === answer.uci ? undefined : `${move.san} works too: it's as strong as ${answer.san}.`);
-      onDone(misses === 0 ? 'first-try' : 'solved');
-      return;
-    }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    const n = misses + 1;
-    setMisses(n);
-    if (n >= 2) setHint(true);
-    setMessage(
-      tp.kind === 'mistake' && uci === tp.played.uci
-        ? "That's the move from the game. Look for something better."
-        : 'Not this one. Try again.'
-    );
-    setResetting(true);
-    setTimeout(() => {
-      board.current?.resetBoard(tp.fen, { lastMove: last });
-      if (n >= 2 || hint) showHint();
-      setResetting(false);
-    }, 450);
-  }
-
-  function reveal() {
-    board.current?.resetBoard(tp.fen, { lastMove: last });
-    board.current?.move({ from: answer.from as Square, to: answer.to as Square, promotion: answer.uci[4] as never });
-    setMessage(undefined);
-    onDone('revealed');
-  }
-
   const moveNo = Math.ceil(tp.ply / 2);
+  const answer = tp.answer!;
+  const concept = tp.theme && tp.kind === 'mistake' ? conceptFor(tp.theme) : undefined;
   return (
     <View className="gap-4">
       <View className="gap-1">
@@ -270,46 +242,21 @@ function Puzzle({
         </Text>
       </View>
 
-      <View className="items-center">
-        <Chessboard
-          ref={board}
-          boardSize={boardSize}
-          fen={tp.fen}
-          flipped={side === 'b'}
-          gestureEnabled={solving && !resetting}
-          colors={BOARD}
-          durations={{ move: 120 }}
-          onMove={onMove}
-        />
-      </View>
+      <PuzzleBoard
+        puzzle={puzzle}
+        size={boardSize}
+        outcome={outcome}
+        onDone={onDone}
+        wrongMessage={(uci) =>
+          tp.kind === 'mistake' && uci === tp.played.uci ? "That's the move from the game. Look for something better." : undefined
+        }
+      />
 
-      {message && <Text className="text-center text-sm text-muted-foreground">{message}</Text>}
-
-      {solving ? (
-        <View className="gap-2">
-          {hint && (
-            <Text className="text-center text-sm">
-              Hint: move your {answer.piece} on {answer.from}.
-            </Text>
-          )}
-          <View className="flex-row gap-2">
-            {!hint && (
-              <Button variant="outline" className="flex-1" onPress={() => setHint(true)}>
-                <Text>Hint</Text>
-              </Button>
-            )}
-            <Button variant="outline" className="flex-1" onPress={reveal}>
-              <Text>Show the answer</Text>
-            </Button>
-          </View>
-        </View>
-      ) : (
+      {outcome && (
         <Card className="gap-2 py-4">
           <CardHeader className="px-4">
             <View className="flex-row items-center justify-between">
-              <CardTitle>
-                {tp.kind === 'mistake' ? `${answer.san} was the move` : `${answer.san}${tp.mark}`}
-              </CardTitle>
+              <CardTitle>{tp.kind === 'mistake' ? `${answer.san} was the move` : `${answer.san}${tp.mark}`}</CardTitle>
               <Badge className="bg-secondary">
                 <Text className="text-foreground">{OUTCOME[outcome]}</Text>
               </Badge>
@@ -324,6 +271,11 @@ function Puzzle({
           <CardContent className="gap-2 px-4">
             <Text style={SERIF} className="text-base leading-6">{tp.note}</Text>
             {tp.line && <Text className="text-sm text-muted-foreground">Engine line: {tp.line}</Text>}
+            {concept && (
+              <Button variant="link" className="items-start px-0" onPress={() => router.push(`/concepts/${concept.id}`)}>
+                <Text>Learn: {concept.title} →</Text>
+              </Button>
+            )}
           </CardContent>
         </Card>
       )}
@@ -333,6 +285,9 @@ function Puzzle({
 
 function Takeaway({ lesson, outcomes }: { lesson: Lesson; outcomes: Record<number, Outcome> }) {
   const t = lesson.takeaway;
+  const pattern = findPattern(useGames());
+  const concept = t.theme !== 'clean' ? conceptFor(t.theme) : undefined;
+  const toReview = lesson.turningPoints.filter((tp) => tp.kind === 'mistake').length;
   return (
     <View className="gap-4">
       <View className="gap-1">
@@ -359,8 +314,33 @@ function Takeaway({ lesson, outcomes }: { lesson: Lesson; outcomes: Record<numbe
                 <Text className="text-sm text-muted-foreground">{outcomes[tp.ply] ? OUTCOME[outcomes[tp.ply]] : 'Skipped'}</Text>
               </View>
             ))}
+            {toReview > 0 && (
+              <Text className="text-xs text-muted-foreground">
+                Each turning point you finish goes into your Training deck and comes back in a few days.
+              </Text>
+            )}
           </CardContent>
         </Card>
+      )}
+      {pattern.ready && pattern.theme && (
+        <Card className="gap-1 py-4">
+          <CardContent className="gap-1 px-4">
+            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your pattern</Text>
+            <Text className="font-medium">
+              {THEMES[pattern.theme].noun} cost you in {pattern.games} of your last {pattern.of} games.
+            </Text>
+          </CardContent>
+        </Card>
+      )}
+      {concept && t.theme !== 'clean' && (
+        <View className="gap-2">
+          <Button variant="outline" onPress={() => router.push(`/concepts/${concept.id}`)}>
+            <Text>Read: {concept.title}</Text>
+          </Button>
+          <Button variant="outline" onPress={() => router.push(`/practice/${t.theme}`)}>
+            <Text>Practise with 40 puzzles</Text>
+          </Button>
+        </View>
       )}
     </View>
   );
