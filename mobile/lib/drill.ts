@@ -1,0 +1,29 @@
+import { getDeck, setDeck } from '@/lib/store';
+import { moveLabel, openingCard } from '@lib/opening-trainer';
+import { isBook } from '@lib/openings';
+import { recordMiss } from '@lib/srs';
+import { Chess } from 'chess.js';
+
+export type DrillMiss = { played: string; right: string; book: boolean; message: string };
+
+/**
+ * A wrong move in an opening drill. Another book move isn't a mistake, just a different line; a move
+ * out of the book puts the position in the review deck (or sends its card back to tomorrow).
+ */
+export function recordDrillMiss(
+  miss: { fen: string; lastMove?: string; uci: string; expected: string },
+  opening: string
+): DrillMiss {
+  const { fen, lastMove, uci, expected } = miss;
+  const ply = (Number(fen.split(' ')[5]) - 1) * 2 + (fen.split(' ')[1] === 'b' ? 1 : 0);
+  const san = (u: string) => new Chess(fen).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+  const played = san(uci);
+  const book = isBook(played.after);
+  if (!book) setDeck(recordMiss(getDeck(), openingCard({ fen, lastMove, answer: expected, played: uci, opening }), Date.now()));
+  return {
+    played: moveLabel(ply, played.san),
+    right: moveLabel(ply, san(expected).san),
+    book,
+    message: book ? `${played.san} is book too, but not this line.` : `${played.san} leaves the book.`,
+  };
+}

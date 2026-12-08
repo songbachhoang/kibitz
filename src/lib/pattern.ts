@@ -1,7 +1,8 @@
 // "Your pattern": the theme that keeps costing you, across the games you've made lessons from.
 import type { Lesson } from "./lesson";
+import { bookSummary, type BookSummary } from "./opening-trainer";
 import type { Theme } from "./positional";
-import type { Side } from "./types";
+import type { Review, Side } from "./types";
 
 export type GameSummary = {
   gameId: string;
@@ -11,10 +12,14 @@ export type GameSummary = {
   title: string;
   /** Your inaccuracies, mistakes and blunders: their theme and the winning chances they cost. */
   slips: { theme: Theme; loss: number }[];
+  /** Where the game left the opening book, for the opening trainer. Missing on summaries saved before slice 4b. */
+  book?: BookSummary;
 };
 
-export function summarize(gameId: string, endTime: number, lesson: Lesson): GameSummary {
-  return { gameId, endTime, side: lesson.side, title: lesson.title, slips: lesson.slips.map(({ theme, loss }) => ({ theme, loss })) };
+export function summarize(gameId: string, endTime: number, lesson: Lesson, review?: Pick<Review, "bookPlies" | "opening" | "moves">): GameSummary {
+  const s: GameSummary = { gameId, endTime, side: lesson.side, title: lesson.title, slips: lesson.slips.map(({ theme, loss }) => ({ theme, loss })) };
+  // No book moves means the game didn't start from the initial position: nothing to say about its opening.
+  return review?.bookPlies ? { ...s, book: bookSummary(review) } : s;
 }
 
 /** Adds or replaces this game's summary (one per game, from the side last chosen). */

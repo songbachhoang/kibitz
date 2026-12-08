@@ -11,15 +11,19 @@ const DECK = 'kibitz:deck';
 const GAMES = 'kibitz:lesson-games';
 const PRACTICE = 'kibitz:practice';
 const ENDGAMES = 'kibitz:endgames';
+const DRILLS = 'kibitz:drills';
 
 export type PracticeStats = Partial<Record<Theme, { solved: string[]; firstTry: number }>>;
 /** Per endgame: finished tries, the first time the goal was reached, and the fewest moves it took. */
 export type EndgameStats = Record<string, { tries: number; doneAt?: number; bestMoves?: number }>;
+/** Opening drills, by line id and side ("italian:giuoco-pianissimo-canal-variation:w"). */
+export type DrillStats = Record<string, { runs: number; clean: number }>;
 
 const EMPTY_DECK: Card[] = [];
 const EMPTY_GAMES: GameSummary[] = [];
 const EMPTY_PRACTICE: PracticeStats = {};
 const EMPTY_ENDGAMES: EndgameStats = {};
+const EMPTY_DRILLS: DrillStats = {};
 
 const cache = new Map<string, unknown>();
 const listeners = new Set<() => void>();
@@ -86,4 +90,13 @@ export function recordEndgame(id: string, success: boolean, moves: number) {
       bestMoves: success ? Math.min(moves, e.bestMoves ?? Infinity) : e.bestMoves,
     },
   });
+}
+
+export const useDrills = () => useStored(DRILLS, EMPTY_DRILLS);
+
+/** Records one run through an opening line; a run with no wrong move counts as clean. */
+export function recordDrill(key: string, clean: boolean) {
+  const all = get(DRILLS, EMPTY_DRILLS);
+  const d = all[key] ?? { runs: 0, clean: 0 };
+  set(DRILLS, { ...all, [key]: { runs: d.runs + 1, clean: d.clean + (clean ? 1 : 0) } });
 }

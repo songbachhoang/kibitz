@@ -53,7 +53,7 @@ export default function LessonScreen() {
 
   // Every lesson counts toward "your pattern" (one entry per game, from the side last chosen).
   React.useEffect(() => {
-    if (source && lesson) setGames(upsertSummary(getGames(), summarize(source.game.id, source.game.endTime, lesson)));
+    if (source && lesson) setGames(upsertSummary(getGames(), summarize(source.game.id, source.game.endTime, lesson, source.review)));
   }, [source, lesson]);
 
   React.useEffect(() => scroll.current?.scrollTo({ y: 0, animated: false }), [step]);
