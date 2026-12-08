@@ -1,6 +1,6 @@
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
-import { APP_NAME, APP_VERSION, ENGINE_SOURCE_URL, TAGLINE } from '@/lib/brand';
+import { APP_NAME, APP_SOURCE_URL, APP_VERSION, ENGINE_SOURCE_URL, TAGLINE } from '@/lib/brand';
 import * as Linking from 'expo-linking';
 import { Stack } from 'expo-router';
 import * as React from 'react';
@@ -25,6 +25,18 @@ export default function AboutScreen() {
           <Text className="text-sm text-muted-foreground">Version {APP_VERSION}</Text>
         </View>
         <Text className="text-sm">Your games, lessons and progress are kept on this phone. There are no accounts.</Text>
+        <Card className="gap-0 py-1">
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => Linking.openURL(APP_SOURCE_URL).catch(() => {})}
+            className="gap-0.5 px-4 py-3 active:bg-secondary">
+            <Text className="font-medium">Free software</Text>
+            <Text className="text-sm text-muted-foreground">
+              {APP_NAME} is open source under the GPL, version 3 or later: you can read, change and share its code.
+            </Text>
+            <Text className="text-sm text-primary underline">Source code</Text>
+          </Pressable>
+        </Card>
         <View className="gap-2">
           <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Built with</Text>
           <Card className="gap-0 py-1">

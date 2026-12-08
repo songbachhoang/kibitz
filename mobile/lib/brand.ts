@@ -19,5 +19,8 @@ export const APP_VERSION = appConfig.expo.version;
 /** One-line pitch, reused by the About screen and the store listing draft. */
 export const TAGLINE = 'Free, unlimited chess game review that turns into lessons.';
 
+/** Matewise's own source: the app is GPL-3, so the About screen and the store listing link here. */
+export const APP_SOURCE_URL = 'https://github.com/songbachhoang/kibitz';
+
 /** Source of the bundled chess engine (GPL-3 asks us to point to it). */
 export const ENGINE_SOURCE_URL = 'https://github.com/nmrugg/stockfish.js';
