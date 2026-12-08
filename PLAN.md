@@ -48,6 +48,22 @@ Bach also asked for the strongest engine possible.
       review at depth 14 + second pass at 18 in **25.3 s** (lite alone was 10.5 s). Adds 99 MB to the
       app. Real phones will be slower: if they miss the gate, a native multi-threaded Stockfish
       module (as the Lichess app), or depth 12 for the first pass.
+- [ ] **Native Stockfish on iOS (branch `native-stockfish`, 2026-12-08):** on Bach's iPhone 16 Pro
+      Max (TestFlight build 4) the WebView engine took minutes and then hit "engine timeout": iOS
+      throttles a hidden WebView. Now Stockfish 19 (official `sf_19` source, same network) is
+      compiled into the iOS app as an Expo module (`mobile/modules/stockfish-native`), started at
+      launch and kept for the app's life; `mobile/engine/native-engine.ios.tsx` replaces the
+      WebView on iOS (Metro picks it, so the iOS app no longer carries the .wasm files) and
+      `engine/session-mux.ts` keeps one review's leftover search out of the next. Source and network
+      are fetched and SHA-256-checked on install (`scripts/fetch-stockfish.mjs`, git-ignored).
+      iPhone Air simulator (iOS 27.2): network loads in 0.4 s; the 85-ply review takes **15.8 s on
+      4 threads** (18.6 s on 13, 25.3 s on the old WebAssembly engine), same verdicts. Threads
+      barely help a fixed-depth search (Mac, depth 14: 8.5 s on 1 thread, 6.9 s on 4 or 6), so they
+      are capped at 4. Still to do: time it on Bach's iPhone (TestFlight build 5).
+- [ ] **Faster still: several positions at once.** One Stockfish per core, each on one thread, would
+      cut a review to a few seconds, but each copy holds ~300 MB with its network loaded; the copies
+      need to share one network first (a Stockfish C++ change). Android keeps the WebView engine
+      until it gets the same native module (no Android SDK on this Mac yet).
 - [x] **Great / Brilliant / Book labels:** only-move "Great" (MultiPV gap), sacrifice "Brilliant",
       "Book" from Lichess's CC0 opening list (also names the opening, skips engine time).
 - [x] **Deeper second pass** on flagged moves only (depth 18, at most 24 positions), so labels on
@@ -298,7 +314,8 @@ reason is only shown when the position clearly backs it; on-device AI may only r
   long-term profile → trap, endgame and opening schools) is what keeps them. Chess.com caps free
   reviews at 1 a day; Lichess and Chessigma already review for free, so review alone is not a moat.
 - **Engine on the device:** Stockfish 19 lite, single-threaded WASM (`stockfish` npm package),
-  copied to `public/engine/` on install. No cross-origin isolation needed. Review cost to us ≈ $0.
+  copied to `public/engine/` on install (web). The iOS app compiles official Stockfish 19 in
+  natively (2026-12-08); Android still runs the WASM build in a WebView. No cross-origin isolation needed. Review cost to us ≈ $0.
   GPL-3: the footer links to the engine source.
 - **Web first.** Username import makes sharing unnecessary; the phone app with "Share → Kibitz"
   comes in weeks 11–15.

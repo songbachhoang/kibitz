@@ -120,8 +120,10 @@ export default function EngineCheck() {
               {meta.timeClass === 'blitz' ? 'Blitz · ' : ''}{game.moves.length} plies · {info.name} at depth {DEPTH}
             </CardDescription>
             <CardDescription>
-              {info.loaded ? `Engine loaded in ${((info.loadMs ?? 0) / 1000).toFixed(1)} s` : 'Loading the engine…'}
+              {info.error ? 'The engine couldn’t start' : info.loaded ? `Engine loaded in ${((info.loadMs ?? 0) / 1000).toFixed(1)} s` : 'Loading the engine…'}
+              {info.loaded ? ` · ${plural(info.threads, 'thread')}` : ''}
               {info.fellBack ? ` · full network failed (${info.fellBack}), using lite` : ''}
+              {info.error ? ` · ${info.error}` : ''}
             </CardDescription>
           </CardHeader>
           <CardContent className="gap-3">
