@@ -1,9 +1,10 @@
 // The opening trainer: drill the main lines of an opening from memory, and find the places your own
-// games left the book. Lines and "main" moves come from Lichess's CC0 opening list
-// (scripts/build-opening-lines.mjs); "book" is the same table the review uses (openings.ts).
+// games left the book. Lines are named variations from Lichess's CC0 opening list, carried on along
+// the top players' most-played moves (scripts/build-opening-lines.mjs); "book" is the same table the
+// review uses (openings.ts).
 import { Chess, type Move } from "chess.js";
 import data from "./opening-lines.generated.json";
-import { isBook } from "./openings";
+import { bookGames, isBook } from "./openings";
 import type { GameSummary } from "./pattern";
 import { positionKey } from "./position-key.mjs";
 import type { Puzzle } from "./practice";
@@ -19,6 +20,8 @@ export type DrillLine = {
   eco: string;
   /** SAN, from the initial position. */
   moves: string[];
+  /** How many of the moves the name covers; the rest is the theory past it. */
+  named: number;
 };
 
 const slug = (s: string) =>
@@ -29,13 +32,13 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-const RAW: Record<string, { name: string; eco: string; moves: string }[]> = data.lines;
+const RAW: Record<string, { name: string; eco: string; moves: string; named: number }[]> = data.lines;
 const MAIN: Record<string, string> = data.main;
 
 export const DRILL_LINES: Record<string, DrillLine[]> = Object.fromEntries(
   Object.entries(RAW).map(([opening, lines]) => [
     opening,
-    lines.map((l) => ({ id: `${opening}:${slug(l.name.split(":").slice(1).join(":") || l.name)}`, opening, name: l.name, eco: l.eco, moves: l.moves.split(" ") })),
+    lines.map((l) => ({ id: `${opening}:${slug(l.name.split(":").slice(1).join(":") || l.name)}`, opening, name: l.name, eco: l.eco, moves: l.moves.split(" "), named: l.named })),
   ])
 );
 
@@ -81,15 +84,17 @@ export function drillPuzzle(line: DrillLine, side: Side): Puzzle {
 
 export type BookMove = { san: string; uci: string };
 
-/** The moves from this position that stay in the opening book, the main one first. */
+/** The moves from this position that stay in the opening book: the main one first, then the most played. */
 export function bookMoves(fen: string): BookMove[] {
   const c = new Chess(fen);
-  const out: BookMove[] = [];
+  const out: (BookMove & { games: number })[] = [];
   for (const m of c.moves({ verbose: true })) {
-    if (isBook(m.after)) out.push({ san: m.san, uci: uciOf(m) });
+    if (isBook(m.after)) out.push({ san: m.san, uci: uciOf(m), games: bookGames(m.after) });
   }
   const main = MAIN[positionKey(fen)];
-  return out.sort((a, b) => Number(b.san === main) - Number(a.san === main));
+  return out
+    .sort((a, b) => Number(b.san === main) - Number(a.san === main) || b.games - a.games)
+    .map(({ san, uci }) => ({ san, uci }));
 }
 
 /**
@@ -142,7 +147,9 @@ export type ExitKind = "yours" | "theirs" | "ran-out" | "stayed";
 
 /**
  * Who left the book in this game. "ran-out" when the book had no move left to play (the end of a
- * named line), so nobody went wrong; "stayed" when the game ended inside the book.
+ * named line), so nobody went wrong; "stayed" when the game ended inside the book. Null for a game
+ * not from the initial position, or one summed up with an older, shallower book whose "first move out
+ * of the book" is book now: where it really left is past what the summary kept.
  */
 export function findExit(book: BookSummary, side: Side): { kind: ExitKind; exit?: Exit } | null {
   if (book.plies === 0) return null; // not from the initial position (every first move is book)
@@ -152,6 +159,7 @@ export function findExit(book: BookSummary, side: Side): { kind: ExitKind; exit?
   for (const san of book.moves.slice(0, book.plies)) lastMove = uciOf(c.move(san));
   const options = bookMoves(c.fen());
   if (!options.length) return { kind: "ran-out" };
+  if (options.some((o) => o.san === book.moves[book.plies])) return null;
   if (c.turn() !== side) return { kind: "theirs" };
   return {
     kind: "yours",
