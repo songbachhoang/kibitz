@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Text } from '@/components/ui/text';
 import { useDrills, useGames } from '@/lib/store';
 import { OPENING_GROUPS, OPENINGS, openingGroup } from '@lib/opening-plans';
-import { linesFor, moveLabel, shortName, yourExits } from '@lib/opening-trainer';
+import { isLearned, linesFor, moveLabel, shortName, yourExits } from '@lib/opening-trainer';
 import { router, Stack } from 'expo-router';
 import * as React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -17,7 +17,7 @@ export default function TrainerScreen() {
   const drills = useDrills();
   const exits = React.useMemo(() => yourExits(games), [games]);
   const { counts } = exits;
-  const learned = (id: string) => linesFor(id).filter((l) => drills[`${l.id}:w`]?.clean || drills[`${l.id}:b`]?.clean).length;
+  const learned = (id: string) => linesFor(id).filter((l) => isLearned(l, drills[`${l.id}:w`]) || isLearned(l, drills[`${l.id}:b`])).length;
 
   return (
     <>
@@ -85,7 +85,8 @@ export default function TrainerScreen() {
           </Section>
         ))}
         <Text className="text-xs text-muted-foreground">
-          Lines from the Lichess opening list (CC0). A line counts as learned after one run with no wrong move.
+          Lines from the Lichess opening list, carried on along the moves Lichess's top players play most (both CC0). A
+          line counts as learned after one run with no wrong move.
         </Text>
       </ScrollView>
     </>

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { Chess } from "chess.js";
 import { buildLesson } from "./lesson";
 import { OPENINGS, openingPlan } from "./opening-plans";
-import { bookMoves, bookSummary, DRILL_LINES, drillPuzzle, exitPuzzle, findExit, getLine, linesFor, mainLine, moveLabel, numberedFrom, openingCard, yourExits } from "./opening-trainer";
-import { bookPrefix, isBook } from "./openings";
+import { bookMoves, bookSummary, DRILL_LINES, drillPuzzle, exitPuzzle, findExit, getLine, isLearned, linesFor, mainLine, moveLabel, numberedFrom, openingCard, yourExits } from "./opening-trainer";
+import { bookGames, bookPrefix, isBook, mostPlayed } from "./openings";
 import { summarize, type GameSummary } from "./pattern";
 import { judge, solution } from "./practice";
 import { dayAfter, deckStatus, INTERVALS, recordMiss, schedule } from "./srs";
@@ -16,8 +16,17 @@ const fenAfter = (sans: string[]) => {
   sans.forEach((m) => c.move(m));
   return c.fen();
 };
+/** A sample game's review with its book moves counted against today's book (the fixtures keep the
+ * count from when they were made). */
+const current = (name: string): Review => {
+  const { review } = games[name];
+  const c = new Chess();
+  const { plies, opening } = bookPrefix([c.fen(), ...review.moves.map((m) => (c.move(m.san), c.fen()))]);
+  return { ...review, bookPlies: plies, opening };
+};
 const summaryOf = (name: string, side: Side, endTime = 1): GameSummary => {
-  const { pgn, review } = games[name];
+  const { pgn } = games[name];
+  const review = current(name);
   return summarize(name, endTime, buildLesson(review, side, /\[Result "([^"]+)"\]/.exec(pgn)![1]), review);
 };
 
@@ -31,16 +40,46 @@ describe("drill lines", () => {
     for (const l of all) expect(getLine(l.id)).toBe(l);
   });
 
-  it("are legal, 6–10 moves deep and book all the way", () => {
+  it("are legal and book all the way: 11–20 plies of the named line, then on to at most 30", () => {
     for (const l of all) {
-      expect(l.moves.length, l.name).toBeGreaterThanOrEqual(11);
-      expect(l.moves.length, l.name).toBeLessThanOrEqual(20);
+      expect(l.named, l.name).toBeGreaterThanOrEqual(11);
+      expect(l.named, l.name).toBeLessThanOrEqual(20);
+      expect(l.moves.length, l.name).toBeGreaterThanOrEqual(l.named);
+      expect(l.moves.length, l.name).toBeLessThanOrEqual(30);
       const c = new Chess();
       for (const san of l.moves) {
         expect(() => c.move(san), `${l.name}: ${san}`).not.toThrow();
         expect(isBook(c.fen()), `${l.name}: ${san}`).toBe(true);
       }
     }
+  });
+
+  it("go on past the name along the top players' most-played book move", () => {
+    const longer = all.filter((l) => l.moves.length > l.named);
+    expect(longer.length).toBeGreaterThanOrEqual(15);
+    for (const l of longer) {
+      const c = new Chess();
+      l.moves.slice(0, l.named).forEach((m) => c.move(m));
+      for (const san of l.moves.slice(l.named)) {
+        // the move played most from this very position, not just the one into the most-reached position
+        expect(mostPlayed(c.fen()), `${l.name}: ${san}`).toBe(san);
+        c.move(san);
+        expect(bookGames(c.fen()), `${l.name}: ${san}`).toBeGreaterThanOrEqual(3);
+      }
+      if (l.moves.length < 30) expect(mostPlayed(c.fen()), `${l.name} stops where the book does`).toBeUndefined();
+    }
+  });
+
+  it("count as learned only after a clean run through the whole line, even once it grows", () => {
+    const najdorf = linesFor("sicilian")[0];
+    expect(najdorf.moves.length).toBeGreaterThan(najdorf.named);
+    expect(isLearned(najdorf, undefined)).toBe(false);
+    expect(isLearned(najdorf, { clean: 0, plies: najdorf.moves.length })).toBe(false);
+    expect(isLearned(najdorf, { clean: 1 })).toBe(false); // saved when the line stopped at its name
+    expect(isLearned(najdorf, { clean: 1, plies: najdorf.moves.length })).toBe(true);
+    const canal = linesFor("italian")[0];
+    expect(canal.moves.length).toBe(canal.named);
+    expect(isLearned(canal, { clean: 1 })).toBe(true); // didn't grow: still learned
   });
 
   it("belong to the opening they're listed under", () => {
@@ -100,24 +139,32 @@ describe("book moves", () => {
 });
 
 describe("exits from your games", () => {
-  it("finds where you left the book in the sample games", () => {
-    // Hikaru's opponent played 3...Nd7 against the Moscow Variation, where the book has 3...Bd7 and 3...Nc6.
-    const hikaru = bookSummary(games.hikaru.review);
+  it("counts a mainstream move past the named lines as book: 3…Nd7 against the Moscow Variation", () => {
+    // No named line has 3...Nd7 (they have 3...Bd7 and 3...Nc6), but the top players play it.
+    expect(isBook(fenAfter(["e4", "c5", "Nf3", "d6", "Bb5+", "Nd7"]))).toBe(true);
+    expect(bookMoves(fenAfter(["e4", "c5", "Nf3", "d6", "Bb5+"])).map((m) => m.san)).toEqual(expect.arrayContaining(["Bd7", "Nc6", "Nd7"]));
+    // So Hikaru's game stays in the book past it, to 5...g6 (5...a6 is the book move), and the opening
+    // keeps its name.
+    const hikaru = bookSummary(current("hikaru"));
     expect(hikaru.opening?.name).toBe("Sicilian Defense: Moscow Variation");
-    expect(hikaru.plies).toBe(5);
-    expect(hikaru.moves).toEqual(["e4", "c5", "Nf3", "d6", "Bb5+", "Nd7"]);
+    expect(hikaru.plies).toBe(9);
+    expect(hikaru.moves).toEqual(["e4", "c5", "Nf3", "d6", "Bb5+", "Nd7", "a4", "Nf6", "Nc3", "g6"]);
+    expect(findExit(hikaru, "w")!.kind).toBe("theirs");
     const black = findExit(hikaru, "b")!;
     expect(black.kind).toBe("yours");
-    expect(black.exit!.ply).toBe(5);
-    expect(black.exit!.played).toBe("Nd7");
-    expect(black.exit!.lastMove).toBe("f1b5");
-    expect(black.exit!.book.map((m) => m.san).sort()).toEqual(["Bd7", "Nc6"]);
-    expect(moveLabel(black.exit!.ply, black.exit!.played)).toBe("3…Nd7");
+    expect(black.exit!.ply).toBe(9);
+    expect(black.exit!.lastMove).toBe("b1c3");
+    expect(moveLabel(black.exit!.ply, black.exit!.played)).toBe("5…g6");
+    expect(black.exit!.book.map((m) => m.san)).toContain("a6");
     expect(numberedFrom(5, ["Bd7", "Bxd7+", "Qxd7", "c4"])).toBe("3…Bd7 4.Bxd7+ Qxd7 5.c4");
-    expect(findExit(hikaru, "w")!.kind).toBe("theirs");
+    // A summary saved with the older book, whose "first move out" (3...Nd7) is book now, is skipped:
+    // where the game really left the book is past the moves it kept.
+    expect(findExit(bookSummary(games.hikaru.review), "b")).toBeNull();
+  });
 
+  it("finds where you left the book in the sample games", () => {
     // Legal's mate: 3...Bg4 left the book (3...Be7, 3...Nc6 and 3...f5 are in it).
-    const legal = findExit(bookSummary(games.legal.review), "b")!;
+    const legal = findExit(bookSummary(current("legal")), "b")!;
     expect(legal.kind).toBe("yours");
     expect(legal.exit!.played).toBe("Bg4");
     expect(legal.exit!.book.map((m) => m.san)).toEqual(expect.arrayContaining(["Be7", "Nc6"]));
@@ -126,7 +173,7 @@ describe("exits from your games", () => {
   it("doesn't blame you when the book simply ran out", () => {
     // The Canal Variation ends at 6.Bg5 and the Blackburne-Kostić Gambit at 3...Nd4: nothing deeper to play.
     for (const name of ["club", "blackburne"]) {
-      for (const side of ["w", "b"] as const) expect(findExit(bookSummary(games[name].review), side)!.kind, `${name} ${side}`).toBe("ran-out");
+      for (const side of ["w", "b"] as const) expect(findExit(bookSummary(current(name)), side)!.kind, `${name} ${side}`).toBe("ran-out");
     }
   });
 
@@ -153,21 +200,22 @@ describe("exits from your games", () => {
     expect(counts).toEqual({ yours: 3, theirs: 1, "ran-out": 1, stayed: 0 });
     expect(groups.map((g) => [g.exit.played, g.games.length])).toEqual([
       ["Bg4", 2],
-      ["Nd7", 1],
+      ["g6", 1],
     ]);
     expect(groups[0].opening).toBe("Philidor Defense");
     expect(groups[0].games.map((g) => g.gameId)).toEqual(["legal", "legal-2"]);
   });
 
   it("drills an exit: any book move solves it, the move you played doesn't", () => {
-    const { groups } = yourExits([summaryOf("hikaru", "b")]);
+    const { groups } = yourExits([summaryOf("legal", "b")]);
     const p = exitPuzzle(groups[0]);
     expect(p.fen).toBe(groups[0].exit.fen);
-    expect(p.line[0]).toBe("c8d7"); // 3...Bd7, the main move
+    const book = groups[0].exit.book.map((m) => m.uci);
+    expect(p.line[0]).toBe(book[0]); // the main move
     expect(p.line.length % 2).toBe(1);
-    expect(judge(p, 0, p.fen, "c8d7").ok).toBe(true);
-    expect(judge(p, 0, p.fen, "b8c6")).toEqual({ ok: true, done: true }); // also book
-    expect(judge(p, 0, p.fen, "b8d7").ok).toBe(false); // what was played
+    for (const uci of book) expect(judge(p, 0, p.fen, uci).ok, uci).toBe(true);
+    expect(book).toEqual(expect.arrayContaining(["f8e7", "b8c6"]));
+    expect(judge(p, 0, p.fen, "c8g4").ok).toBe(false); // what was played
   });
 
   it("keeps summaries without a review as they were", () => {
