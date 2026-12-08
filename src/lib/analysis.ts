@@ -224,11 +224,11 @@ function toWhite(fen: string, line?: { cp?: number; mate?: number }) {
   return { cp: line?.cp !== undefined ? line.cp * s : undefined, mate: line?.mate !== undefined ? line.mate * s : undefined };
 }
 
-export async function evaluatePosition(engine: Engine, fen: string, depth: number): Promise<PositionEval> {
+export async function evaluatePosition(engine: Engine, fen: string, depth: number, moveTimeMs?: number): Promise<PositionEval> {
   const c = new Chess(fen);
   if (c.isCheckmate()) return { fen, cp: c.turn() === "w" ? -MATE_CP : MATE_CP, pv: [], depth };
   if (c.isDraw() || c.isStalemate()) return { fen, cp: 0, pv: [], depth };
-  const r = await engine.analyse(fen, depth);
+  const r = await engine.analyse(fen, depth, moveTimeMs);
   const [l1, l2] = r.lines;
   return {
     fen,
@@ -330,6 +330,13 @@ export type ReviewOptions = {
   recheckLimit?: number;
   /** Evals already searched (per position and depth) are reused instead of asking the engine. */
   cache?: EvalCache;
+  /**
+   * Stop each first-pass search after this long even if it hasn't reached `depth`, and each
+   * second-pass search after `recheckTimeMs`: bounds a review's time on a slow device. An eval
+   * is still cached under the depth asked for, as what a review on this device gives there.
+   */
+  moveTimeMs?: number;
+  recheckTimeMs?: number;
 };
 
 const BOOK_DEPTH = 10; // opening theory only needs a rough score for the graph
@@ -344,12 +351,12 @@ export async function reviewGame(
 ): Promise<Review> {
   const { moves, fens } = parseGame(pgn);
   const book = bookPrefix(fens);
-  const evalAt = (fen: string, d: number) => cachedEval(opts.cache, fen, d, () => evaluatePosition(engine, fen, d));
+  const evalAt = (fen: string, d: number, ms?: number) => cachedEval(opts.cache, fen, d, () => evaluatePosition(engine, fen, d, ms));
   const evals: PositionEval[] = [];
   // Positions before a book move get a quick search; the one after the last book move is the
   // starting point of the first real decision, so it gets the full depth.
   for (const [i, fen] of fens.entries()) {
-    evals.push(await evalAt(fen, i < book.plies ? Math.min(depth, BOOK_DEPTH) : depth));
+    evals.push(await evalAt(fen, i < book.plies ? Math.min(depth, BOOK_DEPTH) : depth, opts.moveTimeMs));
     onProgress(evals.length, fens.length, evals);
   }
   let reviewed = buildMoves(moves, evals, book.plies);
@@ -366,7 +373,7 @@ export async function reviewGame(
     const total = fens.length + plies.size;
     let done = fens.length;
     for (const i of [...plies].sort((a, b) => a - b)) {
-      evals[i] = await evalAt(fens[i], recheckDepth);
+      evals[i] = await evalAt(fens[i], recheckDepth, opts.recheckTimeMs);
       onProgress(++done, total, evals);
     }
     if (plies.size) reviewed = buildMoves(moves, evals, book.plies);

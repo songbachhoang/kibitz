@@ -137,6 +137,8 @@ export function useEngineInfo() {
     loaded: bridge.state === 'loaded',
     loadMs: bridge.loadMs,
     fellBack: bridge.kind === 'lite' ? bridge.failure : null,
+    error: bridge.state === 'failed' ? bridge.failure : null,
+    threads: 1, // WebAssembly Stockfish runs single-threaded here
   };
 }
 

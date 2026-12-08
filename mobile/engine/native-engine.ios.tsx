@@ -1,0 +1,100 @@
+import { StockfishNative } from '@/modules/stockfish-native';
+import { Engine, type EngineTransport } from '@lib/uci';
+import * as React from 'react';
+import { SessionMux } from './session-mux';
+
+// On iOS, Stockfish 19 is compiled into the app (modules/stockfish-native) and searches on up to 4
+// threads. Metro picks this file over native-engine.tsx on iOS, so the WebView engine and its 99 MB
+// .wasm aren't in the iOS app at all. Same API as native-engine.tsx (checked at the bottom).
+
+export type EngineKind = 'full' | 'lite';
+
+const THREADS = StockfishNative?.info().threads ?? 1;
+
+const state = {
+  mux: null as SessionMux | null,
+  startedAt: 0,
+  loadMs: null as number | null,
+  error: null as string | null,
+  listeners: new Set<() => void>(),
+};
+
+function changed() {
+  state.listeners.forEach((l) => l());
+}
+
+/** Starts the engine the first time any screen needs it; it then runs for the life of the app. */
+function mux(): SessionMux {
+  if (state.mux) return state.mux;
+  const m = new SessionMux((cmd) => StockfishNative?.send(cmd));
+  state.mux = m;
+  state.startedAt = Date.now();
+  if (!StockfishNative) {
+    state.error = 'Stockfish isn’t built into this app.';
+    m.fail(state.error);
+    return m;
+  }
+  StockfishNative.addListener('onLines', ({ lines }) => {
+    if (state.loadMs === null && lines.some((l) => l.startsWith('readyok'))) {
+      state.loadMs = Date.now() - state.startedAt;
+      changed();
+    }
+    m.feed(lines);
+  });
+  const error = StockfishNative.start();
+  if (error) {
+    state.error = error;
+    m.fail(error);
+    changed();
+  } else {
+    // Loads the network now rather than at the first search, and times it. Sent around the mux: a
+    // session waits for "uciok" first, which comes out after this "readyok", so it can't mistake it.
+    StockfishNative.send('isready');
+  }
+  return m;
+}
+
+function nativeTransport(): EngineTransport {
+  return mux().open();
+}
+
+/** Stockfish on this phone. */
+export function createNativeEngine(multiPv = 2) {
+  return new Engine(nativeTransport(), multiPv, 20_000);
+}
+
+/** Always the full network here: part of the eval cache's key, the same as the WebView engine's. */
+export function engineKind(): EngineKind {
+  return 'full';
+}
+
+/** Which engine runs reviews, on how many threads, and how long it took to load its network. */
+export function useEngineInfo() {
+  const [, tick] = React.useState(0);
+  React.useEffect(() => {
+    const l = () => tick((n) => n + 1);
+    state.listeners.add(l);
+    return () => {
+      state.listeners.delete(l);
+    };
+  }, []);
+  return {
+    kind: 'full' as EngineKind,
+    name: 'Stockfish 19',
+    loaded: state.loadMs !== null,
+    loadMs: state.loadMs,
+    fellBack: null as string | null,
+    error: state.error,
+    threads: THREADS,
+  };
+}
+
+/** Starts the engine when the app opens (it loads in well under a second), so the first review doesn't wait. */
+export function EngineHost() {
+  React.useEffect(() => {
+    mux();
+  }, []);
+  return <></>;
+}
+
+void ({ createNativeEngine, engineKind, useEngineInfo, EngineHost } satisfies typeof import('./native-engine'));

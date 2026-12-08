@@ -17,7 +17,8 @@ These block submission and only Bach can settle them.
       (6844407951) was made on 2026-12-08.
 - [ ] **Android package** `app.matewise.android`: becomes permanent at the first Play upload, under
       whichever Google developer account Bach picks.
-- [x] **Stockfish is GPL-3.** The app ships Stockfish 19 (`stockfish` npm package, GPL-3.0), so
+- [x] **Stockfish is GPL-3.** The app ships Stockfish 19 (on iOS compiled from the official `sf_19`
+      source, on Android the `stockfish` npm package; both GPL-3.0), so
       Matewise is published under GPL-3.0-or-later like the Lichess app: `songbachhoang/kibitz` is
       public since 2026-12-08, licence in `LICENSE`. The listing and the About screen link to the
       source.

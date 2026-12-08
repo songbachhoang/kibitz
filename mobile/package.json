@@ -9,7 +9,7 @@
     "ios": "expo start -c --ios",
     "web": "expo start -c --web",
     "clean": "rm -rf .expo node_modules",
-    "postinstall": "node scripts/build-engine.mjs",
+    "postinstall": "node scripts/build-engine.mjs && node scripts/fetch-stockfish.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint"
   },
