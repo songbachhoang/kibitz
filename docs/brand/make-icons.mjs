@@ -1,9 +1,10 @@
 // Draws the Matewise icon (a 2×2 board corner with a king, queen, rook and knight) and writes
 // every app icon and splash image from it. Run from the repo root:
 //   node docs/brand/make-icons.mjs
-// Needs rsvg-convert and ImageMagick (brew install librsvg imagemagick).
+// Needs rsvg-convert and ImageMagick (brew install librsvg imagemagick), and Google Chrome for the
+// Play feature graphic (set CHROME to its binary if it isn't in /Applications).
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -89,3 +90,12 @@ for (const o of outputs) {
   if (!o.svg) unlinkSync(svgPath);
   console.log('wrote', o.png);
 }
+
+// Play Store feature graphic (1024×500, no alpha), laid out in HTML for the wordmark's font.
+const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const feature = join(here, 'play-feature-graphic.png');
+if (!existsSync(chrome)) throw new Error(`Chrome not found at ${chrome}; set CHROME to draw the feature graphic`);
+execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
+  '--window-size=1024,500', `--screenshot=${feature}`, `file://${join(here, 'feature-graphic.html')}`], { stdio: 'ignore' });
+execFileSync('magick', [feature, '-alpha', 'off', '-strip', '-define', 'png:exclude-chunk=date,time', `PNG24:${feature}`]);
+console.log('wrote', feature);

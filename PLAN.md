@@ -92,7 +92,8 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
       the doc's "TestFlight upload"
 - [ ] Waiting on Bach: register `matewise.app` (free on 2026-12-08; `.com` taken), wider trademark
       check, GPL-3 / public repo (before any external testers), Google + Expo accounts
-- [x] Icon and splash (2026-12-08): board corner with king, queen, rook and knight; all images from
+- [x] Icon, splash and Play feature graphic (2026-12-08): board corner with king, queen, rook and
+      knight; all images from
       `docs/brand/make-icons.mjs`; build 1.0.0 (2) carries it to TestFlight
 - [x] Rename to Matewise (2026-12-08): `app.json` name/slug/scheme, bundle id `app.matewise.ios`,
       package `app.matewise.android`, screens, web demo and READMEs; storage keys unchanged. The ids

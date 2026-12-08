@@ -34,8 +34,7 @@ These block submission and only Bach can settle them.
 - [ ] **Signing.** With EAS, `eas credentials` creates and stores the iOS distribution certificate,
       provisioning profile and the Android upload key on first build. Nothing to make by hand; it
       needs the Apple and Google accounts above.
-- [x] **Icon and splash art** for Matewise (2026-12-08; see "Icon and splash"). Still to make: the Play
-      Store 1024×500 feature graphic.
+- [x] **Icon, splash and Play feature graphic** for Matewise (2026-12-08; see "Icon and splash").
 - [ ] **Privacy policy and support URL**: both stores require a hosted privacy policy, even for an
       app that collects nothing. Needs the domain. Draft text can come from the data-safety answers
       below; legal text goes live only after Bach approves it.
@@ -162,7 +161,10 @@ It writes the source SVGs to `docs/brand/svg/` and these images:
   (dark, the app's dark background).
 - **Web favicon:** `favicon.png`, 48×48.
 - **Play Store:** `docs/brand/play-icon-512.png` (kept out of `mobile/assets` because everything
-  there is bundled into the app). The 1024×500 feature graphic is still to make.
+  there is bundled into the app) and `docs/brand/play-feature-graphic.png`, 1024×500, no alpha: the
+  wordmark and tagline on the left, the board on the right. Its layout is
+  `docs/brand/feature-graphic.html`, set in Inter (`docs/brand/fonts/`, OFL); the script renders it
+  with headless Chrome.
 
 ## Release check
 
