@@ -74,7 +74,7 @@ Bach also asked for the strongest engine possible.
   `matewise.app`. Full list in
   [docs/store-readiness.md](docs/store-readiness.md).
 
-### 2026-12-08: store readiness (everything short of Bach's decisions)
+### 2026-12-08: store readiness (merged 2026-12-08, PR #9; everything short of Bach's decisions)
 
 Checklist, rename steps, listing draft and screenshot list: [docs/store-readiness.md](docs/store-readiness.md).
 - [x] **Name: Matewise** (Bach, 2026-12-08). The screens use `APP_NAME` from `mobile/lib/brand.ts`.
@@ -93,7 +93,7 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
 - [ ] Rename PR (after slice 4 merges): `app.json` name/slug/scheme/ids → Matewise, per the doc
 - [ ] The home screen is still the week-1 engine check; it must become the games list before review
 
-### 2026-12-08: your own games on the phone (home and onboarding approved by Bach)
+### 2026-12-08: your own games on the phone (merged 2026-12-08, PR #11; home and onboarding approved by Bach)
 
 - [x] **Import on the phone:** Chess.com and Lichess usernames, checked with the site when typed (and
       saved as the site spells them), kept on the phone and sent only to that site in the API call.
@@ -195,7 +195,7 @@ reason is only shown when the position clearly backs it; on-device AI may only r
     pages. None of the 4 sample games keeps a named structure, so the structure half of the card is
     covered by unit tests (QGD Exchange, Panov, Najdorf, Maroczy, French, KID, Dutch lines), not seen
     on screen yet.
-- [ ] **Slice 4a (PR open, 2026-12-08): endgame school**
+- [x] **Slice 4a (merged 2026-12-08, PR #8): endgame school**
   - 15 endgames (`src/lib/endgames.ts`) in four groups: basic mates (K+Q, K+R), pawn endings
     (opposition, key squares, holding K+P, rule of the square, rook-pawn draw, outside passed pawn,
     breakthrough), rook endings (Lucena, Philidor, rook behind the passed pawn), queens and bishops
@@ -222,7 +222,7 @@ reason is only shown when the position clearly backs it; on-device AI may only r
     restored the position; The rule of the square held as Black (king took the pawn on move 4);
     the list showed 1/15 and "Won ✓" afterwards. Screenshots are on PR #8. Known: the board
     library's promotion picker opens at the very top of the screen, under the status bar
-- [ ] **Slice 4b (in review):** opening trainer
+- [x] **Slice 4b (merged 2026-12-08, PR #10):** opening trainer
   - drill lines (`src/lib/opening-lines.generated.json`, made by `npm run opening-lines -- <folder of a.tsv … e.tsv>` from
     Lichess's CC0 opening list, `scripts/build-opening-lines.mjs`): 86 named variations for the 27
     library openings, 11–20 plies each. We only pick the names; the moves come from the list, and
@@ -245,7 +245,7 @@ reason is only shown when the position clearly backs it; on-device AI may only r
     moves that leave the book make a card (another book move is a different line, not a mistake);
     missing a position again sends its card back to tomorrow.
   - entry: "Practise this opening" on each opening page, "Opening trainer" on Training.
-- [ ] **Slice 4c (PR open, 2026-12-08):** trap school
+- [x] **Slice 4c (merged 2026-12-08, PR #7):** trap school
   - 19 well-known opening traps (`src/lib/traps.ts`): the opening, the moves into it, the bait (the
     natural-looking mistake), the punish to find on the shared puzzle board, the "full trap" line when
     the victim carries on, and how not to fall for it as the victim
