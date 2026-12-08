@@ -3,7 +3,7 @@
 //   node docs/brand/make-icons.mjs
 // Needs rsvg-convert and ImageMagick (brew install librsvg imagemagick).
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -85,7 +85,7 @@ for (const o of outputs) {
   const svgPath = o.svg ? join(svgDir, o.svg) : join(svgDir, '.tmp.svg');
   writeFileSync(svgPath, o.art);
   execFileSync('rsvg-convert', ['-w', String(o.size), '-h', String(o.size), svgPath, '-o', o.png]);
-  if (o.opaque) execFileSync('magick', [o.png, '-background', NAVY, '-alpha', 'remove', '-alpha', 'off', `PNG24:${o.png}`]);
-  if (!o.svg) execFileSync('rm', [svgPath]);
+  if (o.opaque) execFileSync('magick', [o.png, '-background', NAVY, '-alpha', 'remove', '-alpha', 'off', '-strip', '-define', 'png:exclude-chunk=date,time', `PNG24:${o.png}`]);
+  if (!o.svg) unlinkSync(svgPath);
   console.log('wrote', o.png);
 }

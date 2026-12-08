@@ -154,7 +154,7 @@ node docs/brand/make-icons.mjs   # needs rsvg-convert and ImageMagick
 It writes the source SVGs to `docs/brand/svg/` and these images:
 
 - **iOS icon:** `icon.png`, 1024×1024, square corners (iOS rounds them), no alpha channel (App Store
-  Connect rejects one; `mobile/lib/brand.test.ts` checks it).
+  Connect rejects one; `docs/brand/icons.test.ts` checks it).
 - **Android adaptive icon:** `adaptive-icon.png` (the board fits the 66 dp safe circle) on
   `android.adaptiveIcon.backgroundColor` `#1a2747`, plus `adaptive-monochrome.png` for Android 13
   themed icons.
@@ -203,6 +203,7 @@ the Cognito App Store Connect API key signs and uploads instead (same as YourTri
 K=(-authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_THG25NY7GD.p8
    -authenticationKeyID THG25NY7GD -authenticationKeyIssuerID d0f45016-9d47-4b6f-b258-aba2f0181b44)
 OUT=/Volumes/DevBuild/ios-build/kibitz   # the drive's real path, not a symlink
+(cd mobile && npx expo prebuild -p ios --no-install)   # mobile/ios is generated: carries app.json changes
 cd mobile/ios && xcodebuild -workspace Matewise.xcworkspace -scheme Matewise -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath $OUT/dd-release -archivePath $OUT/Matewise.xcarchive \
   DEVELOPMENT_TEAM=2W38VTN474 CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates "${K[@]}" archive
@@ -212,7 +213,8 @@ xcrun altool --upload-app -f $OUT/ipa/Matewise.ipa -t ios --apiKey THG25NY7GD \
   --apiIssuer d0f45016-9d47-4b6f-b258-aba2f0181b44
 ```
 
-Bump `CFBundleVersion` (`expo.ios.buildNumber`) before each new upload. A cold archive can print
+Bump `expo.ios.buildNumber` in `app.json` before each new upload; the prebuild step writes it (and
+the icon and splash) into the ignored `mobile/ios` project. A cold archive can print
 "failed with exit code 0 … ARCHIVE FAILED" from script phases; re-run it and use the archive that
 says ARCHIVE SUCCEEDED. EAS cloud builds aren't set up: they need an interactive Apple sign-in once
 to create a distribution certificate.
