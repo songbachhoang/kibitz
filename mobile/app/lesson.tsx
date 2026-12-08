@@ -3,9 +3,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
+import { PlanList } from '@/components/plan-list';
 import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
 import { getLessonSource } from '@/lib/lesson-source';
-import { getDeck, getGames, setDeck, setGames, useGames } from '@/lib/store';
+import { rewordAvailability, useReworded } from '@/lib/reword';
+import { getDeck, getGames, setDeck, setGames, setSettings, useGames, useSettings } from '@/lib/store';
 import { forSide } from '@lib/analysis';
 import { conceptFor } from '@lib/concepts';
 import { buildLesson, THEMES, type Chapter, type Lesson, type TurningPoint } from '@lib/lesson';
@@ -15,7 +17,7 @@ import { addCards, newCard, type Grade } from '@lib/srs';
 import type { PositionEval, Side } from '@lib/types';
 import { router, Stack } from 'expo-router';
 import * as React from 'react';
-import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, Switch, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 // A finished review, taught as a lesson: the story of the game, the moments that decided it as
@@ -169,6 +171,7 @@ function Story({
         <Text className="text-sm text-muted-foreground">{lesson.subtitle}</Text>
       </View>
       <EvalGraph evals={evals} side={side} marks={lesson.turningPoints.filter((t) => t.kind === 'mistake').map((t) => t.ply)} />
+      <RewordToggle />
       {lesson.chapters.map((c, i) => (
         <Card key={i} className="gap-2 py-4">
           <CardContent className="gap-2 px-4">
@@ -180,11 +183,81 @@ function Story({
                 <Text className="text-foreground">{c.symbol}</Text>
               </Badge>
             </View>
-            <Text style={SERIF} className="text-base leading-6">{c.text}</Text>
+            <Prose text={c.text} />
           </CardContent>
         </Card>
       ))}
+      <Plans plans={lesson.plans} />
     </View>
+  );
+}
+
+/** Lesson prose: the checked text, or its on-device rewording when you turned that on and it kept every fact. */
+function Prose({ text }: { text: string }) {
+  const shown = useReworded(text);
+  return (
+    <Text style={SERIF} className="text-base leading-6">
+      {shown}
+    </Text>
+  );
+}
+
+/** Rewording is offered only where Apple's on-device model can run; it's off until you turn it on. */
+function RewordToggle() {
+  const { reword } = useSettings();
+  const availability = React.useMemo(rewordAvailability, []);
+  if (availability === 'unsupported' || availability === 'device-not-eligible') return null;
+  const ready = availability === 'available';
+  return (
+    <View className="flex-row items-center gap-3">
+      <View className="flex-1">
+        <Text className="text-sm font-medium">Smoother wording</Text>
+        <Text className="text-xs text-muted-foreground">
+          {ready
+            ? 'Apple Intelligence rewords the notes on this phone. Moves and numbers stay exactly as checked.'
+            : availability === 'not-enabled'
+              ? 'Turn on Apple Intelligence in Settings to use this.'
+              : 'Apple Intelligence is still getting ready on this phone.'}
+        </Text>
+      </View>
+      <Switch value={ready && !!reword} disabled={!ready} onValueChange={(v) => setSettings({ reword: v })} />
+    </View>
+  );
+}
+
+/** The plans behind the game: the opening's for your side, and the pawn structure's once the middlegame set in. */
+function Plans({ plans }: { plans: Lesson['plans'] }) {
+  const { opening, structure } = plans;
+  if (!opening && !structure) return null;
+  return (
+    <Card className="gap-4 py-4">
+      <CardContent className="gap-4 px-4">
+        <Text className="font-semibold">The plans in this game</Text>
+        {opening && (
+          <View className="gap-2">
+            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{opening.name}</Text>
+            <Text style={SERIF} className="text-base leading-6">{opening.idea}</Text>
+            <PlanList title="Your plans" items={opening.plan} />
+            <Button variant="link" className="items-start px-0" onPress={() => router.push(`/openings/${opening.id}`)}>
+              <Text>More on this opening</Text>
+            </Button>
+          </View>
+        )}
+        {structure && (
+          <View className={`gap-2 ${opening ? 'border-t border-border pt-4' : ''}`}>
+            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{structure.name}</Text>
+            <Text style={SERIF} className="text-base leading-6">
+              From move {structure.fromMove} the pawns formed {structure.phrase}
+              {structure.yours === null ? '.' : structure.yours ? ', and it was yours.' : ", and it was your opponent's."}
+            </Text>
+            <PlanList title={structure.yours === false ? 'Your plans against it' : 'Your plans'} items={structure.plan} />
+            <Button variant="link" className="items-start px-0" onPress={() => router.push(`/structures/${structure.id}`)}>
+              <Text>More on this structure</Text>
+            </Button>
+          </View>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -269,7 +342,7 @@ function TurningPointStep({
             )}
           </CardHeader>
           <CardContent className="gap-2 px-4">
-            <Text style={SERIF} className="text-base leading-6">{tp.note}</Text>
+            <Prose text={tp.note} />
             {tp.line && <Text className="text-sm text-muted-foreground">Engine line: {tp.line}</Text>}
             {concept && (
               <Button variant="link" className="items-start px-0" onPress={() => router.push(`/concepts/${concept.id}`)}>

@@ -1,4 +1,5 @@
-import { BOARD_COLORS, OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
+import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
+import { StaticBoard } from '@/components/static-board';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { getConcept } from '@lib/concepts';
@@ -8,12 +9,10 @@ import type { Grade } from '@lib/srs';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
-import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
 
 // One idea: what it is, how to spot it, an example on the board (a real puzzle to try, for the
 // tactics), and the theme's 40 practice puzzles.
 const SERIF = { fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }) };
-type Square = Parameters<ChessboardRef['highlight']>[0]['square'];
 
 export default function ConceptScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -76,19 +75,5 @@ export default function ConceptScreen() {
         </Button>
       </ScrollView>
     </>
-  );
-}
-
-function StaticBoard({ fen, squares, size }: { fen: string; squares: string[]; size: number }) {
-  const board = React.useRef<ChessboardRef>(null);
-  React.useEffect(() => {
-    // Highlights go on once the board has laid out its pieces.
-    const t = setTimeout(() => squares.forEach((s) => board.current?.highlight({ square: s as Square, color: 'rgba(250, 204, 21, 0.5)' })), 50);
-    return () => clearTimeout(t);
-  }, [squares]);
-  return (
-    <View className="items-center">
-      <Chessboard ref={board} boardSize={size} fen={fen} gestureEnabled={false} colors={BOARD_COLORS} />
-    </View>
   );
 }

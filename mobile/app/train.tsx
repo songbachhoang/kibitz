@@ -115,6 +115,9 @@ export default function TrainScreen() {
         <Button variant="outline" onPress={() => router.push('/concepts')}>
           <Text>Concept library · {CONCEPTS.length} ideas</Text>
         </Button>
+        <Button variant="outline" onPress={() => router.push('/openings')}>
+          <Text>Openings and pawn structures</Text>
+        </Button>
       </ScrollView>
     </>
   );

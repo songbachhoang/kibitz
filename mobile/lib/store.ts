@@ -9,6 +9,11 @@ import * as React from 'react';
 const DECK = 'kibitz:deck';
 const GAMES = 'kibitz:lesson-games';
 const PRACTICE = 'kibitz:practice';
+const SETTINGS = 'kibitz:settings';
+
+/** Choices you make in the app. Rewording is off until you turn it on. */
+export type Settings = { reword?: boolean };
+const EMPTY_SETTINGS: Settings = {};
 
 export type PracticeStats = Partial<Record<Theme, { solved: string[]; firstTry: number }>>;
 
@@ -66,3 +71,6 @@ export function recordPractice(theme: Theme, id: string, firstTry: boolean) {
   if (t.solved.includes(id)) return;
   set(PRACTICE, { ...all, [theme]: { solved: [...t.solved, id], firstTry: t.firstTry + (firstTry ? 1 : 0) } });
 }
+
+export const useSettings = () => useStored(SETTINGS, EMPTY_SETTINGS);
+export const setSettings = (patch: Partial<Settings>) => set(SETTINGS, { ...get(SETTINGS, EMPTY_SETTINGS), ...patch });
