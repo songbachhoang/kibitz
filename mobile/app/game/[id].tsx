@@ -4,10 +4,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { useEngineInfo } from '@/engine/native-engine';
+import { useLevel } from '@/lib/level';
 import { setLessonSource } from '@/lib/lesson-source';
 import { MOVE_BADGE } from '@/lib/move-badge';
 import { getReview, startReview, useMyGames, type MyGame, type ReviewRun } from '@/lib/my-games';
 import { CLASS_LABEL } from '@lib/analysis';
+import { sanWords } from '@lib/levels';
 import { parseGame } from '@lib/pgn';
 import type { MoveReview, Review, Side } from '@lib/types';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -52,6 +54,8 @@ function GameView({ game }: { game: MyGame }) {
   const current = React.useRef<ReviewRun | null>(null);
   const board = React.useRef<ChessboardRef>(null);
   const info = useEngineInfo();
+  // Players who are just starting get each move spelled out beside its notation.
+  const beginner = useLevel() === 'beginner';
   const side = game.side;
   const running = !!run && !run.finishedAt && !run.error;
 
@@ -213,7 +217,13 @@ function GameView({ game }: { game: MyGame }) {
                 </Badge>
                 {side && <Text className="ml-auto text-xs text-muted-foreground">{mr.color === side ? 'You' : name(mr.color)}</Text>}
               </View>
-              {mr.bestSan && mr.bestSan !== mr.san && <Text className="text-sm text-green-700 dark:text-green-400">Best was {mr.bestSan}</Text>}
+              {beginner && <Text className="text-sm text-muted-foreground">{sanWords(mr.san)}</Text>}
+              {mr.bestSan && mr.bestSan !== mr.san && (
+                <Text className="text-sm text-green-700 dark:text-green-400">
+                  Best was {mr.bestSan}
+                  {beginner ? ` (${sanWords(mr.bestSan)})` : ''}
+                </Text>
+              )}
               {mr.explanation && <CardDescription>{mr.explanation}</CardDescription>}
             </CardHeader>
           </Card>

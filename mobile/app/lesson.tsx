@@ -5,12 +5,14 @@ import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { PlanList } from '@/components/plan-list';
 import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
+import { useLevel } from '@/lib/level';
 import { getLessonSource } from '@/lib/lesson-source';
 import { getDeck, getGames, setDeck, setGames, useGames } from '@/lib/store';
 import { forSide } from '@lib/analysis';
-import { conceptFor } from '@lib/concepts';
+import { conceptFor, getConcept } from '@lib/concepts';
 import { endgameFor } from '@lib/endgames';
 import { buildLesson, THEMES, type Chapter, type Lesson, type TurningPoint } from '@lib/lesson';
+import { beginnerHabit, beginnerPoints, sanWords, standing, symbolWords } from '@lib/levels';
 import { findPattern, summarize, upsertSummary } from '@lib/pattern';
 import { fromTurningPoint, type Puzzle } from '@lib/practice';
 import { addCards, newCard, type Grade } from '@lib/srs';
@@ -21,7 +23,9 @@ import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 // A finished review, taught as a lesson: the story of the game, the moments that decided it as
-// "find the move" puzzles on the board, then one takeaway. One step per screen.
+// "find the move" puzzles on the board, then one takeaway. One step per screen. For players who are
+// just starting, the same facts in plain words: at most two turning points (lost pieces, missed wins
+// and mates), moves spelled out, no chess-book symbols or engine lines, and a habit as the takeaway.
 type Outcome = Grade;
 
 const PHASE: Record<Chapter['phase'], string> = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' };
@@ -37,11 +41,14 @@ export default function LessonScreen() {
   const [step, setStep] = React.useState(0);
   const [outcomes, setOutcomes] = React.useState<Record<number, Outcome>>({});
   const scroll = React.useRef<ScrollView>(null);
+  const beginner = useLevel() === 'beginner';
 
-  const lesson = React.useMemo(
-    () => (source ? buildLesson(source.review, side, source.game.result) : null),
-    [source, side]
-  );
+  const lesson = React.useMemo(() => {
+    if (!source) return null;
+    const l = buildLesson(source.review, side, source.game.result);
+    // "Your pattern" reads the slips, which stay whole; only the moments to replay are fewer.
+    return beginner ? { ...l, turningPoints: beginnerPoints(l.turningPoints) } : l;
+  }, [source, side, beginner]);
 
   const puzzles = React.useMemo(() => {
     if (!source || !lesson) return {};
@@ -106,7 +113,7 @@ export default function LessonScreen() {
         </View>
 
         {step === 0 && (
-          <Story lesson={lesson} evals={review.evals} side={side} names={[game.white, game.black]} onSide={pickSide} />
+          <Story lesson={lesson} evals={review.evals} side={side} names={[game.white, game.black]} onSide={pickSide} beginner={beginner} />
         )}
 
         {tp && puzzles[tp.ply] && (
@@ -118,10 +125,11 @@ export default function LessonScreen() {
             boardSize={boardSize}
             outcome={outcomes[tp.ply]}
             onDone={(o) => finish(tp, o)}
+            beginner={beginner}
           />
         )}
 
-        {step === total - 1 && <Takeaway lesson={lesson} outcomes={outcomes} />}
+        {step === total - 1 && <Takeaway lesson={lesson} outcomes={outcomes} beginner={beginner} />}
 
         <View className="flex-row gap-2">
           {step > 0 && (
@@ -150,12 +158,14 @@ function Story({
   side,
   names,
   onSide,
+  beginner,
 }: {
   lesson: Lesson;
   evals: PositionEval[];
   side: Side;
   names: [string, string];
   onSide: (s: Side) => void;
+  beginner: boolean;
 }) {
   return (
     <View className="gap-4">
@@ -170,7 +180,7 @@ function Story({
         <Text className="text-2xl font-semibold tracking-tight">{lesson.title}</Text>
         <Text className="text-sm text-muted-foreground">{lesson.subtitle}</Text>
       </View>
-      <EvalGraph evals={evals} side={side} marks={lesson.turningPoints.filter((t) => t.kind === 'mistake').map((t) => t.ply)} />
+      <EvalGraph evals={evals} side={side} marks={lesson.turningPoints.filter((t) => t.kind === 'mistake').map((t) => t.ply)} beginner={beginner} />
       {lesson.trap && <TrapNote trap={lesson.trap} />}
       {lesson.chapters.map((c, i) => (
         <Card key={i} className="gap-2 py-4">
@@ -180,14 +190,14 @@ function Story({
                 {PHASE[c.phase]} <Text className="text-sm font-normal text-muted-foreground">· moves {c.fromMove}–{c.toMove}</Text>
               </Text>
               <Badge className="bg-secondary">
-                <Text className="text-foreground">{c.symbol}</Text>
+                <Text className="text-foreground">{beginner ? symbolWords(c.symbol, side) : c.symbol}</Text>
               </Badge>
             </View>
             <Text style={SERIF} className="text-base leading-6">{c.text}</Text>
           </CardContent>
         </Card>
       ))}
-      <Plans plans={lesson.plans} />
+      {!beginner && <Plans plans={lesson.plans} />}
     </View>
   );
 }
@@ -247,7 +257,7 @@ function TrapNote({ trap }: { trap: NonNullable<Lesson['trap']> }) {
 }
 
 /** Your winning chances across the game, with the turning points marked. */
-function EvalGraph({ evals, side, marks }: { evals: PositionEval[]; side: Side; marks: number[] }) {
+function EvalGraph({ evals, side, marks, beginner }: { evals: PositionEval[]; side: Side; marks: number[]; beginner: boolean }) {
   const [w, setW] = React.useState(0);
   const h = 64;
   const x = (i: number) => (evals.length > 1 ? (i / (evals.length - 1)) * w : 0);
@@ -263,7 +273,9 @@ function EvalGraph({ evals, side, marks }: { evals: PositionEval[]; side: Side; 
           ))}
         </Svg>
       )}
-      <Text className="text-xs text-muted-foreground">Your winning chances, move by move. Red dots: the turning points.</Text>
+      <Text className="text-xs text-muted-foreground">
+        {beginner ? 'How the game swung: up is good for you. Red dots: where it went wrong.' : 'Your winning chances, move by move. Red dots: the turning points.'}
+      </Text>
     </View>
   );
 }
@@ -275,6 +287,7 @@ function TurningPointStep({
   boardSize,
   outcome,
   onDone,
+  beginner,
 }: {
   tp: TurningPoint;
   puzzle: Puzzle;
@@ -282,6 +295,7 @@ function TurningPointStep({
   boardSize: number;
   outcome?: Outcome;
   onDone: (o: Outcome) => void;
+  beginner: boolean;
 }) {
   const moveNo = Math.ceil(tp.ply / 2);
   const answer = tp.answer!;
@@ -294,11 +308,16 @@ function TurningPointStep({
           {tp.kind === 'mistake' ? `Turning point · move ${moveNo}` : `Your best moment · move ${moveNo}`}
         </Text>
         <Text className="text-2xl font-semibold tracking-tight">
-          {tp.kind === 'mistake' ? 'Find the move a pro plays' : 'Find the move you played'}
+          {tp.kind === 'mistake' ? (beginner ? 'Find a better move' : 'Find the move a pro plays') : 'Find the move you played'}
         </Text>
         <Text className="text-sm text-muted-foreground">
-          {side === 'w' ? 'White' : 'Black'} to move · {tp.symbolBefore} before this move
+          {side === 'w' ? 'White' : 'Black'} to move · {beginner ? standing(tp.winBefore) : `${tp.symbolBefore} before this move`}
         </Text>
+        {beginner && !outcome && (
+          <Text className="text-xs text-muted-foreground">
+            Moves are written as a piece letter and a square: K king, Q queen, R rook, B bishop, N knight, no letter for a pawn; x means takes.
+          </Text>
+        )}
       </View>
 
       <PuzzleBoard
@@ -315,21 +334,30 @@ function TurningPointStep({
         <Card className="gap-2 py-4">
           <CardHeader className="px-4">
             <View className="flex-row items-center justify-between">
-              <CardTitle>{tp.kind === 'mistake' ? `${answer.san} was the move` : `${answer.san}${tp.mark}`}</CardTitle>
+              <CardTitle className="flex-1">
+                {tp.kind === 'mistake' ? `${answer.san} was the move` : `${answer.san}${tp.mark}`}
+                {beginner && <Text className="text-base font-normal text-muted-foreground"> ({sanWords(answer.san)})</Text>}
+              </CardTitle>
               <Badge className="bg-secondary">
                 <Text className="text-foreground">{OUTCOME[outcome]}</Text>
               </Badge>
             </View>
-            {tp.kind === 'mistake' && (
-              <CardDescription>
-                In the game: {tp.label}
-                {tp.mark}, {tp.symbolBefore} → {tp.symbolAfter}
-              </CardDescription>
-            )}
+            {tp.kind === 'mistake' &&
+              (beginner ? (
+                <CardDescription>
+                  In the game: {tp.label}
+                  {tp.mark} ({sanWords(tp.played.san)}). Before it {standing(tp.winBefore)}; after it {standing(tp.winAfter)}.
+                </CardDescription>
+              ) : (
+                <CardDescription>
+                  In the game: {tp.label}
+                  {tp.mark}, {tp.symbolBefore} → {tp.symbolAfter}
+                </CardDescription>
+              ))}
           </CardHeader>
           <CardContent className="gap-2 px-4">
             <Text style={SERIF} className="text-base leading-6">{tp.note}</Text>
-            {tp.line && <Text className="text-sm text-muted-foreground">Engine line: {tp.line}</Text>}
+            {tp.line && !beginner && <Text className="text-sm text-muted-foreground">Engine line: {tp.line}</Text>}
             {concept && (
               <Button variant="link" className="items-start px-0" onPress={() => router.push(`/concepts/${concept.id}`)}>
                 <Text>Learn: {concept.title} →</Text>
@@ -347,18 +375,19 @@ function TurningPointStep({
   );
 }
 
-function Takeaway({ lesson, outcomes }: { lesson: Lesson; outcomes: Record<number, Outcome> }) {
+function Takeaway({ lesson, outcomes, beginner }: { lesson: Lesson; outcomes: Record<number, Outcome>; beginner: boolean }) {
   const t = lesson.takeaway;
   const pattern = findPattern(useGames());
-  const concept = t.theme !== 'clean' ? conceptFor(t.theme) : undefined;
+  const habit = beginner ? beginnerHabit(t.theme) : undefined;
+  const concept = habit ? getConcept(habit.concept) : t.theme !== 'clean' ? conceptFor(t.theme) : undefined;
   const toReview = lesson.turningPoints.filter((tp) => tp.kind === 'mistake').length;
   return (
     <View className="gap-4">
       <View className="gap-1">
         <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your takeaway</Text>
-        <Text className="text-2xl font-semibold tracking-tight">{t.heading}</Text>
+        <Text className="text-2xl font-semibold tracking-tight">{habit?.heading ?? t.heading}</Text>
       </View>
-      <Text style={SERIF} className="text-lg leading-7">{t.principle}</Text>
+      <Text style={SERIF} className="text-lg leading-7">{habit?.habit ?? t.principle}</Text>
       {t.total > 1 && (
         <Text className="text-sm text-muted-foreground">
           {t.count > 1
@@ -396,7 +425,17 @@ function Takeaway({ lesson, outcomes }: { lesson: Lesson; outcomes: Record<numbe
           </CardContent>
         </Card>
       )}
-      {concept && t.theme !== 'clean' && (
+      {habit && concept && (
+        <View className="gap-2">
+          <Button variant="outline" onPress={() => router.push(`/concepts/${concept.id}`)}>
+            <Text>Read: {concept.title}</Text>
+          </Button>
+          <Button variant="outline" onPress={() => router.push('/easy/free-piece')}>
+            <Text>Easy puzzles: take the free piece</Text>
+          </Button>
+        </View>
+      )}
+      {!habit && concept && t.theme !== 'clean' && (
         <View className="gap-2">
           <Button variant="outline" onPress={() => router.push(`/concepts/${concept.id}`)}>
             <Text>Read: {concept.title}</Text>

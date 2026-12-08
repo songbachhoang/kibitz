@@ -13,6 +13,7 @@
     "test": "vitest run",
     "fixtures": "tsx scripts/make-review-fixtures.mts",
     "puzzles": "tsx scripts/make-puzzles.mts",
+    "easy-puzzles": "tsx scripts/make-easy-puzzles.mts",
     "endgames": "tsx scripts/check-endgames.mts",
     "top-games": "node scripts/fetch-top-games.mjs",
     "opening-book": "node scripts/build-opening-book.mjs",

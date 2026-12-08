@@ -2,40 +2,126 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { LevelCards } from '@/components/level-picker';
+import { NextStepCard, StartHere } from '@/components/start-here';
 import { UsernameForm } from '@/components/username-form';
+import { usePath } from '@/lib/basics-progress';
 import { APP_NAME } from '@/lib/brand';
-import { hasUsername, SITES, syncGames, useAccount, useMyGames, useSyncState, type MyGame } from '@/lib/my-games';
+import { answerSuggestion, setLevel, useLevel, useLevelPrompt } from '@/lib/level';
+import { hasUsername, SITES, syncGames, updateAccount, useAccount, useMyGames, useSyncState, type MyGame } from '@/lib/my-games';
 import { askForReminders, declineReminders } from '@/lib/notifications';
-import { useDeck } from '@/lib/store';
+import { useDeck, useGames } from '@/lib/store';
 import { cn } from '@/lib/utils';
 import { SITE_NAME, type Site } from '@lib/importers';
+import { THEMES } from '@lib/lesson';
+import { LEVELS, type Level } from '@lib/levels';
+import { findPattern } from '@lib/pattern';
 import { deckStatus } from '@lib/srs';
 import { router, Stack } from 'expo-router';
 import { RefreshCw, Settings } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
-// Home: your recent games from Chess.com and Lichess, newest first. Before any username is saved,
-// the first-launch form. Training sits above the list, with the due cards when there are some.
+// Home. First launch is two steps that move on by themselves: your level, then your usernames (or
+// "I don't have an account yet"). Without an account, Home is the Start here path. With one, your
+// recent games from Chess.com and Lichess, newest first, under the cards your level puts first.
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default function Home() {
   const account = useAccount();
-  if (!hasUsername(account)) return <Welcome />;
-  return <YourGames />;
+  if (hasUsername(account)) return <YourGames />;
+  if (account.level === undefined) return <LevelStep />;
+  if (!account.noAccount) return <AccountStep />;
+  return <LearnHome />;
 }
 
-function Welcome() {
+function LevelStep() {
   return (
     <>
       <Stack.Screen options={{ title: APP_NAME, headerLargeTitle: true, headerRight: () => null }} />
-      <ScrollView contentContainerClassName="gap-6 p-4 pb-12" contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
-        <Text className="text-lg text-muted-foreground">Free reviews of your games, then a lesson from each one.</Text>
-        <UsernameForm submitLabel="Show my games" onSaved={() => undefined} />
-        <Button variant="link" onPress={() => router.push('/engine-check')}>
-          <Text>Try a sample game</Text>
+      <ScrollView contentContainerClassName="gap-5 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
+        <View className="gap-1">
+          <Text className="text-xs text-muted-foreground">Step 1 of 2</Text>
+          <Text className="text-2xl font-semibold tracking-tight">How well do you know chess?</Text>
+          <Text className="text-muted-foreground">It decides what comes first. You can change it in Settings.</Text>
+        </View>
+        <LevelCards onPick={setLevel} />
+        <Button variant="outline" onPress={() => setLevel('auto')}>
+          <Text>Not sure: use my rating</Text>
         </Button>
+      </ScrollView>
+    </>
+  );
+}
+
+function AccountStep() {
+  const account = useAccount();
+  const beginner = account.level === 'beginner';
+  return (
+    <>
+      <Stack.Screen options={{ title: APP_NAME, headerLargeTitle: true, headerRight: () => null }} />
+      <ScrollView contentContainerClassName="gap-5 p-4 pb-12" contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
+        <View className="gap-1">
+          <Text className="text-xs text-muted-foreground">Step 2 of 2</Text>
+          <Text className="text-2xl font-semibold tracking-tight">Where do you play?</Text>
+          <Text className="text-muted-foreground">Free reviews of your games, then a lesson from each one.</Text>
+        </View>
+        {beginner && (
+          <Button onPress={() => updateAccount({ noAccount: true })}>
+            <Text>I don't have an account yet</Text>
+          </Button>
+        )}
+        <UsernameForm submitLabel="Show my games" onSaved={() => undefined} />
+        {!beginner && (
+          <Button variant="outline" onPress={() => updateAccount({ noAccount: true })}>
+            <Text>I don't have an account yet</Text>
+          </Button>
+        )}
+        <View className="flex-row justify-between">
+          <Button variant="link" className="px-0" onPress={() => updateAccount({ level: undefined })}>
+            <Text>‹ Change level</Text>
+          </Button>
+          <Button variant="link" className="px-0" onPress={() => router.push('/engine-check')}>
+            <Text>Try a sample game</Text>
+          </Button>
+        </View>
+      </ScrollView>
+    </>
+  );
+}
+
+/** Home before any account: the Start here path, and a way in for your games once you've played. */
+function LearnHome() {
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: 'Learn to play',
+          headerLargeTitle: true,
+          headerRight: () => (
+            <Pressable onPress={() => router.push('/settings')} hitSlop={10} accessibilityLabel="Settings">
+              <Icon as={Settings} size={20} className="text-foreground" />
+            </Pressable>
+          ),
+        }}
+      />
+      <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
+        <StartHere />
+        <Card className="gap-3 py-4">
+          <CardHeader className="px-4">
+            <CardTitle>Played a game?</CardTitle>
+            <CardDescription>Add your Chess.com or Lichess username, and every game you play becomes a free review and a lesson.</CardDescription>
+          </CardHeader>
+          <View className="flex-row gap-2 px-4">
+            <Button size="sm" variant="outline" className="flex-1" onPress={() => router.push('/settings')}>
+              <Text>Add my username</Text>
+            </Button>
+            <Button size="sm" variant="outline" className="flex-1" onPress={() => router.push('/train')}>
+              <Text>Training</Text>
+            </Button>
+          </View>
+        </Card>
       </ScrollView>
     </>
   );
@@ -46,6 +132,7 @@ function YourGames() {
   const games = useMyGames();
   const sync = useSyncState();
   const deck = useDeck();
+  const level = useLevel();
   const both = !!(account.chesscom && account.lichess);
   const [site, setSite] = React.useState<Site | 'all'>('all');
   const [pulling, setPulling] = React.useState(false);
@@ -83,7 +170,9 @@ function YourGames() {
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} />}
         ListHeaderComponent={
           <View className="gap-3 pb-2 pt-2">
-            <TrainingCard due={deckStatus(deck, Date.now()).due.length} />
+            <LevelPrompt />
+            {level === 'beginner' && <NextStepCard />}
+            <TrainingCard due={deckStatus(deck, Date.now()).due.length} level={level} />
             {deck.length > 0 && account.reminders === undefined && <ReminderPrompt />}
             {SITES.map((s) =>
               sync.errors[s] ? (
@@ -123,17 +212,76 @@ function YourGames() {
   );
 }
 
-function TrainingCard({ due }: { due: number }) {
+function TrainingCard({ due, level }: { due: number; level: Level }) {
+  const pattern = findPattern(useGames());
+  const path = usePath();
+  // What the card says when nothing is due depends on what your level does first.
+  const idle =
+    level === 'beginner'
+      ? path.finished
+        ? "Easy puzzles, basic checkmates, and every school when you're ready."
+        : `Start here: ${path.done} of ${path.total} steps done, plus easy puzzles.`
+      : level === 'club' && pattern.ready && pattern.theme
+        ? `Your pattern: ${THEMES[pattern.theme].noun.toLowerCase()}. Opening trainer and endgames.`
+        : 'Your pattern, practice puzzles and the concept library.';
   return (
     <Pressable onPress={() => router.push('/train')} accessibilityRole="button">
       <Card className={cn('flex-row items-center justify-between gap-2 px-4 py-4', due > 0 && 'border-primary')}>
         <View className="flex-1 gap-0.5">
           <CardTitle>{due ? `${plural(due, 'mistake')} to review today` : 'Training'}</CardTitle>
-          <CardDescription>{due ? 'Replay the moments from your games that are due.' : 'Your pattern, practice puzzles and the concept library.'}</CardDescription>
+          <CardDescription>{due ? 'Replay the moments from your games that are due.' : idle}</CardDescription>
         </View>
         <Text className="font-medium text-muted-foreground">Training ›</Text>
       </Card>
     </Pressable>
+  );
+}
+
+/**
+ * Once: "choose your level" on installs from before levels, or a level your ratings point to. Either
+ * answer puts it away for good (for that level).
+ */
+function LevelPrompt() {
+  const prompt = useLevelPrompt();
+  const level = useLevel();
+  if (!prompt) return null;
+  if (prompt.kind === 'choose') {
+    return (
+      <Card className="gap-3 py-4">
+        <CardHeader className="px-4">
+          <CardTitle>New: choose your level</CardTitle>
+          <CardDescription>
+            You're on {LEVELS[level].name}, the app as it was. Just starting puts the basics first; Club puts openings and endgames first.
+          </CardDescription>
+        </CardHeader>
+        <View className="flex-row gap-2 px-4">
+          <Button size="sm" className="flex-1" onPress={() => router.push('/settings')}>
+            <Text>Choose</Text>
+          </Button>
+          <Button size="sm" variant="ghost" className="flex-1" onPress={() => updateAccount({ levelAsked: true })}>
+            <Text>Keep {LEVELS[level].name}</Text>
+          </Button>
+        </View>
+      </Card>
+    );
+  }
+  return (
+    <Card className="gap-3 py-4">
+      <CardHeader className="px-4">
+        <CardTitle>Switch to {LEVELS[prompt.level].name}?</CardTitle>
+        <CardDescription>
+          Your {SITE_NAME[prompt.site]} rating ({prompt.rating}) looks like {LEVELS[prompt.level].name} level. {LEVELS[prompt.level].changes}
+        </CardDescription>
+      </CardHeader>
+      <View className="flex-row gap-2 px-4">
+        <Button size="sm" className="flex-1" onPress={() => answerSuggestion(level, prompt.level)}>
+          <Text>Switch</Text>
+        </Button>
+        <Button size="sm" variant="ghost" className="flex-1" onPress={() => answerSuggestion(level)}>
+          <Text>Keep {LEVELS[level].name}</Text>
+        </Button>
+      </View>
+    </Card>
   );
 }
 

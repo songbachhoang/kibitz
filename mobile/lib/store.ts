@@ -1,3 +1,4 @@
+import type { EasySet } from '@lib/easy-sets';
 import type { GameSummary } from '@lib/pattern';
 import type { Theme } from '@lib/positional';
 import type { Card } from '@lib/srs';
@@ -6,13 +7,14 @@ import * as React from 'react';
 
 // What Matewise keeps on the phone (SQLite key-value, no server): the review deck of your turning
 // points, a summary per lesson game for "your pattern", practice progress per theme, the endgame
-// school's results and trap school.
+// school's results, trap school and the beginners' Start here path (`kibitz:basics`).
 const DECK = 'kibitz:deck';
 const GAMES = 'kibitz:lesson-games';
 const PRACTICE = 'kibitz:practice';
 const ENDGAMES = 'kibitz:endgames';
 const DRILLS = 'kibitz:drills';
 const TRAP_PROGRESS = 'kibitz:traps';
+const BASICS = 'kibitz:basics';
 
 /** Trap school: per trap, whether you found the punish yourself (first try or after a miss). */
 export type TrapStats = Record<string, { found: boolean; firstTry: boolean; at: number }>;
@@ -119,4 +121,33 @@ export function recordTrap(id: string, outcome: 'first-try' | 'solved' | 'reveal
   const firstTry = outcome === 'first-try';
   if (was && (was.firstTry || (was.found && !firstTry) || (!was.found && !found))) return;
   set(TRAP_PROGRESS, { ...all, [id]: { found, firstTry, at: Date.now() } });
+}
+
+/**
+ * The Start here path: lessons finished (with the fewest moves, for "take all the pawns" tasks) and
+ * the beginners' puzzle sets, kept apart from the practice themes.
+ */
+export type BasicsStats = {
+  lessons: Record<string, { at: number; moves?: number }>;
+  puzzles: Partial<Record<EasySet, { solved: string[]; firstTry: number }>>;
+};
+const EMPTY_BASICS: BasicsStats = { lessons: {}, puzzles: {} };
+
+export const getBasics = () => get(BASICS, EMPTY_BASICS);
+export const useBasics = () => useStored(BASICS, EMPTY_BASICS);
+
+/** Records a finished basics lesson; for counted tasks, keeps the fewest moves. */
+export function recordLesson(id: string, moves?: number) {
+  const all = getBasics();
+  const was = all.lessons[id];
+  const best = moves === undefined ? was?.moves : Math.min(moves, was?.moves ?? Infinity);
+  set(BASICS, { ...all, lessons: { ...all.lessons, [id]: { at: was?.at ?? Date.now(), moves: best } } });
+}
+
+/** Records a solved puzzle from a beginners' set once. */
+export function recordEasy(setId: EasySet, id: string, firstTry: boolean) {
+  const all = getBasics();
+  const t = all.puzzles[setId] ?? { solved: [], firstTry: 0 };
+  if (t.solved.includes(id)) return;
+  set(BASICS, { ...all, puzzles: { ...all.puzzles, [setId]: { solved: [...t.solved, id], firstTry: t.firstTry + (firstTry ? 1 : 0) } } });
 }
