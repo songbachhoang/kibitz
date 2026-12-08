@@ -36,7 +36,7 @@ Still to do before week 1 is closed:
 - [ ] Same check on a real iPhone (needs Bach's device + a signing team)
 - [ ] Same check on a mid-range Android (no emulator on this Mac yet)
 
-### 2026-12-07: market review → $0-backend roadmap (approved by Bach)
+### 2026-12-07: market review → $0-backend roadmap (approved by Bach; engine work merged in PR #3)
 
 Free unlimited review is no longer a moat: Chessigma already does it (Stockfish 17 in the browser,
 Chess.com/Lichess import, Android app, ads + $3 Supporter tier). Kibitz wins on what comes after the
@@ -77,7 +77,7 @@ per game — the story by phase, the 2–3 moments that decided it replayed as "
 takeaway — unlimited and free because it's built from the review already on the phone. Rule: a
 reason is only shown when the position clearly backs it; on-device AI may only reword checked facts.
 
-- [x] **Slice 1 (branch `lesson-slice1`):**
+- [x] **Slice 1 (merged 2026-12-07, PR #4):**
   - positional detectors (`src/lib/positional.ts`): king shield and open files near the king,
     castling, isolated / doubled / passed pawns, knight and bishop outposts, rooks on open files,
     bishop pair, development, mobility, king activity in the endgame; quiet mistakes now say why the
