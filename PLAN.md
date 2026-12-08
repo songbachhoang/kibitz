@@ -53,8 +53,8 @@ Bach also asked for the strongest engine possible.
 - [x] **Deeper second pass** on flagged moves only (depth 18, at most 24 positions), so labels on
       critical moves are sharper. Phone only; the web demo stays at depth 14.
 - [x] **Rule-based tactic explanations, no cloud LLM:** hanging piece, fork, pin, skewer, back-rank
-      mate (`src/lib/tactics.ts`); material is counted cautiously so a trade isn't called a win. Later, optional: Apple's free on-device model (iOS 26, Apple Intelligence phones) to
-      reword them; rules stay the fallback.
+      mate (`src/lib/tactics.ts`); material is counted cautiously so a trade isn't called a win. Rewording them with Apple's
+      on-device model was tried in slice 3 and not shipped (see the lesson slices below).
 - [ ] **Cache evals per position** on the phone (SQLite), so a re-review is instant.
 - [ ] **No accounts, no server copy:** games re-import from Chess.com/Lichess; Fix-it record and
       progress back up as a file to iCloud Drive / Google Drive.
@@ -111,8 +111,32 @@ reason is only shown when the position clearly backs it; on-device AI may only r
   - checked in the iOS simulator: lesson → deck → early review, practice progress, concept pages,
     the pattern after 3 games. Known gaps: the concept example is also practice puzzle #1; reviewing
     early moves a card up like an on-time review.
-- [ ] **Slice 3:** plans for common openings and pawn structures; optional on-device rewording
-      (Apple Foundation Models on iOS 26, Gemini Nano where available)
+- [x] **Slice 3:** plans for common openings and pawn structures
+  - openings (`src/lib/opening-plans.ts`): the idea and both sides' plans for 26 common openings,
+    matched from the Lichess opening name (longest name that fits, so the Moscow Variation gets the
+    Sicilian's plans)
+  - pawn structures (`src/lib/structures.ts`): 10 structures detected from the pawns alone (isolated
+    queen's pawn, hanging pawns, Carlsbad, hedgehog, Maroczy bind, Open Sicilian, French and King's
+    Indian chains, stonewall, open centre), each with plans for the side that has it and against it;
+    a lesson names the one that held longest between the book moves and the endgame, from which
+    move, and whose it was
+  - phone: a "plans in this game" card on the lesson's story step, and an Openings and pawn
+    structures library from Training (opening page with the main-line position, structure page with
+    an example board and the openings it comes from)
+  - checked in the iOS simulator: plan card on a Sicilian game, library, opening and structure
+    pages. None of the 4 sample games keeps a named structure, so the structure half of the card is
+    covered by unit tests (QGD Exchange, Panov, Najdorf, Maroczy, French, KID, Dutch lines), not seen
+    on screen yet.
+- [ ] **On-device rewording — tried, not shipped.** Branch `reword-experiment` has a working Expo
+      module on Apple Foundation Models, a fact check (`src/lib/reword.ts`: same moves with their ?/!
+      marks, numbers, pieces, results, no "I"/"we", no filler) and `scripts/reword-eval/run.sh`,
+      which runs the model on the sample games' 27 notes. On macOS 27.2's model: 12 rewrites pass
+      the check and 2 of those still change the meaning ("you're setting up a quick mate" for a move
+      that lets the opponent mate you); stricter instructions make it echo the note unchanged. That
+      breaks "on-device AI may only reword checked facts", so it stays off until a newer model passes
+      the eval with no meaning changes. The iOS 26.5 simulator can't generate on a macOS 27 host
+      (`promptTemplateNotFound`); test on a device or a matching simulator. Gemini Nano (Android) not
+      started.
 
 ## Decisions so far
 
@@ -188,6 +212,8 @@ npm run dev
 ```
 
 `npm run typecheck`, `npm run lint`, `npm run build` must all pass before a merge.
+The phone app has no ESLint config yet, so `npx expo lint` in `mobile/` fails before linting
+anything; `npx tsc --noEmit` there is the check until one is added.
 
 ## Known limits (v0.1)
 

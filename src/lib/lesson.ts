@@ -5,6 +5,8 @@ import { forSide, playLine } from "./analysis";
 import { features, type Theme } from "./positional";
 import type { MoveClass, MoveReview, PositionEval, Review, Side } from "./types";
 import { NAME } from "./tactics";
+import { openingPlan, planOf } from "./opening-plans";
+import { getStructure, mainStructure, planFor, type StructureId } from "./structures";
 
 export type Phase = MoveReview["phase"];
 
@@ -51,6 +53,11 @@ export type Lesson = {
   takeaway: { theme: Theme | "clean"; heading: string; principle: string; count: number; total: number };
   /** Every inaccuracy, mistake and blunder of yours: its theme and the winning chances it cost. */
   slips: { ply: number; theme: Theme; loss: number }[];
+  /** What the game was about: the opening's plan and the pawn structure's, for your side. */
+  plans: {
+    opening?: { id: string; name: string; idea: string; plan: string[] };
+    structure?: { id: StructureId; name: string; phrase: string; fromMove: number; yours: boolean | null; plan: string[] };
+  };
 };
 
 export const MARK: Partial<Record<MoveClass, string>> = { blunder: "??", mistake: "?", inaccuracy: "?!", great: "!", brilliant: "!!" };
@@ -241,7 +248,7 @@ function turningPoint(m: MoveReview, evals: PositionEval[], kind: TurningPoint["
   };
 }
 
-function chapterText(run: MoveReview[], side: Side, review: Review, tps: TurningPoint[], isLast: boolean) {
+function chapterText(run: MoveReview[], side: Side, review: Review, tps: TurningPoint[], isLast: boolean, structure?: Lesson["plans"]["structure"]) {
   const { evals } = review;
   const first = run[0];
   const last = run.at(-1)!;
@@ -266,6 +273,7 @@ function chapterText(run: MoveReview[], side: Side, review: Review, tps: Turning
   } else if (first.phase === "middlegame") {
     const went = `You went into the middlegame ${stateWord(startWin)}`;
     parts.push(isLast ? `${went}, and the game was decided there.` : `${went} and came out ${stateWord(endWin)}.`);
+    if (structure) parts.push(`From move ${structure.fromMove} the pawns formed ${structure.phrase}.`);
   } else {
     parts.push(`The endgame started ${materialLine(evals[first.ply - 1].fen, side)}.`);
     if (!isLast) parts.push(`You left it ${stateWord(endWin)}.`);
@@ -292,6 +300,7 @@ export function buildLesson(review: Review, side: Side, result: string): Lesson 
     turningPoints = highlights.map((m) => turningPoint(m, evals, "highlight")).filter(solvable).slice(0, 3);
   }
 
+  const plans = plansFor(review, side);
   const runs = phases(moves);
   const chapters: Chapter[] = runs.map((run, i) => {
     const last = run.at(-1)!;
@@ -300,7 +309,7 @@ export function buildLesson(review: Review, side: Side, result: string): Lesson 
       fromMove: moveNo(run[0].ply),
       toMove: moveNo(last.ply),
       symbol: evalSymbol(evals[last.ply]),
-      text: chapterText(run, side, review, turningPoints.filter((t) => t.kind === "mistake"), i === runs.length - 1),
+      text: chapterText(run, side, review, turningPoints.filter((t) => t.kind === "mistake"), i === runs.length - 1, plans.structure),
     };
   });
   if (chapters.length && res !== "unfinished") {
@@ -349,5 +358,32 @@ export function buildLesson(review: Review, side: Side, result: string): Lesson 
     .join(" · ");
 
   const slips = flagged.map((m) => ({ ply: m.ply, theme: themeOf(m), loss: m.loss }));
-  return { side, result: res, title, subtitle, chapters, turningPoints, takeaway, slips };
+  return { side, result: res, title, subtitle, chapters, turningPoints, takeaway, slips, plans };
+}
+
+/**
+ * The plans behind the game: the opening's (when we know it) and the pawn structure's, taken from the
+ * structure that held longest between the end of the book moves and the endgame.
+ */
+export function plansFor(review: Pick<Review, "opening" | "bookPlies" | "moves" | "evals">, side: Side): Lesson["plans"] {
+  const plans: Lesson["plans"] = {};
+  const o = openingPlan(review.opening?.name);
+  if (o) plans.opening = { id: o.id, name: o.name, idea: o.idea, plan: planOf(o, side) };
+
+  const start = review.bookPlies ?? 0;
+  const endgame = review.moves.find((m) => m.phase === "endgame")?.ply ?? review.evals.length;
+  const fens = review.evals.slice(start, endgame).map((e) => e.fen);
+  const found = mainStructure(fens);
+  if (found) {
+    const s = getStructure(found.id)!;
+    plans.structure = {
+      id: s.id,
+      name: s.name,
+      phrase: s.phrase,
+      fromMove: Math.max(1, moveNo(start + found.from)),
+      yours: found.owner === "both" ? null : found.owner === side,
+      plan: planFor(found, side),
+    };
+  }
+  return plans;
 }

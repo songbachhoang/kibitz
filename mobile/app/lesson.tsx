@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
+import { PlanList } from '@/components/plan-list';
 import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
 import { getLessonSource } from '@/lib/lesson-source';
 import { getDeck, getGames, setDeck, setGames, useGames } from '@/lib/store';
@@ -184,7 +185,47 @@ function Story({
           </CardContent>
         </Card>
       ))}
+      <Plans plans={lesson.plans} />
     </View>
+  );
+}
+
+/** The plans behind the game: the opening's for your side, and the pawn structure's once the middlegame set in. */
+function Plans({ plans }: { plans: Lesson['plans'] }) {
+  const { opening, structure } = plans;
+  if (!opening && !structure) return null;
+  return (
+    <Card className="gap-4 py-4">
+      <CardContent className="gap-4 px-4">
+        <Text className="font-semibold">The plans in this game</Text>
+        {opening && (
+          <View className="gap-2">
+            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{opening.name}</Text>
+            <Text style={SERIF} className="text-base leading-6">{opening.idea}</Text>
+            <PlanList title="Your plans" items={opening.plan} />
+            <Button variant="link" className="items-start px-0" onPress={() => router.push(`/openings/${opening.id}`)}>
+              <Text>More on this opening</Text>
+            </Button>
+          </View>
+        )}
+        {structure && (
+          <View className={`gap-2 ${opening ? 'border-t border-border pt-4' : ''}`}>
+            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{structure.name}</Text>
+            <Text style={SERIF} className="text-base leading-6">
+              {structure.yours === null
+                ? 'Both sides play with this structure.'
+                : structure.yours
+                  ? 'It was your structure.'
+                  : "It was your opponent's structure."}
+            </Text>
+            <PlanList title={structure.yours === false ? 'Your plans against it' : 'Your plans'} items={structure.plan} />
+            <Button variant="link" className="items-start px-0" onPress={() => router.push(`/structures/${structure.id}`)}>
+              <Text>More on this structure</Text>
+            </Button>
+          </View>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
