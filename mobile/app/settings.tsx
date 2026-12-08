@@ -1,19 +1,23 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
+import { LevelSegment } from '@/components/level-picker';
 import { UsernameForm } from '@/components/username-form';
 import { APP_NAME } from '@/lib/brand';
 import { evalCount } from '@/lib/db';
 import { updateAccount, useAccount } from '@/lib/my-games';
 import { askForReminders, notificationsAllowed, permissionBlocked, registerNewGamesCheck, requestPermission, scheduleReminders } from '@/lib/notifications';
+import { setLevel, useLevel } from '@/lib/level';
 import { getDeck } from '@/lib/store';
+import { LEVELS } from '@lib/levels';
 import { router } from 'expo-router';
 import * as React from 'react';
 import { Linking, ScrollView, Switch, View } from 'react-native';
 
-// Usernames, notifications and the development screen. Shown as a sheet over the home screen.
+// Your level, usernames, notifications and the development screen. Shown as a sheet over the home screen.
 export default function SettingsScreen() {
   const account = useAccount();
+  const level = useLevel();
   const [allowed, setAllowed] = React.useState<boolean | null>(null);
   const cached = React.useMemo(() => evalCount(), []);
 
@@ -41,6 +45,14 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView contentContainerClassName="gap-6 p-4 pb-12" keyboardShouldPersistTaps="handled">
+        <View className="gap-3">
+          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your level</Text>
+          <LevelSegment value={level} onChange={setLevel} />
+          <Text className="text-sm text-muted-foreground">
+            {LEVELS[level].changes} Switching keeps all your progress.
+          </Text>
+        </View>
+
         <View className="gap-3">
           <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your accounts</Text>
           <UsernameForm submitLabel="Save" onSaved={() => router.back()} />

@@ -1,6 +1,7 @@
 import { createNativeEngine, engineKind } from '@/engine/native-engine';
 import { reviewGame } from '@lib/analysis';
 import { fetchGames, resultFor, SITE_NAME, userSide, type Site, type Usernames } from '@lib/importers';
+import type { Level } from '@lib/levels';
 import type { GameMeta, Review, Side } from '@lib/types';
 import Storage from 'expo-sqlite/kv-store';
 import * as React from 'react';
@@ -23,6 +24,14 @@ export type Account = Usernames & {
   reminders?: boolean;
   /** "N new games ready" from the background check. On unless turned off. */
   newGames?: boolean;
+  /** Your level, or "auto" (from your ratings). Unset on installs from before levels: Improving. */
+  level?: Level | 'auto';
+  /** The "choose your level" card was answered or dismissed (installs from before levels). */
+  levelAsked?: boolean;
+  /** The level you had when you last answered a rating suggestion: it isn't offered again for it. */
+  levelHintFor?: Level;
+  /** Started without a Chess.com or Lichess account ("I don't have an account yet"). */
+  noAccount?: boolean;
 };
 
 const ACCOUNT = 'kibitz:account';

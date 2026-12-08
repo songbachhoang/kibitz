@@ -2,7 +2,9 @@ import { Card } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { useEndgames } from '@/lib/store';
+import { useLevel } from '@/lib/level';
 import { ENDGAME_GROUPS, ENDGAMES } from '@lib/endgames';
+import { ENDGAME_LEVEL, forLevel, LEVEL_TAG } from '@lib/levels';
 import { router, Stack } from 'expo-router';
 import * as React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -10,6 +12,9 @@ import { Pressable, ScrollView, View } from 'react-native';
 // The endgame school: 15 endgames by group, each marked once you've won or held it against Stockfish.
 export default function EndgamesScreen() {
   const stats = useEndgames();
+  const level = useLevel();
+  // Groups with your level's endgames come first; each endgame is tagged Basics, Improving or Club.
+  const groups = forLevel(ENDGAME_GROUPS, (g) => ENDGAMES.find((e) => e.group === g && ENDGAME_LEVEL[e.id] === level) ? level : undefined, level);
   const done = ENDGAMES.filter((e) => stats[e.id]?.doneAt).length;
   return (
     <>
@@ -26,7 +31,7 @@ export default function EndgamesScreen() {
             </Text>
           </View>
         </View>
-        {ENDGAME_GROUPS.map((group) => (
+        {groups.map((group) => (
           <View key={group} className="gap-2">
             <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{group}</Text>
             <Card className="gap-0 py-1">
@@ -43,7 +48,10 @@ export default function EndgamesScreen() {
                         {s?.doneAt ? (e.goal === 'win' ? 'Won ✓' : 'Held ✓') : e.goal === 'win' ? 'Win' : 'Hold'}
                       </Text>
                     </View>
-                    <Text className="text-sm text-muted-foreground">{e.summary}</Text>
+                    <Text className="text-sm text-muted-foreground">
+                      <Text className="text-sm font-medium text-muted-foreground">{LEVEL_TAG[ENDGAME_LEVEL[e.id]]} · </Text>
+                      {e.summary}
+                    </Text>
                   </Pressable>
                 );
               })}

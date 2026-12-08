@@ -2,6 +2,8 @@ import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
 import { StaticBoard } from '@/components/static-board';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { conceptKey } from '@/lib/basics-progress';
+import { recordLesson } from '@/lib/store';
 import { getConcept } from '@lib/concepts';
 import { THEMES } from '@lib/lesson';
 import { exampleFor } from '@lib/puzzle-bank';
@@ -22,6 +24,10 @@ export default function ConceptScreen() {
   const [outcome, setOutcome] = React.useState<Grade>();
   const ex = c?.example;
   const puzzle = React.useMemo(() => (ex && 'puzzleTag' in ex ? exampleFor(ex.puzzleTag) : undefined), [ex]);
+  // Reading a page counts on the Start here path (Basics units link to concept pages).
+  React.useEffect(() => {
+    if (c) recordLesson(conceptKey(c.id));
+  }, [c]);
 
   if (!c) {
     return (

@@ -102,6 +102,38 @@ Bach also asked for the strongest engine possible.
   `https://matewise-app.vercel.app/privacy` and `/support` (2026-12-08). Full list in
   [docs/store-readiness.md](docs/store-readiness.md).
 
+### 2026-12-08: levels, and a path for absolute beginners (plan approved by Bach; PR open)
+
+Bach: the app fit a ~60th-percentile player; it should fit absolute beginners too. Plan, wireframes
+and style sample: https://claude.ai/artifact/98LhrqzKEiwgFVFa8gdQ12
+- [x] **Three levels:** Just starting, Improving (the app as it was), Club. Stored as new fields in
+      `kibitz:account` (`level`, `levelAsked`, `levelHintFor`, `noAccount`); no key or table renamed.
+      Shared model in `src/lib/levels.ts`.
+- [x] **First launch** is two steps that move on by themselves: level (or "Not sure: use my
+      rating"), then usernames or "I don't have an account yet". Without an account, Home is
+      "Learn to play" with the Start here path.
+- [x] **Existing installs** stay on Improving. Home offers a switch once when the median of the
+      last 10 rapid/blitz games points elsewhere (Chess.com 600/1300, Lichess 1100/1700), otherwise
+      a one-time "choose your level" card. Settings has the level switch.
+- [x] **Start here path** (`src/lib/basics.ts`, progress in `kibitz:basics`): six units. How the
+      pieces move ("take all the pawns", shortest route by BFS), check/mate/stalemate, castling and
+      en passant, judged by the rules with no engine; then safety, basic mates and opening habits,
+      which link to easy puzzles, concept pages, endgames and traps.
+- [x] **Easy puzzles:** 120 Lichess puzzles (CC0) rated 400–900 in three sets (mate in one, take
+      the free piece, mate in two), in `src/lib/easy-puzzles.generated.json`. Regenerate with
+      `npm run easy-puzzles` (Hugging Face datasets-server filter API over `Lichess/chess-puzzles`).
+- [x] **Training, library order and tags** follow the level; every concept, endgame and trap is
+      tagged Basics, Improving or Club.
+- [x] **Beginner reviews in plain words:** at most two turning points (blunders and tactical
+      slips), moves spelled out ("knight takes on f7"), standing in words instead of ±, no engine
+      lines or plans, and a habit as the takeaway. "Your pattern" still reads every slip.
+- [x] Checked on the iOS simulator: both first-launch steps, Learn to play, a rook lesson, the
+      stalemate lesson (quiz, the stalemate trap move, the mate), an easy puzzle, Training at
+      Just starting and Club, Settings switch, library tags.
+- [ ] Not yet seen on a device: a beginner's game review (needs a username with games)
+- [ ] Not built from the plan: stars for finishing a lesson by the shortest route (each task says
+      "the shortest way" instead)
+
 ### 2026-12-08: store readiness (merged 2026-12-08, PR #9; everything short of Bach's decisions)
 
 Checklist, rename steps, listing draft and screenshot list: [docs/store-readiness.md](docs/store-readiness.md).
