@@ -178,6 +178,7 @@ function GameView({ game }: { game: MyGame }) {
             ref={board}
             boardSize={boardSize}
             fen={parsed.fens[0]}
+            flipped={side === 'b'}
             colors={BOARD}
             durations={{ move: 120 }}
             gestureEnabled={false}

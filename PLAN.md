@@ -103,14 +103,13 @@ Bach also asked for the strongest engine possible.
 - Checked in the iOS simulator (iPhone Air) with public accounts (Hikaru on Chess.com,
   DrNykterstein on Lichess): onboarding and inline "no such player" errors, import with the right
   side and result, a review on open (82 positions in 46.5 s), the same review again from the cache
-  in 2.5 s, a lesson opening on Black with its card in the deck, the reminder prompt asking for
+  in 2.5 s, the board turned round when you played Black, a lesson opening on Black with its card in the deck, the reminder prompt asking for
   permission only when tapped, a 9:00 reminder scheduled for the day the card falls due, and that
   reminder showing on the home screen (fired early by a temporary test trigger, since removed).
 - Still to do:
   - a real-device check of the background task (the simulator can only trigger it by hand);
   - opening the app from a tapped notification (simulator lock-screen taps didn't register);
   - Android notification channel and background check (no emulator here);
-  - the game screen's board isn't flipped when you played Black (the lesson's is);
   - typing in the username boxes lags while the engine loads at launch;
   - the tab bar from the native plan comes with a phone Progress screen;
   - share-in (expo-share-intent).
