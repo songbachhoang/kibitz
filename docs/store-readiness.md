@@ -34,7 +34,8 @@ These block submission and only Bach can settle them.
 - [ ] **Signing.** With EAS, `eas credentials` creates and stores the iOS distribution certificate,
       provisioning profile and the Android upload key on first build. Nothing to make by hand; it
       needs the Apple and Google accounts above.
-- [ ] **Icon and splash art** for Matewise (requirements below).
+- [x] **Icon and splash art** for Matewise (2026-12-08; see "Icon and splash"). Still to make: the Play
+      Store 1024×500 feature graphic.
 - [ ] **Privacy policy and support URL**: both stores require a hosted privacy policy, even for an
       app that collects nothing. Needs the domain. Draft text can come from the data-safety answers
       below; legal text goes live only after Bach approves it.
@@ -115,7 +116,7 @@ project.
 | `mobile/app.json` | `expo.scheme` | `kibitz` | `matewise` (deep links `matewise://…`; check nothing new links to `kibitz://`) |
 | `mobile/app.json` | `expo.ios.bundleIdentifier` | `app.kibitz.mobile` | suggested `app.matewise.ios`, final per Bach's Apple account |
 | `mobile/app.json` | `expo.android.package` | `app.kibitz.mobile` | suggested `app.matewise.android`, final per Bach's Google account |
-| `mobile/assets/images/icon.png`, `adaptive-icon.png`, `splash.png` | | starter template art | Matewise art, see "Icon and splash" (can land separately) |
+| `mobile/assets/images/icon.png`, `adaptive-icon.png`, `splash.png` | | starter template art | done: Matewise board-corner icon, see "Icon and splash" |
 | `mobile/README.md` | title | `Kibitz for iPhone and Android` | `Matewise for iPhone and Android` |
 
 Also grep the branch for `Kibitz` at that time: the phone-import work may add strings such as
@@ -141,20 +142,27 @@ name and the About screen; then re-check that `APP_NAME` and `expo.name` match.
 
 ## Icon and splash
 
-The current images are the starter template's (a React-style atom on black). They're valid sizes
-but must be replaced before submission; they'd also read as another company's logo.
+The icon is a 2×2 board corner on navy (`#1a2747`) with a king, queen, rook and knight: navy pieces
+on the light squares, white pieces on the dark ones. The pieces are drawn for Matewise (no
+third-party piece set). Every image comes from one script; edit it and re-run rather than editing
+PNGs by hand:
 
-- **iOS icon:** `icon.png`, 1024×1024 PNG, square corners (iOS rounds them), no transparency. Expo
-  generates every size from it. The current file is fully opaque but has an alpha channel; Expo
-  flattens it, but the new art should be exported without alpha.
-- **Android adaptive icon:** `adaptive-icon.png` 1024×1024 foreground with the artwork inside the
-  central ~66% safe zone, plus `android.adaptiveIcon.backgroundColor`. Add a monochrome layer
-  (`android.adaptiveIcon.monochromeImage`) for Android 13 themed icons.
-- **Splash:** `splash.png` is drawn centred at its own size (`resizeMode: contain`) on
-  `backgroundColor`. A ~1024×1024 transparent PNG of the mark works; add a dark variant
-  (`expo-splash-screen` plugin `dark: { image, backgroundColor }`) since the app follows the system
-  theme and the splash is white today.
-- **Play Store:** a separate 512×512 icon and a 1024×500 feature graphic.
+```bash
+node docs/brand/make-icons.mjs   # needs rsvg-convert and ImageMagick
+```
+
+It writes the source SVGs to `docs/brand/svg/` and these images:
+
+- **iOS icon:** `icon.png`, 1024×1024, square corners (iOS rounds them), no alpha channel (App Store
+  Connect rejects one; `docs/brand/icons.test.ts` checks it).
+- **Android adaptive icon:** `adaptive-icon.png` (the board fits the 66 dp safe circle) on
+  `android.adaptiveIcon.backgroundColor` `#1a2747`, plus `adaptive-monochrome.png` for Android 13
+  themed icons.
+- **Splash:** `splash.png` is the rounded navy tile, 120 pt wide, on white (light) or `#0a0a0a`
+  (dark, the app's dark background).
+- **Web favicon:** `favicon.png`, 48×48.
+- **Play Store:** `docs/brand/play-icon-512.png` (kept out of `mobile/assets` because everything
+  there is bundled into the app). The 1024×500 feature graphic is still to make.
 
 ## Release check
 
@@ -195,6 +203,7 @@ the Cognito App Store Connect API key signs and uploads instead (same as YourTri
 K=(-authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_THG25NY7GD.p8
    -authenticationKeyID THG25NY7GD -authenticationKeyIssuerID d0f45016-9d47-4b6f-b258-aba2f0181b44)
 OUT=/Volumes/DevBuild/ios-build/kibitz   # the drive's real path, not a symlink
+(cd mobile && npx expo prebuild -p ios --no-install)   # mobile/ios is generated: carries app.json changes
 cd mobile/ios && xcodebuild -workspace Matewise.xcworkspace -scheme Matewise -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath $OUT/dd-release -archivePath $OUT/Matewise.xcarchive \
   DEVELOPMENT_TEAM=2W38VTN474 CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates "${K[@]}" archive
@@ -204,7 +213,8 @@ xcrun altool --upload-app -f $OUT/ipa/Matewise.ipa -t ios --apiKey THG25NY7GD \
   --apiIssuer d0f45016-9d47-4b6f-b258-aba2f0181b44
 ```
 
-Bump `CFBundleVersion` (`expo.ios.buildNumber`) before each new upload. A cold archive can print
+Bump `expo.ios.buildNumber` in `app.json` before each new upload; the prebuild step writes it (and
+the icon and splash) into the ignored `mobile/ios` project. A cold archive can print
 "failed with exit code 0 … ARCHIVE FAILED" from script phases; re-run it and use the archive that
 says ARCHIVE SUCCEEDED. EAS cloud builds aren't set up: they need an interactive Apple sign-in once
 to create a distribution certificate.
