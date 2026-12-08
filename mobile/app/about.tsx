@@ -32,7 +32,7 @@ export default function AboutScreen() {
               <Pressable
                 key={c.title}
                 accessibilityRole="link"
-                onPress={() => Linking.openURL(c.url)}
+                onPress={() => Linking.openURL(c.url).catch(() => {})}
                 className={`gap-0.5 px-4 py-3 active:bg-secondary ${i ? 'border-t border-border' : ''}`}>
                 <Text className="font-medium">{c.title}</Text>
                 <Text className="text-sm text-muted-foreground">{c.body}</Text>

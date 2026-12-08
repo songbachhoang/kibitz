@@ -41,6 +41,9 @@ These block submission and only Bach can settle them.
 - [x] **`mobile/eas.json`** with `development` (Debug simulator build / debug APK), `preview`
       (internal ad-hoc / APK) and `production` (store builds) profiles. Build numbers are kept by
       EAS (`appVersionSource: remote`, `autoIncrement` on production), so nobody bumps them by hand.
+      `expo-dev-client` isn't installed, so the `development` build is a plain Debug app: it loads
+      its JavaScript from Metro, so run `npx expo start` on the same Mac first. Add
+      `expo-dev-client` if a dev-client launcher is wanted later.
 - [x] **Release build checked on the iOS simulator** with the JS bundled and no Metro (see
       "Release check" below).
 - [x] **Privacy manifest** (`ios.privacyManifests` in `app.json`): no tracking, no collected data,
@@ -190,10 +193,11 @@ Fields with their limits. `{APP_NAME}` stays a placeholder until the name is cho
 - **Support URL**, **marketing URL**, **privacy policy URL**: need the domain.
 - **Age rating:** 4+ (App Store) / Everyone (IARC questionnaire on Play): no user content, no
   chat, no ads, no purchases.
-- **App Privacy ("nutrition label")**: *Data Not Collected*. **Play Data safety:** no data
-  collected or shared. Both stay true only while the app talks to no server of ours; the phone
-  import calls Chess.com's and Lichess's public APIs directly from the phone, which the stores
-  don't count as collection by us, but recheck if analytics or crash reporting is added.
+- **App Privacy ("nutrition label")**: likely *Data Not Collected*. **Play Data safety:** likely no
+  data collected or shared. Today the app talks to no server of ours. Phone import will send the
+  username a player types to Chess.com's or Lichess's public API. Confirm the answers against the
+  import code once it ships, because both stores have their own rules on data sent to third
+  parties. Recheck too if analytics or crash reporting is added.
 - **Copyright:** `2026 {company}`.
 - **App Review notes:** "No sign-in. Tap a sample game, then Review this game, then Make it a
   lesson. The chess engine runs on the device." Add import instructions once it ships.
@@ -239,5 +243,7 @@ There's no Android SDK or emulator here, so nothing Android has been built or ru
 - [ ] Back button and gesture navigation on every screen; dark mode; the system font-size setting.
 - [ ] The release manifest lists only `INTERNET` and `VIBRATE` (plus whatever phone import adds,
       e.g. `POST_NOTIFICATIONS`).
-- [ ] Target SDK meets Play's current requirement (Expo SDK 56 targets it by default).
+- [ ] Target SDK meets Play's current requirement: read `targetSdkVersion` in the generated
+      `android/build.gradle` / `gradle.properties` and compare it with Play Console's notice (the
+      minimum rises every August).
 - [ ] Play Console: data safety form, content rating, target audience, closed test track.
