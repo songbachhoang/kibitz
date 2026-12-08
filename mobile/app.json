@@ -89,6 +89,7 @@
       "expo-sqlite",
       "expo-asset",
       "./plugins/with-pod-deployment-target",
+      "./plugins/with-scene-lifecycle",
       "expo-background-task",
       "expo-notifications"
     ],

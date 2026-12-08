@@ -89,6 +89,12 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
 - [x] **On TestFlight (2026-12-08):** build 1.0.0 (1) uploaded under Cognito's Apple team, app
       "Matewise: Chess Review" (6844407951), internal group "Matewise internal" with Bach; recipe in
       the doc's "TestFlight upload"
+- [x] **iOS 27 launch crash fixed (2026-12-08):** build 3 crashed at launch on iOS 27 (Bach's
+      iPhone): apps built with the iOS 27 SDK must adopt the UIScene life cycle. Expo only does
+      this from SDK 58, so `mobile/plugins/with-scene-lifecycle.js` backports it (scene manifest,
+      `SceneDelegate.swift`, no window in `AppDelegate`). Checked on the iOS 27.2 simulator: the old
+      build dies with SIGTRAP, the new one launches and deep links still open screens. Build 4
+      carries it. **Remove the plugin when upgrading to SDK 58+** (its prebuild throws to remind you).
 - [ ] Waiting on Bach: register `matewise.app` (free on 2026-12-08; `.com` taken), wider trademark
       check, Google + Expo accounts
 - [x] Icon, splash and Play feature graphic (2026-12-08): board corner with king, queen, rook and
