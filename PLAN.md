@@ -64,12 +64,11 @@ Bach also asked for the strongest engine possible.
 - [x] **Retention without a server:** local scheduled reminders, background check for new games
       (2026-12-08, below), spaced repetition of your own mistakes and the bundled CC0 Lichess puzzles
       (lesson slice 2).
-- [ ] **Open-source under GPL-3** (settles the Stockfish store question, like the Lichess app).
-      Needs Bach's go-ahead to make the repo public.
+- [x] **Open source under GPL-3.0-or-later** (2026-12-08; settles the Stockfish store question, like
+      the Lichess app): repo public, licence in `LICENSE`, a scan of all history found no secrets.
 - [ ] **Openings week:** Lichess's opening explorer now needs a Lichess login → "Sign in with
       Lichess" (OAuth PKCE, no server) or the bundled opening list.
-- **Waiting on Bach before store submission:** Stockfish GPL-3 vs the app stores (publish our
-  source like Lichess, or ship the engine separately); a home for the privacy policy and support
+- **Waiting on Bach before store submission:** a home for the privacy policy and support
   pages (`matewise.app`, or the web demo until it's registered); the Google developer account for
   Play. Full list in
   [docs/store-readiness.md](docs/store-readiness.md).
@@ -91,7 +90,7 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
       "Matewise: Chess Review" (6844407951), internal group "Matewise internal" with Bach; recipe in
       the doc's "TestFlight upload"
 - [ ] Waiting on Bach: register `matewise.app` (free on 2026-12-08; `.com` taken), wider trademark
-      check, GPL-3 / public repo (before any external testers), Google + Expo accounts
+      check, Google + Expo accounts
 - [x] Icon, splash and Play feature graphic (2026-12-08): board corner with king, queen, rook and
       knight; all images from
       `docs/brand/make-icons.mjs`; build 1.0.0 (2) carries it to TestFlight

@@ -17,12 +17,10 @@ These block submission and only Bach can settle them.
       (6844407951) was made on 2026-12-08.
 - [ ] **Android package** `app.matewise.android`: becomes permanent at the first Play upload, under
       whichever Google developer account Bach picks.
-- [ ] **Stockfish is GPL-3.** The app ships Stockfish 19 (`stockfish` npm package, GPL-3.0). The
-      usual way to ship it in the stores, as the Lichess app does, is to publish the whole app's
-      source under GPL-3 and link to it from the app and the listing. That means making
-      `songbachhoang/kibitz` public (or a public mirror of `mobile/` + `src/lib/`), which needs
-      Bach's go-ahead. The other option is a non-GPL engine, which costs strength. The About screen
-      already credits Stockfish and links its source.
+- [x] **Stockfish is GPL-3.** The app ships Stockfish 19 (`stockfish` npm package, GPL-3.0), so
+      Matewise is published under GPL-3.0-or-later like the Lichess app: `songbachhoang/kibitz` is
+      public since 2026-12-08, licence in `LICENSE`. The listing and the About screen link to the
+      source.
 - [x] **Apple account:** published under **Cognito Technology Canada** (team 2W38VTN474, Bach's
       choice 2026-12-08), so Cognito is the seller; an app moves to another team only after its first
       release. App Store Connect app **6844407951**, store name **"Matewise: Chess Review"**
@@ -200,11 +198,13 @@ xcrun simctl launch booted app.matewise.ios
 ## TestFlight upload (iOS)
 
 The first build (1.0.0 (1)) went up on 2026-12-08. No Apple ID is signed in to Xcode on this Mac;
-the Cognito App Store Connect API key signs and uploads instead (same as YourTrip):
+Cognito's App Store Connect API key signs and uploads instead. Set `ASC_KEY_ID` and
+`ASC_ISSUER_ID` to that key's ids (App Store Connect → Users and Access → Integrations); its
+`.p8` file stays in `~/.appstoreconnect/private_keys/` on the build Mac and never in the repo.
 
 ```bash
-K=(-authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_THG25NY7GD.p8
-   -authenticationKeyID THG25NY7GD -authenticationKeyIssuerID d0f45016-9d47-4b6f-b258-aba2f0181b44)
+K=(-authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+   -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID)
 OUT=/Volumes/DevBuild/ios-build/kibitz   # the drive's real path, not a symlink
 (cd mobile && npx expo prebuild -p ios --no-install)   # mobile/ios is generated: carries app.json changes
 cd mobile/ios && xcodebuild -workspace Matewise.xcworkspace -scheme Matewise -configuration Release \
@@ -212,8 +212,7 @@ cd mobile/ios && xcodebuild -workspace Matewise.xcworkspace -scheme Matewise -co
   DEVELOPMENT_TEAM=2W38VTN474 CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates "${K[@]}" archive
 xcodebuild -exportArchive -archivePath $OUT/Matewise.xcarchive -exportOptionsPlist ExportOptions.plist \
   -exportPath $OUT/ipa -allowProvisioningUpdates "${K[@]}"   # method app-store-connect, team 2W38VTN474
-xcrun altool --upload-app -f $OUT/ipa/Matewise.ipa -t ios --apiKey THG25NY7GD \
-  --apiIssuer d0f45016-9d47-4b6f-b258-aba2f0181b44
+xcrun altool --upload-app -f $OUT/ipa/Matewise.ipa -t ios --apiKey $ASC_KEY_ID --apiIssuer $ASC_ISSUER_ID
 ```
 
 Bump `expo.ios.buildNumber` in `app.json` before each new upload; the prebuild step writes it (and
@@ -249,7 +248,7 @@ Fields with their limits.
   > • Practice puzzles by theme from the Lichess puzzle database
   > • A concept library and plans for common openings and pawn structures
   >
-  > Matewise uses Stockfish (GPL-3). Source: {SOURCE_URL}
+  > Matewise is free software (GPL-3) and uses Stockfish. Source: https://github.com/songbachhoang/kibitz
 
   Add the import line (Chess.com / Lichess usernames) once phone import ships.
 - **Support URL**, **marketing URL**, **privacy policy URL**: on `matewise.app` once registered

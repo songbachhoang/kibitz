@@ -2,6 +2,7 @@
   "name": "matewise-mobile",
   "main": "expo-router/entry",
   "version": "1.0.0",
+  "license": "GPL-3.0-or-later",
   "scripts": {
     "dev": "expo start -c",
     "android": "expo start -c --android",
