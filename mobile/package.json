@@ -26,6 +26,7 @@
     "expo-asset": "~56.0.25",
     "expo-background-task": "~56.0.27",
     "expo-constants": "~56.0.19",
+    "expo-dev-client": "~56.0.28",
     "expo-file-system": "~56.0.11",
     "expo-haptics": "~56.0.3",
     "expo-linking": "~56.0.14",
