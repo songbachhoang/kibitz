@@ -68,9 +68,9 @@ Bach also asked for the strongest engine possible.
       the Lichess app): repo public, licence in `LICENSE`, a scan of all history found no secrets.
 - [ ] **Openings week:** Lichess's opening explorer now needs a Lichess login → "Sign in with
       Lichess" (OAuth PKCE, no server) or the bundled opening list.
-- **Waiting on Bach before store submission:** a home for the privacy policy and support
-  pages (`matewise.app`, or the web demo until it's registered); the Google developer account for
-  Play. Full list in
+- **Waiting on Bach before store submission:** store category and age rating; the Google
+  developer account for Play. Privacy policy and support pages are live at
+  `https://matewise-app.vercel.app/privacy` and `/support` (2026-12-08). Full list in
   [docs/store-readiness.md](docs/store-readiness.md).
 
 ### 2026-12-08: store readiness (merged 2026-12-08, PR #9; everything short of Bach's decisions)

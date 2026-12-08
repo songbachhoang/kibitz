@@ -34,11 +34,11 @@ These block submission and only Bach can settle them.
       provisioning profile and the Android upload key on first build. Nothing to make by hand; it
       needs the Apple and Google accounts above.
 - [x] **Icon, splash and Play feature graphic** for Matewise (2026-12-08; see "Icon and splash").
-- [ ] **Privacy policy and support URL**: both stores require a hosted privacy policy, even for an
-      app that collects nothing. Drafted on the web demo (`src/app/privacy`, `src/app/support`),
-      served at `https://matewise-app.vercel.app/privacy` and `/support` until `matewise.app` is
-      registered; the About screen links both. Contact email `info@livesoft.ca` (`CONTACT_EMAIL`
-      in `src/lib/site.ts`). Goes live only after Bach approves the text.
+- [x] **Privacy policy and support URL** (live 2026-12-08, text approved by Bach):
+      `https://matewise-app.vercel.app/privacy` and `/support`, served by the web demo
+      (`src/app/privacy`, `src/app/support`; contact `info@livesoft.ca` in `src/lib/site.ts`). The
+      About screen links both. Move to `matewise.app` if it's registered (`WEB_URL` in
+      `mobile/lib/brand.ts`).
 - [ ] **Store category**: suggested Games → Board (primary) with Education (secondary); Bach's call.
 
 ## Done in the repo
