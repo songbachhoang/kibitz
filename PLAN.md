@@ -91,8 +91,26 @@ reason is only shown when the position clearly backs it; on-device AI may only r
     "show the answer", the game move is called out) → takeaway with results
   - tests: `npm test` (vitest) on detector positions and four reviewed games
     (`npm run fixtures` re-makes them with Stockfish 19 in Node)
-- [ ] **Slice 2:** concept library (~30 short explainers), bundled Lichess puzzle slice by theme for
-      practice, spaced repetition of your turning points, "your pattern" across saved games
+- [x] **Slice 2 (built 2026-12-07, branch `lesson-slice2`, PR pending Bach's merge):**
+  - concept library (`src/lib/concepts.ts`, 31 explainers in 6 groups: tactics, king safety, pawns,
+    pieces, endgames, habits), each with "how to spot it" and an example: a hand-made position
+    (checked by the detectors in tests) or a real puzzle to try. Every lesson theme links to one.
+  - practice puzzles: 560 from the Lichess puzzle database (CC0), 40 per lesson theme, rated
+    900–1900, at most three moves to find, no underpromotions (the board always queens). Made by
+    `npm run puzzles` (`scripts/make-puzzles.mts`, reads Hugging Face's copy of the database),
+    bundled as `src/lib/puzzles.generated.json` (~80 KB); progress per theme is kept on the phone
+  - review deck (`src/lib/srs.ts`): every mistake you replay in a lesson becomes a card; a Leitner
+    schedule (1, 3, 7, 16, 35, 90 days, local days) moves it up when you find it first try and back to
+    tomorrow when you didn't. "Review early" plays the next ones.
+  - "your pattern" (`src/lib/pattern.ts`): after 3 lesson games, the theme that cost the most winning
+    chances across your last 10, if it shows up in at least 2 of them
+  - phone: Training screen (pattern, deck, 14 themes, concept library), review, practice and
+    concept screens, one shared puzzle board (`mobile/components/puzzle-board.tsx`); storage is
+    expo-sqlite key-value (`mobile/lib/store.ts`), nothing leaves the phone. Engine check now has 4
+    sample games so lessons and the pattern can be tried without imports.
+  - checked in the iOS simulator: lesson → deck → early review, practice progress, concept pages,
+    the pattern after 3 games. Known gaps: the concept example is also practice puzzle #1; reviewing
+    early moves a card up like an on-time review.
 - [ ] **Slice 3:** plans for common openings and pawn structures; optional on-device rewording
       (Apple Foundation Models on iOS 26, Gemini Nano where available)
 

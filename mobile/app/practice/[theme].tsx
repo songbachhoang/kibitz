@@ -1,0 +1,98 @@
+import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { getPractice, recordPractice, usePractice } from '@/lib/store';
+import { conceptFor } from '@lib/concepts';
+import { THEMES } from '@lib/lesson';
+import { LICHESS_THEMES } from '@lib/practice';
+import type { Theme } from '@lib/positional';
+import { puzzlesFor } from '@lib/puzzle-bank';
+import type { Grade } from '@lib/srs';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import * as React from 'react';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
+
+// Practice puzzles on one theme, easiest first, picking up where you left off.
+export default function PracticeScreen() {
+  const { theme } = useLocalSearchParams<{ theme: string }>();
+  const valid = Object.hasOwn(LICHESS_THEMES, theme) ? (theme as Theme) : undefined;
+  const { width } = useWindowDimensions();
+  const boardSize = Math.floor((width - 32) / 8) * 8;
+  const puzzles = React.useMemo(() => (valid ? puzzlesFor(valid) : []), [valid]);
+  const stats = usePractice()[valid ?? 'fork'];
+  const [i, setI] = React.useState(() => {
+    const first = puzzles.findIndex((p) => !stats?.solved.includes(p.id));
+    return first === -1 ? 0 : first;
+  });
+  const [outcome, setOutcome] = React.useState<Grade>();
+  const scroll = React.useRef<ScrollView>(null);
+
+  if (!valid) {
+    return (
+      <View className="flex-1 items-center justify-center gap-4 p-6">
+        <Stack.Screen options={{ title: 'Practice' }} />
+        <Text className="text-muted-foreground">No puzzles for this theme.</Text>
+      </View>
+    );
+  }
+
+  const p = puzzles[i];
+  const concept = conceptFor(valid);
+  const solved = stats?.solved.length ?? 0;
+
+  function done(o: Grade) {
+    setOutcome(o);
+    recordPractice(valid!, p.id, o === 'first-try');
+  }
+
+  function next() {
+    setOutcome(undefined);
+    // The next one you haven't solved yet; once all are done, simply the next one.
+    const done = new Set(getPractice()[valid!]?.solved);
+    const order = puzzles.map((_, k) => (i + 1 + k) % puzzles.length);
+    setI(order.find((k) => !done.has(puzzles[k].id)) ?? order[0]);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }
+
+  return (
+    <>
+      <Stack.Screen options={{ title: THEMES[valid].topic }} />
+      <ScrollView ref={scroll} contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
+        <View className="gap-1">
+          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Puzzle {i + 1} of {puzzles.length} · rated {p.rating}
+          </Text>
+          <Text className="text-2xl font-semibold tracking-tight">
+            {p.fen.split(' ')[1] === 'w' ? 'White' : 'Black'} to play and win
+          </Text>
+          <Text className="text-sm text-muted-foreground">
+            {solved} of {puzzles.length} done · {stats?.firstTry ?? 0} first try
+          </Text>
+        </View>
+
+        <PuzzleBoard key={p.id} puzzle={p} size={boardSize} outcome={outcome} onDone={done} />
+
+        {outcome && (
+          <View className="flex-row items-center justify-center gap-2">
+            <Badge className="bg-secondary">
+              <Text className="text-foreground">{OUTCOME[outcome]}</Text>
+            </Badge>
+          </View>
+        )}
+
+        <View className="flex-row gap-2">
+          <Button variant="outline" className="flex-1" onPress={() => router.push(`/concepts/${concept.id}`)}>
+            <Text>Read: {concept.title}</Text>
+          </Button>
+          <Button variant={outcome ? 'default' : 'outline'} className="flex-1" onPress={next}>
+            <Text>{outcome ? 'Next puzzle' : 'Skip'}</Text>
+          </Button>
+        </View>
+        <Text className="text-center text-xs text-muted-foreground">
+          Puzzle {p.id.replace('lichess:', '')} from the Lichess puzzle database (CC0).
+        </Text>
+      </ScrollView>
+    </>
+  );
+}

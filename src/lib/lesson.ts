@@ -49,65 +49,81 @@ export type Lesson = {
   chapters: Chapter[];
   turningPoints: TurningPoint[];
   takeaway: { theme: Theme | "clean"; heading: string; principle: string; count: number; total: number };
+  /** Every inaccuracy, mistake and blunder of yours: its theme and the winning chances it cost. */
+  slips: { ply: number; theme: Theme; loss: number }[];
 };
 
 export const MARK: Partial<Record<MoveClass, string>> = { blunder: "??", mistake: "?", inaccuracy: "?!", great: "!", brilliant: "!!" };
 
-/** What each theme is called and the principle a coach would leave you with. */
-export const THEMES: Record<Theme, { noun: string; principle: string }> = {
+/** What each theme is called (in a title, and as a practice topic) and the principle a coach would leave you with. */
+export const THEMES: Record<Theme, { noun: string; topic: string; principle: string }> = {
   "loose-piece": {
+    topic: "Loose pieces",
     noun: "Loose pieces",
     principle: "Before each move, count your undefended pieces. Loose pieces are what forks and double attacks feed on.",
   },
   fork: {
+    topic: "Forks",
     noun: "A fork",
     principle: "Before you move, check the squares an enemy knight or queen can reach next. If two of your pieces share one of them, move one first.",
   },
   pin: {
+    topic: "Pins",
     noun: "A pin",
     principle: "Don't leave a piece in front of your king or queen on an open line. If it's pinned, break the pin before it costs material.",
   },
   skewer: {
+    topic: "Skewers",
     noun: "A skewer",
     principle: "Keep your king and queen off lines an enemy rook, bishop or queen can reach, especially with another valuable piece behind them.",
   },
   "back-rank": {
+    topic: "Back-rank mates",
     noun: "The back rank",
     principle: "Give your king an escape square with a pawn move like h3 before your back rank gets crowded.",
   },
   "king-attack": {
+    topic: "King attacks",
     noun: "An attack on your king",
     principle: "When enemy pieces gather near your king, look at their checks and captures first, and defend before going after material.",
   },
   "missed-tactic": {
+    topic: "Spotting tactics",
     noun: "Missed tactics",
     principle: "On every move, look at checks, captures and threats first. Your opponent's last move may have left something hanging.",
   },
   "bad-trade": {
+    topic: "Trades and captures",
     noun: "Losing trades",
     principle: "Before you capture, count attackers and defenders on that square. A capture is only free when you have more of them.",
   },
   "king-safety": {
+    topic: "King safety",
     noun: "A weakened king",
     principle: "Keep the pawns in front of your castled king. Each pawn push there leaves holes that don't come back.",
   },
   pawns: {
+    topic: "Pawns",
     noun: "Pawn weaknesses",
     principle: "Pawns can't move back. Before a pawn move, ask what weakness it leaves and whose passed pawn it creates.",
   },
   activity: {
+    topic: "Active pieces",
     noun: "Passive pieces",
     principle: "Put your pieces where they have the most squares: knights on outposts, rooks on open files. A passive piece plays like a piece down.",
   },
   development: {
+    topic: "Opening development",
     noun: "Slow development",
     principle: "In the opening, bring out your knights and bishops and castle before going after pawns.",
   },
   "endgame-king": {
+    topic: "King endgames",
     noun: "A passive king in the endgame",
     principle: "In the endgame the king is a fighting piece. Bring it to the centre early.",
   },
   prophylaxis: {
+    topic: "Defence",
     noun: "Your opponent's plans",
     principle: "Before each quiet move, ask what your opponent wants to do next, and stop that first.",
   },
@@ -332,5 +348,6 @@ export function buildLesson(review: Review, side: Side, result: string): Lesson 
     .filter(Boolean)
     .join(" · ");
 
-  return { side, result: res, title, subtitle, chapters, turningPoints, takeaway };
+  const slips = flagged.map((m) => ({ ply: m.ply, theme: themeOf(m), loss: m.loss }));
+  return { side, result: res, title, subtitle, chapters, turningPoints, takeaway, slips };
 }

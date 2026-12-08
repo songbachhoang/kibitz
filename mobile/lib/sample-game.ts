@@ -15,3 +15,41 @@ export const SAMPLE_GAME: GameMeta = {
   "timeClass": "blitz",
   "opening": "Sicilian Defense Canal Attack"
 };
+
+/** Games to try lessons on until import is built: a real blitz game, a club game, two famous traps. */
+export const SAMPLE_GAMES: GameMeta[] = [
+  SAMPLE_GAME,
+  {
+    id: "sample-club",
+    source: "pgn",
+    pgn: `[White "White"] [Black "Black"] [Result "0-1"]
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. d3 Nf6 5. Nc3 d6 6. Bg5 h6 7. Bh4 g5 8. Bg3 Bg4 9. h3 Bxf3 10. Qxf3 Nd4 11. Qd1 Qe7 12. O-O h5 13. Nd5 Nxd5 14. Bxd5 h4 15. Bh2 g4 16. hxg4 h3 17. c3 hxg2 18. Kxg2 Rxh2+ 19. Kxh2 Qh4+ 20. Kg2 Qxg4+ 21. Kh1 Qh3+ 22. Kg1 Nf3+ 23. Qxf3 Qxf3 0-1`,
+    white: "White",
+    black: "Black",
+    result: "0-1",
+    endTime: Date.UTC(2026, 11, 5),
+    opening: "Italian Game",
+  },
+  {
+    id: "sample-blackburne",
+    source: "pgn",
+    pgn: `[White "White"] [Black "Black"] [Result "0-1"]
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1`,
+    white: "White",
+    black: "Black",
+    result: "0-1",
+    endTime: Date.UTC(2026, 11, 4),
+    opening: "Blackburne Shilling Gambit",
+  },
+  {
+    id: "sample-legal",
+    source: "pgn",
+    pgn: `[White "White"] [Black "Black"] [Result "1-0"]
+1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0`,
+    white: "White",
+    black: "Black",
+    result: "1-0",
+    endTime: Date.UTC(2026, 11, 3),
+    opening: "Philidor Defense",
+  },
+];

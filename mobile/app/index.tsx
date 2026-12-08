@@ -4,7 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { createNativeEngine, useEngineInfo } from '@/engine/native-engine';
-import { SAMPLE_GAME } from '@/lib/sample-game';
+import { SAMPLE_GAMES } from '@/lib/sample-game';
+import { useDeck } from '@/lib/store';
+import { deckStatus } from '@lib/srs';
 import { CLASS_LABEL, reviewGame } from '@lib/analysis';
 import { parseGame } from '@lib/pgn';
 import type { MoveReview, Review } from '@lib/types';
@@ -41,8 +43,10 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export default function EngineCheck() {
   const { width } = useWindowDimensions();
   const boardSize = Math.floor((width - 32) / 8) * 8;
-  const game = React.useMemo(() => parseGame(SAMPLE_GAME.pgn), []);
+  const [meta, setMeta] = React.useState(SAMPLE_GAMES[0]);
+  const game = React.useMemo(() => parseGame(meta.pgn), [meta]);
   const [run, setRun] = React.useState<Run | null>(null);
+  const due = deckStatus(useDeck(), Date.now()).due.length;
   const [ply, setPly] = React.useState(0);
   const [, tick] = React.useState(0);
   const engine = React.useRef<Engine | null>(null);
@@ -73,12 +77,12 @@ export default function EngineCheck() {
     // Only this run's callbacks may update the screen (a stopped engine rejects its last search).
     const update = (f: (r: Run) => Run) => setRun((r) => (r && r.startedAt === startedAt ? f(r) : r));
     setRun({ done: 0, total: game.fens.length, startedAt });
-    reviewGame(SAMPLE_GAME.pgn, e, DEPTH, (done, total) => update((r) => ({ ...r, done, total })), {
+    reviewGame(meta.pgn, e, DEPTH, (done, total) => update((r) => ({ ...r, done, total })), {
       recheckDepth: RECHECK_DEPTH,
     })
       .then((review) => {
         update((r) => ({ ...r, review, finishedAt: Date.now() }));
-        const firstBad = review.moves.find((m) => m.color === 'w' && (m.cls === 'mistake' || m.cls === 'blunder'));
+        const firstBad = review.moves.find((m) => m.cls === 'mistake' || m.cls === 'blunder');
         setPly(firstBad?.ply ?? 0);
       })
       .catch((err: Error) => update((r) => ({ ...r, error: err.message })))
@@ -88,10 +92,17 @@ export default function EngineCheck() {
       });
   }
 
+  function pick(g: (typeof SAMPLE_GAMES)[number]) {
+    if (running) return;
+    setMeta(g);
+    setRun(null);
+    setPly(0);
+  }
+
   const elapsed = run ? (run.finishedAt ?? Date.now()) - run.startedAt : 0;
+  const running = !!run && !run.finishedAt && !run.error;
   const review = run?.review;
   const mr = review?.moves[ply - 1];
-  const running = !!run && !run.finishedAt && !run.error;
   const count = (side: 'w' | 'b', cls: MoveReview['cls'][]) =>
     review?.moves.filter((m) => m.color === side && cls.includes(m.cls)).length ?? 0;
 
@@ -99,13 +110,23 @@ export default function EngineCheck() {
     <>
       <Stack.Screen options={{ title: 'Engine check' }} />
       <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
+        <Button variant="secondary" onPress={() => router.push('/train')}>
+          <Text>{due ? `Training · ${due} to review` : 'Training'}</Text>
+        </Button>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+          {SAMPLE_GAMES.map((g) => (
+            <Button key={g.id} size="sm" variant={g.id === meta.id ? 'secondary' : 'ghost'} onPress={() => pick(g)}>
+              <Text>{g.id === SAMPLE_GAMES[0].id ? `${g.white} vs ${g.black}` : g.opening}</Text>
+            </Button>
+          ))}
+        </ScrollView>
         <Card>
           <CardHeader>
             <CardTitle>
-              {SAMPLE_GAME.white} vs {SAMPLE_GAME.black}
+              {meta.white} vs {meta.black}
             </CardTitle>
             <CardDescription>
-              Blitz · {game.moves.length} plies · {info.name} at depth {DEPTH}
+              {meta.timeClass === 'blitz' ? 'Blitz · ' : ''}{game.moves.length} plies · {info.name} at depth {DEPTH}
             </CardDescription>
             <CardDescription>
               {info.loaded ? `Engine loaded in ${((info.loadMs ?? 0) / 1000).toFixed(1)} s` : 'Loading the engine…'}
@@ -152,7 +173,7 @@ export default function EngineCheck() {
             <CardContent className="flex-row gap-3">
               {(['w', 'b'] as const).map((side) => (
                 <View key={side} className="flex-1 gap-0.5 rounded-lg bg-secondary p-3">
-                  <Text className="text-sm text-muted-foreground">{side === 'w' ? SAMPLE_GAME.white : SAMPLE_GAME.black}</Text>
+                  <Text className="text-sm text-muted-foreground">{side === 'w' ? meta.white : meta.black}</Text>
                   <Text className="text-2xl font-semibold tabular-nums">{review.accuracy[side] ?? '–'}%</Text>
                   <Text className="text-xs text-muted-foreground">
                     {plural(count(side, ['mistake']), 'mistake')} · {plural(count(side, ['blunder']), 'blunder')}
@@ -166,7 +187,7 @@ export default function EngineCheck() {
             <CardContent>
               <Button
                 onPress={() => {
-                  setLessonSource(SAMPLE_GAME, review);
+                  setLessonSource(meta, review);
                   router.push('/lesson');
                 }}>
                 <Text>Make it a lesson</Text>
@@ -179,6 +200,7 @@ export default function EngineCheck() {
           <Chessboard
             ref={board}
             boardSize={boardSize}
+            key={meta.id}
             fen={game.fens[0]}
             colors={BOARD}
             durations={{ move: 120 }}
