@@ -5,16 +5,21 @@ import Storage from 'expo-sqlite/kv-store';
 import * as React from 'react';
 
 // What Kibitz keeps on the phone (SQLite key-value, no server): the review deck of your turning
-// points, a summary per lesson game for "your pattern", and practice progress per theme.
+// points, a summary per lesson game for "your pattern", practice progress per theme, and the endgame
+// school's results.
 const DECK = 'kibitz:deck';
 const GAMES = 'kibitz:lesson-games';
 const PRACTICE = 'kibitz:practice';
+const ENDGAMES = 'kibitz:endgames';
 
 export type PracticeStats = Partial<Record<Theme, { solved: string[]; firstTry: number }>>;
+/** Per endgame: finished tries, the first time the goal was reached, and the fewest moves it took. */
+export type EndgameStats = Record<string, { tries: number; doneAt?: number; bestMoves?: number }>;
 
 const EMPTY_DECK: Card[] = [];
 const EMPTY_GAMES: GameSummary[] = [];
 const EMPTY_PRACTICE: PracticeStats = {};
+const EMPTY_ENDGAMES: EndgameStats = {};
 
 const cache = new Map<string, unknown>();
 const listeners = new Set<() => void>();
@@ -65,4 +70,20 @@ export function recordPractice(theme: Theme, id: string, firstTry: boolean) {
   const t = all[theme] ?? { solved: [], firstTry: 0 };
   if (t.solved.includes(id)) return;
   set(PRACTICE, { ...all, [theme]: { solved: [...t.solved, id], firstTry: t.firstTry + (firstTry ? 1 : 0) } });
+}
+
+export const useEndgames = () => useStored(ENDGAMES, EMPTY_ENDGAMES);
+
+/** Records a finished play-out of an endgame: reached the goal or not, in how many of your moves. */
+export function recordEndgame(id: string, success: boolean, moves: number) {
+  const all = get(ENDGAMES, EMPTY_ENDGAMES);
+  const e = all[id] ?? { tries: 0 };
+  set(ENDGAMES, {
+    ...all,
+    [id]: {
+      tries: e.tries + 1,
+      doneAt: e.doneAt ?? (success ? Date.now() : undefined),
+      bestMoves: success ? Math.min(moves, e.bestMoves ?? Infinity) : e.bestMoves,
+    },
+  });
 }
