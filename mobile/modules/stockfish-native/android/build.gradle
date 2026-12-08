@@ -19,13 +19,15 @@ def generatedAssets = layout.buildDirectory.dir("generated/stockfish-assets")
 def copyNetwork = tasks.register("copyStockfishNetwork", Copy) {
   from(vendorDir) { include networkName }
   into(generatedAssets)
-  doFirst {
-    if (!new File(vendorDir, networkName).exists()) {
-      throw new GradleException("Stockfish network missing: run `node scripts/fetch-stockfish.mjs` in mobile/")
-    }
-  }
 }
 preBuild.dependsOn(copyNetwork)
+// Checked on preBuild, not in the copy: with its file missing the copy is skipped as having no
+// source, and the app would build without a network.
+preBuild.doFirst {
+  if (!new File(vendorDir, networkName).isFile() || !new File(vendorDir, "src/uci.cpp").isFile()) {
+    throw new GradleException("Stockfish source or network missing from ${vendorDir}: run `node scripts/fetch-stockfish.mjs` in mobile/")
+  }
+}
 
 def architectures = (findProperty("reactNativeArchitectures") ?: "armeabi-v7a,x86,x86_64,arm64-v8a").split(",")*.trim()
 

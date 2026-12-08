@@ -16,6 +16,7 @@ const state = {
   startedAt: 0,
   loadMs: null as number | null,
   error: null as string | null,
+  started: false,
   listeners: new Set<() => void>(),
 };
 
@@ -26,7 +27,9 @@ function changed() {
 /** Starts the engine the first time any screen needs it; it then runs for the life of the app. */
 function mux(): SessionMux {
   if (state.mux) return state.mux;
-  const m = new SessionMux((cmd) => StockfishNative?.send(cmd));
+  // Commands wait here until the engine is up (on Android, the first launch unpacks its network).
+  const waiting: string[] = [];
+  const m = new SessionMux((cmd) => (state.started ? StockfishNative?.send(cmd) : waiting.push(cmd)));
   state.mux = m;
   state.startedAt = Date.now();
   if (!StockfishNative) {
@@ -41,16 +44,20 @@ function mux(): SessionMux {
     }
     m.feed(lines);
   });
-  const error = StockfishNative.start();
-  if (error) {
+  const native = StockfishNative;
+  const failed = (error: string) => {
     state.error = error;
     m.fail(error);
     changed();
-  } else {
+  };
+  Promise.resolve(native.start()).then((error) => {
+    if (error) return failed(error);
     // Loads the network now rather than at the first search, and times it. Sent around the mux: a
     // session waits for "uciok" first, which comes out after this "readyok", so it can't mistake it.
-    StockfishNative.send('isready');
-  }
+    native.send('isready');
+    state.started = true;
+    waiting.splice(0).forEach((cmd) => native.send(cmd));
+  }, (e: unknown) => failed(`The engine couldn’t start: ${e instanceof Error ? e.message : String(e)}`));
   return m;
 }
 
@@ -60,7 +67,8 @@ function nativeTransport(): EngineTransport {
 
 /** Stockfish on this phone. */
 export function createNativeEngine(multiPv = 2) {
-  return new Engine(nativeTransport(), multiPv, 20_000);
+  // A slow first start (Android unpacking the network) mustn't read as a dead engine.
+  return new Engine(nativeTransport(), multiPv, state.started ? 20_000 : 60_000);
 }
 
 /** Always the full network here: part of the eval cache's key, the same as the WebView engine's. */

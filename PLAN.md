@@ -35,8 +35,9 @@ Done (2026-12-06):
 Still to do before week 1 is closed:
 - [x] Same check on a real iPhone: about 10 s on an iPhone 16 Pro Max (build 6, native engine, 2026-12-08)
 - [ ] Same check on a mid-range Android. Emulator only so far (Pixel 6a image, 4 cores, on a busy
-      Mac; 2026-12-08): native engine 45–56 s, loaded in 3.5 s (28 s on first launch, unpacking the
-      network); the WebView engine it replaces took 136.6 s and loaded in 48.9 s. Same verdicts.
+      Mac; 2026-12-08): native engine 33–56 s, loaded in 3.5–4.5 s (first launch, unpacking the
+      network, included); the WebView engine it replaces took 136.6 s and loaded in 48.9 s. Same
+      verdicts.
       The emulator is a slow stand-in: standalone Stockfish there runs at ~250k nodes/s on 3 threads,
       and half the time goes to JS between searches. A real phone is the actual test.
 
@@ -77,6 +78,9 @@ Bach also asked for the strongest engine possible.
       (~100 MB more storage; the alternative is a Stockfish change to read it from the APK).
       `native-engine.native.tsx` now serves both apps, so neither ships the .wasm files; the
       fetch script runs on Linux too (EAS builds Android there). Emulator numbers under week 1.
+      Known limit: the WebView engine fell back to the 1.8 MB lite network when memory was short;
+      the native engine always loads the full one (~300 MB in use), so a 2 GB Android could close
+      the app mid-review. Check on a low-end phone before deciding whether that needs a fallback.
 - [ ] **Faster still: several positions at once.** One Stockfish per core, each on one thread, would
       cut a review to a few seconds, but each copy holds ~300 MB with its network loaded; the copies
       need to share one network first (a Stockfish C++ change).

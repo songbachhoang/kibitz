@@ -180,10 +180,12 @@ Java_app_matewise_stockfish_Bridge_nativeStart(JNIEnv* env, jclass, jstring netw
     if (started)
         return nullptr;
 
-    commands = new CommandBuffer();
-    output   = new LineBuffer();
-    std::cin.rdbuf(commands);
-    std::cout.rdbuf(output);
+    // The streams are pointed at the buffers before the loop starts reading them; if the thread
+    // can't start, they are put back and nothing is left half set up.
+    commands             = new CommandBuffer();
+    output               = new LineBuffer();
+    std::streambuf* oldIn  = std::cin.rdbuf(commands);
+    std::streambuf* oldOut = std::cout.rdbuf(output);
 
     // The first commands the loop reads: the network, then the thread count.
     commands->push("setoption name EvalFile value " + toString(env, networkPath));
@@ -198,7 +200,15 @@ Java_app_matewise_stockfish_Bridge_nativeStart(JNIEnv* env, jclass, jstring netw
     int       err = pthread_create(&thread, &attr, runLoop, nullptr);
     pthread_attr_destroy(&attr);
     if (err != 0)
+    {
+        std::cin.rdbuf(oldIn);
+        std::cout.rdbuf(oldOut);
+        delete commands;
+        delete output;
+        commands = nullptr;
+        output   = nullptr;
         return env->NewStringUTF("Couldn't start the Stockfish thread.");
+    }
     started = true;
     return nullptr;
 }

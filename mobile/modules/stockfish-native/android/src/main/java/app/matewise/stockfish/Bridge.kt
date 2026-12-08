@@ -18,8 +18,9 @@ object Bridge {
 
   @Volatile var listener: ((List<String>) -> Unit)? = null
 
-  private var startError: String? = null
-  private var started = false
+  // Written by start() (on a background thread), read by send() (on the JS thread).
+  @Volatile private var startError: String? = null
+  @Volatile private var started = false
 
   // Lines are handed to JS in batches: at once for the lines a caller waits on, otherwise after a
   // short pause, so a burst of "info" lines is one message instead of dozens.
@@ -58,13 +59,15 @@ object Bridge {
 
   /**
    * Stockfish reads the network from a file, but in the APK it is an asset: copy it into the app's
-   * files once (and again if a later version ships another network: it has another name). Stockfish
+   * files once (and again if a later version ships another network: it has another name). It goes in
+   * the no-backup folder: at ~100 MB it would push the app past Auto Backup's 25 MB limit, and then
+   * nothing of the app's (games, progress) would be backed up. Stockfish
    * exits the whole process if a search runs without a network, so a partial copy must never count:
    * it is written under another name and renamed only once complete, so the file existing means it
    * is whole. (The asset may be stored compressed, so its size can't be read up front.)
    */
   private fun unpackNetwork(context: Context): File {
-    val dir = File(context.filesDir, "stockfish").apply { mkdirs() }
+    val dir = File(context.noBackupFilesDir, "stockfish").apply { mkdirs() }
     val target = File(dir, NETWORK)
     if (target.isFile) return target
     dir.listFiles()?.forEach { it.delete() } // older networks, or a copy cut short

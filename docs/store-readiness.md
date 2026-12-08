@@ -312,10 +312,10 @@ The Android SDK is on this Mac (Homebrew `android-commandlinetools`, not on PATH
 - [x] A release APK builds locally (`cd mobile/android && ./gradlew :app:assembleRelease
       -PreactNativeArchitectures=arm64-v8a`; 141 MB for arm64 alone) and runs on the emulator
       (2026-12-08).
-- [x] The engine loads: native Stockfish, network unpacked on first launch (28 s on the
-      emulator, 3.5 s after that). Engine library 16 KB-page aligned.
+- [x] The engine loads: native Stockfish, network unpacked off the JS thread on first launch
+      (4.5 s on the emulator including that, 3.5 s after). Engine library 16 KB-page aligned.
 - [ ] `eas build -p android --profile preview` and install it on a mid-range phone.
-- [ ] A sample game reviews in under 30 s on a mid-range phone (emulator: 45–56 s, a slow
+- [ ] A sample game reviews in under 30 s on a mid-range phone (emulator: 33–56 s, a slow
       stand-in); a lesson opens.
 - [ ] Back button and gesture navigation on every screen; dark mode; the system font-size setting.
 - [ ] The release manifest lists only what the app uses. The 2026-12-08 build asks for 28
