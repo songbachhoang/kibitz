@@ -19,6 +19,8 @@ export type Card = {
   /** The annotation from the lesson, shown after solving. */
   note?: string;
   theme?: Theme;
+  /** "opening": a position from the opening trainer, where any book move counts. Otherwise a turning point. */
+  kind?: "opening";
   box: number;
   due: number;
   added: number;
@@ -40,7 +42,7 @@ export function schedule(card: Card, grade: Grade, now: number): Card {
 }
 
 /** A new card, scheduled from how it went the first time (in the lesson). */
-export function newCard(fields: Pick<Card, "id" | "puzzle" | "label" | "game" | "note" | "theme">, grade: Grade, now: number): Card {
+export function newCard(fields: Pick<Card, "id" | "puzzle" | "label" | "game" | "note" | "theme" | "kind">, grade: Grade, now: number): Card {
   return schedule({ ...fields, box: 0, due: now, added: now, reps: 0, lapses: 0 }, grade, now);
 }
 
@@ -48,6 +50,15 @@ export function newCard(fields: Pick<Card, "id" | "puzzle" | "label" | "game" | 
 export function addCards(deck: Card[], cards: Card[]) {
   const have = new Set(deck.map((c) => c.id));
   return [...deck, ...cards.filter((c) => !have.has(c.id))];
+}
+
+/**
+ * A position you got wrong outside a lesson (an opening drill): a new card due tomorrow, or the card you
+ * already have for it sent back to tomorrow.
+ */
+export function recordMiss(deck: Card[], fields: Parameters<typeof newCard>[0], now: number) {
+  if (!deck.some((c) => c.id === fields.id)) return [...deck, newCard(fields, "revealed", now)];
+  return deck.map((c) => (c.id === fields.id ? schedule(c, "revealed", now) : c));
 }
 
 export function deckStatus(deck: Card[], now: number) {

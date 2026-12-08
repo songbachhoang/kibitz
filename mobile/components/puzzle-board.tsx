@@ -10,7 +10,8 @@ import { View } from 'react-native';
 import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-chessboard';
 
 // One board for every puzzle in the app: a lesson's turning point, a card in your review deck, a
-// practice puzzle. Plays the opponent's replies, gives a hint after two misses, shows the answer.
+// practice puzzle, an opening drill. Plays the opponent's replies, gives a hint after two misses, shows
+// the answer. In a drill, a wrong move is corrected at once: the board shows the move and you play it.
 // Key it by puzzle id: it keeps its own progress through the line.
 export const BOARD_COLORS = { white: '#dfe6f2', black: '#7b93b8' };
 export const OUTCOME: Record<Grade, string> = { 'first-try': 'Found first try', solved: 'Found', revealed: 'Shown' };
@@ -25,6 +26,8 @@ export function PuzzleBoard({
   outcome,
   onDone,
   wrongMessage,
+  drill,
+  onMiss,
 }: {
   puzzle: Puzzle;
   size: number;
@@ -33,6 +36,13 @@ export function PuzzleBoard({
   onDone: (o: Grade) => void;
   /** A custom message for a wrong move, e.g. "That's the move from the game." */
   wrongMessage?: (uci: string) => string | undefined;
+  /** Drill mode: after a wrong move, show the right one and have it played before going on. */
+  drill?: boolean;
+  /**
+   * Every wrong move, with the position it was played in and the move expected there. May return what
+   * to say about the move (instead of `wrongMessage`).
+   */
+  onMiss?: (miss: { fen: string; lastMove?: string; uci: string; expected: string }) => string | undefined;
 }) {
   const board = React.useRef<ChessboardRef>(null);
   const steps = React.useMemo(() => solution(puzzle), [puzzle]);
@@ -40,6 +50,7 @@ export function PuzzleBoard({
   const [at, setAt] = React.useState(0); // index in the line of the move to find
   const [misses, setMisses] = React.useState(0);
   const [hint, setHint] = React.useState(false);
+  const [shown, setShown] = React.useState(false); // drill: the right move is on the board to be played
   const [message, setMessage] = React.useState<string>();
   const [busy, setBusyState] = React.useState(false); // a wrong move or a reply is on its way
   const busyRef = React.useRef(false); // read in onMove, which can fire before a re-render
@@ -69,6 +80,12 @@ export function PuzzleBoard({
     if (hint && solving && !busy) showHint();
   }, [hint, solving, busy, showHint]);
 
+  React.useEffect(() => {
+    if (!shown || !solving || busy || !expected) return;
+    board.current?.highlight({ square: expected.slice(0, 2) as Square, color: HINT });
+    board.current?.highlight({ square: expected.slice(2, 4) as Square, color: HINT });
+  }, [shown, solving, busy, expected]);
+
   function onMove({ move }: MoveResult) {
     if (move.color !== solver || !solving || busyRef.current) return; // our own replies come through here too
     const uci = move.from + move.to + (move.promotion ?? '');
@@ -81,6 +98,8 @@ export function PuzzleBoard({
         return;
       }
       setMessage('Right. Keep going.');
+      setShown(false);
+      if (drill) setHint(false); // a drill's hint is for one move, not the rest of the line
       setBusy(true);
       setTimeout(async () => {
         const r = sq(v.reply)!;
@@ -91,10 +110,18 @@ export function PuzzleBoard({
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    // Once the right move is shown, further wrong moves here are the same miss, not new ones.
+    const said = (shown ? undefined : onMiss?.({ fen: fenAt, lastMove: lastAt, uci, expected: expected! })) || wrongMessage?.(uci);
     const n = misses + 1;
     setMisses(n);
-    if (n >= 2) setHint(true);
-    setMessage(wrongMessage?.(uci) ?? 'Not this one. Try again.');
+    if (drill) {
+      const right = new Chess(fenAt).move({ from: expected!.slice(0, 2), to: expected!.slice(2, 4), promotion: expected![4] }).san;
+      setShown(true);
+      setMessage(`${said ?? 'Not this one.'} The line goes ${right}: play it to go on.`);
+    } else {
+      if (n >= 2) setHint(true);
+      setMessage(said ?? 'Not this one. Try again.');
+    }
     setBusy(true);
     setTimeout(() => {
       board.current?.resetBoard(fenAt, { lastMove: sq(lastAt) });
@@ -132,13 +159,13 @@ export function PuzzleBoard({
       {message && <Text className="text-center text-sm text-muted-foreground">{message}</Text>}
       {solving && (
         <View className="gap-2">
-          {hint && piece && (
+          {hint && !shown && piece && (
             <Text className="text-center text-sm">
               Hint: move your {NAME[piece.type]} on {expected!.slice(0, 2)}.
             </Text>
           )}
           <View className="flex-row gap-2">
-            {!hint && (
+            {!hint && !shown && (
               <Button variant="outline" className="flex-1" disabled={busy} onPress={() => setHint(true)}>
                 <Text>Hint</Text>
               </Button>

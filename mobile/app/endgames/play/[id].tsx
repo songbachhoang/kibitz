@@ -73,9 +73,11 @@ function Play({ e }: { e: Endgame }) {
   const playing = verdict.state === 'playing';
   // onMove reads these through refs: the board may call a handler from an earlier render.
   const movesRef = React.useRef(0);
-  movesRef.current = moves;
   const playingRef = React.useRef(true);
-  playingRef.current = playing;
+  React.useLayoutEffect(() => {
+    movesRef.current = moves;
+    playingRef.current = playing;
+  });
 
   const getEngine = () => (engine.current ??= createNativeEngine(1));
   React.useEffect(() => {

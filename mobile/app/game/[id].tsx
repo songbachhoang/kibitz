@@ -76,7 +76,10 @@ function GameView({ game }: { game: MyGame }) {
   // Review on open, once. Leaving stops the engine; positions done so far stay cached. Keyed on the
   // id alone: the game object is rebuilt whenever the list reloads, which mustn't restart a review.
   const beginRef = React.useRef(begin);
-  beginRef.current = begin;
+  // Layout effects run before the mount effect below, so it still calls the latest begin.
+  React.useLayoutEffect(() => {
+    beginRef.current = begin;
+  });
   React.useEffect(() => {
     if (!getReview(game.id)) beginRef.current();
     return () => current.current?.cancel();

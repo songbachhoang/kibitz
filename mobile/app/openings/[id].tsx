@@ -3,6 +3,7 @@ import { StaticBoard } from '@/components/static-board';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { getOpening, numbered } from '@lib/opening-plans';
+import { linesFor } from '@lib/opening-trainer';
 import { getStructure } from '@lib/structures';
 import { Chess } from 'chess.js';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -44,6 +45,11 @@ export default function OpeningScreen() {
           {o.idea}
         </Text>
         <StaticBoard fen={fen} size={boardSize} />
+        {linesFor(o.id).length > 0 && (
+          <Button onPress={() => router.push(`/drill/${o.id}`)}>
+            <Text>Practise this opening</Text>
+          </Button>
+        )}
         <PlanList title="Plans for White" items={o.white} />
         <PlanList title="Plans for Black" items={o.black} />
         {!!o.structures?.length && (

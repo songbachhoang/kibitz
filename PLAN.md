@@ -222,6 +222,29 @@ reason is only shown when the position clearly backs it; on-device AI may only r
     restored the position; The rule of the square held as Black (king took the pawn on move 4);
     the list showed 1/15 and "Won ✓" afterwards. Screenshots are on PR #8. Known: the board
     library's promotion picker opens at the very top of the screen, under the status bar
+- [ ] **Slice 4b (in review):** opening trainer
+  - drill lines (`src/lib/opening-lines.generated.json`, made by `npm run opening-lines -- <folder of a.tsv … e.tsv>` from
+    Lichess's CC0 opening list, `scripts/build-opening-lines.mjs`): 86 named variations for the 27
+    library openings, 11–20 plies each. We only pick the names; the moves come from the list, and
+    tests check every line is legal, book all the way and named for its opening.
+  - drill (`mobile/app/drill/[id].tsx`): pick a side, play its moves from memory while the board
+    answers; a wrong move is named ("Bb5 is book too, but not this line" / "h3 leaves the book"),
+    shown on the board, and you play the right one to go on. A run with no wrong move marks the line
+    learned for that side.
+  - your exits (`src/lib/opening-trainer.ts`): lesson summaries now keep the book moves, the opening
+    name and the first move out of the book. The trainer lists where *you* left the book ("you left
+    the book at move 3 in 2 games"), grouped by position; games where the opponent left first, or
+    where the named line simply ended, don't count. Tap one to find a book move there (any book move
+    counts) and play on along the main line. "Main" = the move of the first drill line through the
+    position, else the one most named lines go through. Known limit: "book" is only what lies on a
+    named line, so a mainstream move no named line contains (3…Nd7 against the Moscow Variation, in
+    the Hikaru sample) counts as leaving the book. Games from a set-up position are skipped.
+  - **Deck decision:** drill mistakes go into the same review deck as lesson mistakes, labelled
+    "Opening drill · <line>" and asking for the book move. One deck keeps one daily habit and one
+    due count, and the task is the same (find the move in this position, Leitner schedule). Only
+    moves that leave the book make a card (another book move is a different line, not a mistake);
+    missing a position again sends its card back to tomorrow.
+  - entry: "Practise this opening" on each opening page, "Opening trainer" on Training.
 - [ ] **On-device rewording — tried, not shipped.** Branch `reword-experiment` has a working Expo
       module on Apple Foundation Models, a fact check (`src/lib/reword.ts`: same moves with their ?/!
       marks, numbers, pieces, results, no "I"/"we", no filler) and `scripts/reword-eval/run.sh`,
