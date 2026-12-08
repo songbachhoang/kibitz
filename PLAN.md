@@ -66,8 +66,15 @@ Bach also asked for the strongest engine possible.
       (lesson slice 2).
 - [x] **Open source under GPL-3.0-or-later** (2026-12-08; settles the Stockfish store question, like
       the Lichess app): repo public, licence in `LICENSE`, a scan of all history found no secrets.
-- [ ] **Openings week:** Lichess's opening explorer now needs a Lichess login → "Sign in with
-      Lichess" (OAuth PKCE, no server) or the bundled opening list.
+- [x] **Openings week, no login (2026-12-08):** Lichess's opening explorer now needs a login, so the
+      theory ships in the app: a 147 KB opening book counted from the last 100 games of Lichess's
+      top 50 blitz, rapid and classical players (14,127 games, CC0), on top of the named lines.
+      Drill lines go on past their names; "Book" and "you left the book" count any well-played
+      move (see "Deeper opening book" under slice 4b).
+- [ ] **Deeper book as a paid pack (Bach's idea, 2026-12-08):** the free book stays small and
+      selective; a much deeper one (e.g. a month of 2200+ rapid/classical Lichess games, ~150k
+      games from a 31 GB CC0 dump) is bought in the app and then downloaded as a static file.
+      Needs the in-app purchase first; `openings.ts` would merge the pack into the same table.
 - **Waiting on Bach before store submission:** store category and age rating; the Google
   developer account for Play. Privacy policy and support pages are live at
   `https://matewise-app.vercel.app/privacy` and `/support` (2026-12-08). Full list in
@@ -238,7 +245,8 @@ reason is only shown when the position clearly backs it; on-device AI may only r
   - drill lines (`src/lib/opening-lines.generated.json`, made by `npm run opening-lines -- <folder of a.tsv … e.tsv>` from
     Lichess's CC0 opening list, `scripts/build-opening-lines.mjs`): 86 named variations for the 27
     library openings, 11–20 plies each. We only pick the names; the moves come from the list, and
-    tests check every line is legal, book all the way and named for its opening.
+    tests check every line is legal, book all the way and named for its opening. Since the deeper
+    book below, lines go on past their names (up to 30 plies).
   - drill (`mobile/app/drill/[id].tsx`): pick a side, play its moves from memory while the board
     answers; a wrong move is named ("Bb5 is book too, but not this line" / "h3 leaves the book"),
     shown on the board, and you play the right one to go on. A run with no wrong move marks the line
@@ -248,9 +256,23 @@ reason is only shown when the position clearly backs it; on-device AI may only r
     the book at move 3 in 2 games"), grouped by position; games where the opponent left first, or
     where the named line simply ended, don't count. Tap one to find a book move there (any book move
     counts) and play on along the main line. "Main" = the move of the first drill line through the
-    position, else the one most named lines go through. Known limit: "book" is only what lies on a
-    named line, so a mainstream move no named line contains (3…Nd7 against the Moscow Variation, in
-    the Hikaru sample) counts as leaving the book. Games from a set-up position are skipped.
+    position, else the one most named lines go through, else the most played. Games from a set-up
+    position are skipped. (Was a known limit until the deeper book below: "book" was only what lay
+    on a named line, so 3…Nd7 against the Moscow Variation counted as leaving the book.)
+  - **Deeper opening book (2026-12-08):** `npm run top-games -- <out.pgn>` fetches the last 100
+    rated blitz/rapid/classical games of Lichess's top 50 players per speed (~1 h, no login, CC0);
+    `npm run opening-book -- <out.pgn>` counts the first 32 plies and keeps a move as book when at
+    least 3 games and 2 different players played it and it was at least 5% of the games from that
+    position. Result: 6,328 book positions in `src/lib/opening-book.generated.json` (147 KB), each
+    with how many games reached it, plus the move played most from each (4,930). Then
+    `npm run opening-lines` carries each drill line on along that most-played move while the book
+    has one: 23 of the 86 lines got longer (e.g. the Najdorf English Attack to move 14, the
+    Closed Ruy Lopez through the Chigorin to move 13, the Caro-Kann Classical to move 14); the
+    average line is 16 plies. Most lines stay where their name ends, because top online players
+    rarely follow them that far; that is the paid pack's job. Book moves are ranked by games
+    played. A line counts as learned only after a clean run through its current length (runs
+    saved before it grew covered just the named part). A lesson summary saved with the old book whose "first move out" is book now is
+    skipped, since where it really left is past what it kept.
   - **Deck decision:** drill mistakes go into the same review deck as lesson mistakes, labelled
     "Opening drill · <line>" and asking for the book move. One deck keeps one daily habit and one
     due count, and the task is the same (find the move in this position, Leitner schedule). Only

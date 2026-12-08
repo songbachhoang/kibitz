@@ -1,13 +1,17 @@
 // Builds src/lib/opening-lines.generated.json from Lichess's opening list (CC0-1.0), the same
-// a.tsv … e.tsv as build-openings.mjs:
+// a.tsv … e.tsv as build-openings.mjs, and the opening book (build-opening-book.mjs, run that first):
 //   node scripts/build-opening-lines.mjs <folder>
 // Two things for the opening trainer:
 // - lines: for each opening in opening-plans.ts, a few named variations to drill. We only choose the
 //   names below; the moves come from the list. A name that appears more than once takes its deepest
 //   row of at most MAX plies; longer rows are cut to MAX. Rows shorter than MIN plies are left out.
-// - main: in each book position with more than one book move, the move to show as "the book move":
-//   the one played there by the first drill line below that reaches it (lines are listed most common
-//   first), otherwise the one the most named lines go through.
+//   Then each line goes on past its name along the book move the top players played most from each
+//   position (the book's "best"), while there is one, up to DEEP plies in all. `named` says where the
+//   name ends.
+// - main: the move to show as "the book move": in each position a drill line goes through, the one
+//   the first such line plays (lines are listed most common first); in other positions with more than
+//   one named move, the one the most named lines go through. Elsewhere the app ranks book moves by
+//   how often they were played.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +20,7 @@ import { positionKey } from "../src/lib/position-key.mjs";
 
 const MIN = 11;
 const MAX = 20;
+const DEEP = 30;
 
 /** Opening id (opening-plans.ts) → Lichess names of the variations to drill, most common first. */
 const PICKS = {
@@ -54,6 +59,23 @@ const PICKS = {
   catalan: ["Catalan Opening: Open Defense, Classical Line", "Catalan Opening: Closed"],
   english: ["English Opening: King's English Variation, Four Knights Variation, Fianchetto Line", "English Opening: Symmetrical Variation, Double Fianchetto", "English Opening: King's English Variation, Reversed Closed Sicilian"],
 };
+
+const here = dirname(fileURLToPath(import.meta.url));
+const { best: BEST } = JSON.parse(readFileSync(join(here, "../src/lib/opening-book.generated.json"), "utf8"));
+
+/** The line carried on along the most-played book move, while the book has one. */
+function extend(sans) {
+  const c = new Chess();
+  for (const san of sans) c.move(san);
+  const out = [...sans];
+  while (out.length < DEEP) {
+    const next = BEST[positionKey(c.fen())];
+    if (!next) break;
+    c.move(next);
+    out.push(next);
+  }
+  return out;
+}
 
 const dir = process.argv[2];
 if (!dir) throw new Error("usage: node scripts/build-opening-lines.mjs <folder with a.tsv … e.tsv>");
@@ -101,9 +123,10 @@ for (const [id, names] of Object.entries(PICKS)) {
       problems++;
       continue;
     }
-    lines[id].push({ name, eco: row.eco, moves: sans.join(" ") });
+    const deep = extend(sans);
+    lines[id].push({ name, eco: row.eco, moves: deep.join(" "), named: sans.length });
     const c = new Chess();
-    for (const san of sans) {
+    for (const san of deep) {
       const key = positionKey(c.fen());
       if (!curated.has(key)) curated.set(key, san);
       c.move(san);
@@ -111,14 +134,17 @@ for (const [id, names] of Object.entries(PICKS)) {
   }
 }
 
-const main = {};
+const main = Object.fromEntries(curated);
 for (const [key, m] of edges) {
-  if (m.size < 2) continue;
-  main[key] = curated.get(key) ?? [...m].sort((a, b) => b[1] - a[1])[0][0];
+  if (m.size < 2 || key in main) continue;
+  main[key] = [...m].sort((a, b) => b[1] - a[1])[0][0];
 }
 
-const out = join(dirname(fileURLToPath(import.meta.url)), "../src/lib/opening-lines.generated.json");
+const out = join(here, "../src/lib/opening-lines.generated.json");
 writeFileSync(out, JSON.stringify({ source: "lichess-org/chess-openings (CC0-1.0)", lines, main }));
 const count = Object.values(lines).reduce((n, l) => n + l.length, 0);
-console.log(`${count} drill lines for ${Object.keys(lines).length} openings, ${Object.keys(main).length} main moves → ${out}`);
+const all = Object.values(lines).flat();
+const longer = all.filter((l) => l.moves.split(" ").length > l.named);
+const extra = longer.reduce((n, l) => n + l.moves.split(" ").length - l.named, 0);
+console.log(`${count} drill lines for ${Object.keys(lines).length} openings, ${longer.length} carried past their name (+${(extra / Math.max(1, longer.length)).toFixed(1)} plies on average), ${Object.keys(main).length} main moves → ${out}`);
 if (problems) process.exit(1);
