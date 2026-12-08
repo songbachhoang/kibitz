@@ -1,6 +1,6 @@
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
-import { APP_NAME, APP_SOURCE_URL, APP_VERSION, ENGINE_SOURCE_URL, IOS_ENGINE_SOURCE_URL, PRIVACY_URL, SUPPORT_URL, TAGLINE } from '@/lib/brand';
+import { APP_NAME, APP_SOURCE_URL, APP_VERSION, ENGINE_SOURCE_URL, NATIVE_ENGINE_SOURCE_URL, PRIVACY_URL, SUPPORT_URL, TAGLINE } from '@/lib/brand';
 import * as Linking from 'expo-linking';
 import { Stack } from 'expo-router';
 import * as React from 'react';
@@ -9,7 +9,7 @@ import { Platform, Pressable, ScrollView, View } from 'react-native';
 // Name, version and the credits the bundled data and engine ask for (Stockfish is GPL-3; the
 // Lichess puzzle and opening databases are CC0 but credited anyway).
 const CREDITS = [
-  { title: 'Stockfish 19', body: 'The chess engine, running on this phone. GPL-3 licence.', url: Platform.OS === 'ios' ? IOS_ENGINE_SOURCE_URL : ENGINE_SOURCE_URL, link: 'Engine source code' },
+  { title: 'Stockfish 19', body: 'The chess engine, running on this phone. GPL-3 licence.', url: Platform.OS === 'web' ? ENGINE_SOURCE_URL : NATIVE_ENGINE_SOURCE_URL, link: 'Engine source code' },
   { title: 'Lichess puzzle database', body: 'Practice puzzles. Public domain (CC0).', url: 'https://database.lichess.org/#puzzles', link: 'database.lichess.org' },
   { title: 'Lichess chess-openings', body: 'Opening names and book moves. Public domain (CC0).', url: 'https://github.com/lichess-org/chess-openings', link: 'github.com/lichess-org/chess-openings' },
 ];

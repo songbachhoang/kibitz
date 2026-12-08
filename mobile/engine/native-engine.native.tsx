@@ -3,9 +3,9 @@ import { Engine, type EngineTransport } from '@lib/uci';
 import * as React from 'react';
 import { SessionMux } from './session-mux';
 
-// On iOS, Stockfish 19 is compiled into the app (modules/stockfish-native) and searches on up to 4
-// threads. Metro picks this file over native-engine.tsx on iOS, so the WebView engine and its 99 MB
-// .wasm aren't in the iOS app at all. Same API as native-engine.tsx (checked at the bottom).
+// On iOS and Android, Stockfish 19 is compiled into the app (modules/stockfish-native) and searches
+// on up to 4 threads. Metro picks this file over native-engine.tsx in both apps, so the WebView engine
+// and its 99 MB .wasm ship only on the web. Same API as native-engine.tsx (checked at the bottom).
 
 export type EngineKind = 'full' | 'lite';
 

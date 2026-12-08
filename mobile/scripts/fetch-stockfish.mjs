@@ -1,10 +1,10 @@
-// Fetches what the native iOS engine (modules/stockfish-native) compiles and ships: the C++ source of
+// Fetches what the native engine (modules/stockfish-native, iOS and Android) compiles and ships: the C++ source of
 // Stockfish 19 and its NNUE network (98.5 MB). Both are pinned by SHA-256, git-ignored and fetched on
 // install; a later run skips whatever is already there and checks out. Stockfish is GPL-3:
 // https://github.com/official-stockfish/Stockfish
 //
-// Skipped off macOS (iOS apps only build there, e.g. on EAS's Android builders it would be a wasted
-// 98.5 MB download); SKIP_STOCKFISH_FETCH=1 skips it on a Mac too, STOCKFISH_FETCH=1 forces it.
+// Both app builds need it (EAS builds Android on Linux), so it runs everywhere; SKIP_STOCKFISH_FETCH=1
+// skips it where no app is built.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -70,13 +70,8 @@ async function fetchNetwork() {
   throw new Error(`Stockfish network ${NETWORK}: ${errors.join("; ")}`);
 }
 
-const skip = process.env.SKIP_STOCKFISH_FETCH
-  ? "SKIP_STOCKFISH_FETCH"
-  : process.platform !== "darwin" && !process.env.STOCKFISH_FETCH
-    ? "not macOS, so no iOS build"
-    : null;
-if (skip) {
-  console.log(`Stockfish source and network: skipped (${skip})`);
+if (process.env.SKIP_STOCKFISH_FETCH) {
+  console.log("Stockfish source and network: skipped (SKIP_STOCKFISH_FETCH)");
 } else {
   mkdirSync(vendor, { recursive: true });
   const [source, network] = [await fetchSource(), await fetchNetwork()];
