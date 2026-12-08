@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useSyncExternalStore } from "react";
+import { userSide } from "./importers";
 import type { GameMeta, Side, StoredGame } from "./types";
 
 // v0.1 keeps everything in this browser. Accounts and a server copy come later (see PLAN.md).
@@ -58,10 +59,7 @@ export function saveGame(g: StoredGame): boolean {
 
 /** Works out which side the user played from their saved usernames. */
 export function guessUserColor(g: GameMeta, s = getSettings()): Side | undefined {
-  const names = [s.chesscom, s.lichess].filter(Boolean).map((n) => n!.toLowerCase());
-  if (names.includes(g.white.toLowerCase())) return "w";
-  if (names.includes(g.black.toLowerCase())) return "b";
-  return undefined;
+  return userSide(g, s);
 }
 
 function merge(g: GameMeta, s: Settings): StoredGame {

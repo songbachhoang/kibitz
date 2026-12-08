@@ -116,6 +116,11 @@ export function createNativeEngine(multiPv = 2) {
   return new Engine(nativeTransport(), multiPv, 90_000);
 }
 
+/** The network reviews run on now ('full', or 'lite' after a fallback): part of the eval cache's key. */
+export function engineKind(): EngineKind {
+  return bridge.kind;
+}
+
 /** Which network the engine is running, and how long it took to load. */
 export function useEngineInfo() {
   const [, tick] = React.useState(0);

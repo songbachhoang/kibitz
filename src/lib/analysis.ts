@@ -1,5 +1,6 @@
 import { Chess, type Move, type PieceSymbol } from "chess.js";
 import type { Engine } from "./uci";
+import { cachedEval, type EvalCache } from "./eval-cache";
 import { bookPrefix } from "./openings";
 import { parseGame } from "./pgn";
 import { compareFor, joinReasons, type Theme } from "./positional";
@@ -327,6 +328,8 @@ export type ReviewOptions = {
   recheckDepth?: number;
   /** At most this many positions in the second pass, to bound the time it adds. */
   recheckLimit?: number;
+  /** Evals already searched (per position and depth) are reused instead of asking the engine. */
+  cache?: EvalCache;
 };
 
 const BOOK_DEPTH = 10; // opening theory only needs a rough score for the graph
@@ -341,11 +344,12 @@ export async function reviewGame(
 ): Promise<Review> {
   const { moves, fens } = parseGame(pgn);
   const book = bookPrefix(fens);
+  const evalAt = (fen: string, d: number) => cachedEval(opts.cache, fen, d, () => evaluatePosition(engine, fen, d));
   const evals: PositionEval[] = [];
   // Positions before a book move get a quick search; the one after the last book move is the
   // starting point of the first real decision, so it gets the full depth.
   for (const [i, fen] of fens.entries()) {
-    evals.push(await evaluatePosition(engine, fen, i < book.plies ? Math.min(depth, BOOK_DEPTH) : depth));
+    evals.push(await evalAt(fen, i < book.plies ? Math.min(depth, BOOK_DEPTH) : depth));
     onProgress(evals.length, fens.length, evals);
   }
   let reviewed = buildMoves(moves, evals, book.plies);
@@ -362,7 +366,7 @@ export async function reviewGame(
     const total = fens.length + plies.size;
     let done = fens.length;
     for (const i of [...plies].sort((a, b) => a - b)) {
-      evals[i] = await evaluatePosition(engine, fens[i], recheckDepth);
+      evals[i] = await evalAt(fens[i], recheckDepth);
       onProgress(++done, total, evals);
     }
     if (plies.size) reviewed = buildMoves(moves, evals, book.plies);

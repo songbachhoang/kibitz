@@ -1,243 +1,228 @@
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { createNativeEngine, useEngineInfo } from '@/engine/native-engine';
-import { SAMPLE_GAMES } from '@/lib/sample-game';
+import { UsernameForm } from '@/components/username-form';
+import { hasUsername, SITES, syncGames, useAccount, useMyGames, useSyncState, type MyGame } from '@/lib/my-games';
+import { askForReminders, declineReminders } from '@/lib/notifications';
 import { useDeck } from '@/lib/store';
+import { cn } from '@/lib/utils';
+import { SITE_NAME, type Site } from '@lib/importers';
 import { deckStatus } from '@lib/srs';
-import { CLASS_LABEL, reviewGame } from '@lib/analysis';
-import { parseGame } from '@lib/pgn';
-import type { MoveReview, Review } from '@lib/types';
-import type { Engine } from '@lib/uci';
-import { setLessonSource } from '@/lib/lesson-source';
 import { router, Stack } from 'expo-router';
+import { RefreshCw, Settings } from 'lucide-react-native';
 import * as React from 'react';
-import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
-import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
-// Week 1 of the native plan: prove Stockfish (WASM in a hidden WebView) and the Skia board on real
-// phones. Gate: an 85-ply game reviewed at depth 14 in under 30 s.
-const DEPTH = 14;
-const RECHECK_DEPTH = 18; // second pass on the moves that matter
-const GATE_MS = 30_000;
-const BOARD = { white: '#dfe6f2', black: '#7b93b8' };
-
-type Run = { done: number; total: number; startedAt: number; finishedAt?: number; review?: Review; error?: string };
-
-const BADGE: Record<MoveReview['cls'], string> = {
-  book: 'bg-secondary',
-  brilliant: 'bg-sky-100 dark:bg-sky-950',
-  great: 'bg-blue-100 dark:bg-blue-950',
-  best: 'bg-green-100 dark:bg-green-950',
-  excellent: 'bg-green-100 dark:bg-green-950',
-  good: 'bg-secondary',
-  inaccuracy: 'bg-amber-100 dark:bg-amber-950',
-  mistake: 'bg-orange-100 dark:bg-orange-950',
-  blunder: 'bg-red-100 dark:bg-red-950',
-};
+// Home: your recent games from Chess.com and Lichess, newest first. Before any username is saved,
+// the first-launch form. Training sits above the list, with the due cards when there are some.
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-export default function EngineCheck() {
-  const { width } = useWindowDimensions();
-  const boardSize = Math.floor((width - 32) / 8) * 8;
-  const [meta, setMeta] = React.useState(SAMPLE_GAMES[0]);
-  const game = React.useMemo(() => parseGame(meta.pgn), [meta]);
-  const [run, setRun] = React.useState<Run | null>(null);
-  const due = deckStatus(useDeck(), Date.now()).due.length;
-  const [ply, setPly] = React.useState(0);
-  const [, tick] = React.useState(0);
-  const engine = React.useRef<Engine | null>(null);
-  const board = React.useRef<ChessboardRef>(null);
-  const info = useEngineInfo();
+export default function Home() {
+  const account = useAccount();
+  if (!hasUsername(account)) return <Welcome />;
+  return <YourGames />;
+}
 
-  React.useEffect(() => () => engine.current?.terminate(), []);
-
-  // Elapsed time while the review runs.
-  React.useEffect(() => {
-    if (!run || run.finishedAt || run.error) return;
-    const t = setInterval(() => tick((n) => n + 1), 250);
-    return () => clearInterval(t);
-  }, [run]);
-
-  // Show the game position for this ply (also after a review, which may land on the same ply).
-  const finishedAt = run?.finishedAt;
-  React.useEffect(() => {
-    const move = ply > 0 ? game.moves[ply - 1] : undefined;
-    board.current?.resetBoard(game.fens[ply], { lastMove: move ? { from: move.from, to: move.to } : null });
-  }, [ply, game, finishedAt]);
-
-  function start() {
-    engine.current?.terminate();
-    const e = createNativeEngine(2);
-    engine.current = e;
-    const startedAt = Date.now();
-    // Only this run's callbacks may update the screen (a stopped engine rejects its last search).
-    const update = (f: (r: Run) => Run) => setRun((r) => (r && r.startedAt === startedAt ? f(r) : r));
-    setRun({ done: 0, total: game.fens.length, startedAt });
-    reviewGame(meta.pgn, e, DEPTH, (done, total) => update((r) => ({ ...r, done, total })), {
-      recheckDepth: RECHECK_DEPTH,
-    })
-      .then((review) => {
-        update((r) => ({ ...r, review, finishedAt: Date.now() }));
-        const firstBad = review.moves.find((m) => m.cls === 'mistake' || m.cls === 'blunder');
-        setPly(firstBad?.ply ?? 0);
-      })
-      .catch((err: Error) => update((r) => ({ ...r, error: err.message })))
-      .finally(() => {
-        e.terminate();
-        if (engine.current === e) engine.current = null;
-      });
-  }
-
-  function pick(g: (typeof SAMPLE_GAMES)[number]) {
-    if (running) return;
-    setMeta(g);
-    setRun(null);
-    setPly(0);
-  }
-
-  const elapsed = run ? (run.finishedAt ?? Date.now()) - run.startedAt : 0;
-  const running = !!run && !run.finishedAt && !run.error;
-  const review = run?.review;
-  const mr = review?.moves[ply - 1];
-  const count = (side: 'w' | 'b', cls: MoveReview['cls'][]) =>
-    review?.moves.filter((m) => m.color === side && cls.includes(m.cls)).length ?? 0;
-
+function Welcome() {
   return (
     <>
-      <Stack.Screen options={{ title: 'Engine check' }} />
-      <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
-        <Button variant="secondary" onPress={() => router.push('/train')}>
-          <Text>{due ? `Training · ${due} to review` : 'Training'}</Text>
+      <Stack.Screen options={{ title: 'Kibitz', headerLargeTitle: true, headerRight: () => null }} />
+      <ScrollView contentContainerClassName="gap-6 p-4 pb-12" contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
+        <Text className="text-lg text-muted-foreground">Free reviews of your games, then a lesson from each one.</Text>
+        <UsernameForm submitLabel="Show my games" onSaved={() => undefined} />
+        <Button variant="link" onPress={() => router.push('/engine-check')}>
+          <Text>Try a sample game</Text>
         </Button>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-          {SAMPLE_GAMES.map((g) => (
-            <Button key={g.id} size="sm" variant={g.id === meta.id ? 'secondary' : 'ghost'} onPress={() => pick(g)}>
-              <Text>{g.id === SAMPLE_GAMES[0].id ? `${g.white} vs ${g.black}` : g.opening}</Text>
-            </Button>
-          ))}
-        </ScrollView>
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {meta.white} vs {meta.black}
-            </CardTitle>
-            <CardDescription>
-              {meta.timeClass === 'blitz' ? 'Blitz · ' : ''}{game.moves.length} plies · {info.name} at depth {DEPTH}
-            </CardDescription>
-            <CardDescription>
-              {info.loaded ? `Engine loaded in ${((info.loadMs ?? 0) / 1000).toFixed(1)} s` : 'Loading the engine…'}
-              {info.fellBack ? ` · full network failed (${info.fellBack}), using lite` : ''}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="gap-3">
-            {run && (
-              <>
-                <Progress value={(run.done / run.total) * 100} />
-                <View className="flex-row justify-between">
-                  <Text className="text-sm text-muted-foreground">
-                    {run.done} of {run.total} positions
-                  </Text>
-                  <Text className="text-sm font-medium tabular-nums">{(elapsed / 1000).toFixed(1)} s</Text>
-                </View>
-              </>
-            )}
-            {run?.error && <Text className="text-sm text-destructive">The engine stopped: {run.error}</Text>}
-            <Button onPress={start} disabled={running}>
-              <Text>{running ? 'Reviewing…' : review ? 'Run again' : 'Review this game'}</Text>
-            </Button>
-          </CardContent>
-        </Card>
-
-        {review && run?.finishedAt && (
-          <Card>
-            <CardHeader>
-              <View className="flex-row items-center justify-between">
-                <CardTitle>{(elapsed / 1000).toFixed(1)} s</CardTitle>
-                <Badge className={elapsed < GATE_MS ? BADGE.best : BADGE.blunder}>
-                  <Text className="text-foreground">{elapsed < GATE_MS ? 'Under 30 s' : 'Over 30 s'}</Text>
-                </Badge>
-              </View>
-              {review.opening && (
-                <CardDescription>
-                  {review.opening.eco} {review.opening.name} · {review.bookPlies} book plies
-                </CardDescription>
-              )}
-              <CardDescription>
-                {game.fens.length} positions at depth {DEPTH} + {run.total - game.fens.length} rechecked at {RECHECK_DEPTH} · {info.name} · {Platform.OS} {String(Platform.Version)}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex-row gap-3">
-              {(['w', 'b'] as const).map((side) => (
-                <View key={side} className="flex-1 gap-0.5 rounded-lg bg-secondary p-3">
-                  <Text className="text-sm text-muted-foreground">{side === 'w' ? meta.white : meta.black}</Text>
-                  <Text className="text-2xl font-semibold tabular-nums">{review.accuracy[side] ?? '–'}%</Text>
-                  <Text className="text-xs text-muted-foreground">
-                    {plural(count(side, ['mistake']), 'mistake')} · {plural(count(side, ['blunder']), 'blunder')}
-                  </Text>
-                  <Text className="text-xs text-muted-foreground">
-                    {count(side, ['brilliant'])} brilliant · {count(side, ['great'])} great
-                  </Text>
-                </View>
-              ))}
-            </CardContent>
-            <CardContent>
-              <Button
-                onPress={() => {
-                  setLessonSource(meta, review);
-                  router.push('/lesson');
-                }}>
-                <Text>Make it a lesson</Text>
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        <View className="items-center">
-          <Chessboard
-            ref={board}
-            boardSize={boardSize}
-            key={meta.id}
-            fen={game.fens[0]}
-            colors={BOARD}
-            durations={{ move: 120 }}
-          />
-        </View>
-
-        <View className="flex-row items-center gap-2">
-          <Button variant="outline" className="flex-1" onPress={() => setPly((p) => Math.max(0, p - 1))}>
-            <Text>Back</Text>
-          </Button>
-          <Text className="w-24 text-center text-sm tabular-nums text-muted-foreground">
-            {ply === 0 ? 'Start' : `${game.moves[ply - 1].san} · ${ply}/${game.moves.length}`}
-          </Text>
-          <Button variant="outline" className="flex-1" onPress={() => setPly((p) => Math.min(game.moves.length, p + 1))}>
-            <Text>Next</Text>
-          </Button>
-        </View>
-
-        {mr && (
-          <Card>
-            <CardContent className="gap-1">
-              <View className="flex-row items-center gap-2">
-                <Text className="font-semibold">
-                  {Math.ceil(mr.ply / 2)}
-                  {mr.color === 'w' ? '.' : '…'} {mr.san}
-                </Text>
-                <Badge className={BADGE[mr.cls]}>
-                  <Text className="text-foreground">{CLASS_LABEL[mr.cls]}</Text>
-                </Badge>
-              </View>
-              {mr.bestSan && mr.bestSan !== mr.san && <Text className="text-sm text-green-700 dark:text-green-400">Best was {mr.bestSan}</Text>}
-              {mr.explanation && <Text className="text-sm text-muted-foreground">{mr.explanation}</Text>}
-            </CardContent>
-          </Card>
-        )}
-        <Text className="text-center text-xs text-muted-foreground">Drag a piece to check the board's feel. Back/Next resets it.</Text>
       </ScrollView>
     </>
   );
+}
+
+function YourGames() {
+  const account = useAccount();
+  const games = useMyGames();
+  const sync = useSyncState();
+  const deck = useDeck();
+  const both = !!(account.chesscom && account.lichess);
+  const [site, setSite] = React.useState<Site | 'all'>('all');
+  const [pulling, setPulling] = React.useState(false);
+  const shown = both && site !== 'all' ? games.filter((g) => g.source === site) : games;
+
+  async function refresh() {
+    setPulling(true);
+    await syncGames({ force: true }).catch(() => undefined);
+    setPulling(false);
+  }
+
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: 'Your games',
+          headerLargeTitle: true,
+          headerRight: () => (
+            <View className="flex-row items-center gap-4">
+              <Pressable onPress={refresh} disabled={sync.busy} hitSlop={10} accessibilityLabel="Check for new games">
+                <Icon as={RefreshCw} size={20} className={cn('text-foreground', sync.busy && 'opacity-40')} />
+              </Pressable>
+              <Pressable onPress={() => router.push('/settings')} hitSlop={10} accessibilityLabel="Settings">
+                <Icon as={Settings} size={20} className="text-foreground" />
+              </Pressable>
+            </View>
+          ),
+        }}
+      />
+      <FlatList
+        data={shown}
+        keyExtractor={(g) => g.id}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="px-4 pb-12"
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} />}
+        ListHeaderComponent={
+          <View className="gap-3 pb-2 pt-2">
+            <TrainingCard due={deckStatus(deck, Date.now()).due.length} />
+            {deck.length > 0 && account.reminders === undefined && <ReminderPrompt />}
+            {SITES.map((s) =>
+              sync.errors[s] ? (
+                <Text key={s} className="text-sm text-destructive">
+                  {sync.errors[s]}
+                </Text>
+              ) : null
+            )}
+            {both && <SiteFilter value={site} onChange={setSite} />}
+          </View>
+        }
+        renderItem={({ item }) => <GameRow game={item} />}
+        ItemSeparatorComponent={() => <View className="h-px bg-border" />}
+        ListEmptyComponent={
+          sync.busy ? (
+            <View className="items-center gap-3 py-12">
+              <ActivityIndicator />
+              <Text className="text-muted-foreground">Fetching your games…</Text>
+            </View>
+          ) : (
+            <View className="items-center gap-3 py-12">
+              <Text className="text-center text-muted-foreground">
+                No games yet{site !== 'all' ? ` from ${SITE_NAME[site]}` : ''}. Play one, then pull down to check again.
+              </Text>
+            </View>
+          )
+        }
+        ListFooterComponent={
+          __DEV__ ? (
+            <Button variant="link" className="mt-6" onPress={() => router.push('/engine-check')}>
+              <Text className="text-muted-foreground">Engine check (dev)</Text>
+            </Button>
+          ) : null
+        }
+      />
+    </>
+  );
+}
+
+function TrainingCard({ due }: { due: number }) {
+  return (
+    <Pressable onPress={() => router.push('/train')} accessibilityRole="button">
+      <Card className={cn('flex-row items-center justify-between gap-2 px-4 py-4', due > 0 && 'border-primary')}>
+        <View className="flex-1 gap-0.5">
+          <CardTitle>{due ? `${plural(due, 'mistake')} to review today` : 'Training'}</CardTitle>
+          <CardDescription>{due ? 'Replay the moments from your games that are due.' : 'Your pattern, practice puzzles and the concept library.'}</CardDescription>
+        </View>
+        <Text className="font-medium text-muted-foreground">Training ›</Text>
+      </Card>
+    </Pressable>
+  );
+}
+
+/** Asked once, after the first lesson put cards in the deck: the moment a reminder means something. */
+function ReminderPrompt() {
+  const deck = useDeck();
+  return (
+    <Card className="gap-3 py-4">
+      <CardHeader className="px-4">
+        <CardTitle>Get a nudge when they're due?</CardTitle>
+        <CardDescription>
+          {plural(deck.length, 'mistake')} from your lessons will come back for review. We can remind you on the morning they're due, and when new games are ready.
+        </CardDescription>
+      </CardHeader>
+      <View className="flex-row gap-2 px-4">
+        <Button size="sm" className="flex-1" onPress={() => askForReminders(deck).catch(() => undefined)}>
+          <Text>Remind me</Text>
+        </Button>
+        <Button size="sm" variant="ghost" className="flex-1" onPress={declineReminders}>
+          <Text>Not now</Text>
+        </Button>
+      </View>
+    </Card>
+  );
+}
+
+function SiteFilter({ value, onChange }: { value: Site | 'all'; onChange: (v: Site | 'all') => void }) {
+  const options: (Site | 'all')[] = ['all', ...SITES];
+  return (
+    <View className="flex-row rounded-lg bg-secondary p-1">
+      {options.map((o) => (
+        <Pressable
+          key={o}
+          onPress={() => onChange(o)}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: value === o }}
+          // Only the colour changes with the selection: NativeWind can't add shadow classes at runtime.
+          className={cn('flex-1 items-center rounded-md py-1.5', value === o ? 'bg-background' : 'bg-transparent')}>
+          <Text className={cn('text-sm font-medium', value !== o && 'text-muted-foreground')}>{o === 'all' ? 'All' : SITE_NAME[o]}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const OUTCOME_STYLE = {
+  win: { letter: 'W', className: 'bg-green-100 dark:bg-green-950', text: 'text-green-700 dark:text-green-400' },
+  loss: { letter: 'L', className: 'bg-red-100 dark:bg-red-950', text: 'text-red-700 dark:text-red-400' },
+  draw: { letter: 'D', className: 'bg-secondary', text: 'text-muted-foreground' },
+};
+
+function GameRow({ game }: { game: MyGame }) {
+  const o = game.outcome ? OUTCOME_STYLE[game.outcome] : undefined;
+  const opponent = game.side === 'w' ? game.black : game.side === 'b' ? game.white : `${game.white} vs ${game.black}`;
+  const accuracy = game.side && game.summary?.accuracy[game.side];
+  const detail = [capitalize(game.timeClass), game.opening, ago(game.endTime)].filter(Boolean).join(' · ');
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/game/[id]', params: { id: game.id } })}
+      className="flex-row items-center gap-3 py-3 active:opacity-60"
+      accessibilityRole="button">
+      <View className={cn('size-9 items-center justify-center rounded-full border border-border', o?.className ?? 'bg-secondary')}>
+        <Text className={cn('text-sm font-semibold', o?.text ?? 'text-muted-foreground')}>{o?.letter ?? '·'}</Text>
+      </View>
+      <View className="flex-1 gap-0.5">
+        <Text className="font-semibold" numberOfLines={1}>
+          {game.side ? `vs ${opponent}` : opponent}
+        </Text>
+        <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+          {detail}
+        </Text>
+      </View>
+      {accuracy != null ? (
+        <View className="items-end">
+          <Text className="font-semibold tabular-nums">{accuracy}%</Text>
+          <Text className="text-[11px] text-muted-foreground">accuracy</Text>
+        </View>
+      ) : (
+        <Text className="font-medium text-muted-foreground">Review ›</Text>
+      )}
+    </Pressable>
+  );
+}
+
+const capitalize = (s?: string) => (s ? s[0].toUpperCase() + s.slice(1) : undefined);
+
+function ago(t: number) {
+  const m = Math.max(0, Math.round((Date.now() - t) / 60_000));
+  if (m < 60) return `${m}m`;
+  if (m < 48 * 60) return `${Math.round(m / 60)}h`;
+  if (m < 14 * 24 * 60) return `${Math.round(m / 1440)}d`;
+  return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }

@@ -81,7 +81,9 @@
       "expo-status-bar",
       "expo-sqlite",
       "expo-asset",
-      "./plugins/with-pod-deployment-target"
+      "./plugins/with-pod-deployment-target",
+      "expo-background-task",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true
