@@ -77,7 +77,13 @@ export default function SettingsScreen() {
               {APP_NAME} shows at most one ad a day, after you finish a lesson. Ads are never personalized.
             </Text>
             {adPrivacy.required && (
-              <Button variant="outline" onPress={() => adPrivacy.open().catch(() => undefined)}>
+              <Button
+                variant="outline"
+                onPress={() => {
+                  // Google's form can't open over this sheet: close Settings, then show it.
+                  router.back();
+                  adPrivacy.open().catch(() => undefined);
+                }}>
                 <Text>Ad privacy choices</Text>
               </Button>
             )}

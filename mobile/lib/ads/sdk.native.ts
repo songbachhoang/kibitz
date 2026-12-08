@@ -20,6 +20,10 @@ const LOADED_FOR_MS = 50 * 60_000;
 /** Backstop if the SDK never reports the ad closing; long enough for any video interstitial. */
 const WATCHDOG_MS = 3 * 60_000;
 
+/** The privacy form can't open while a sheet is closing: retry for up to ~3 s. */
+const PRESENT_TRIES = 10;
+const PRESENT_RETRY_MS = 300;
+
 let ready: Promise<boolean | null> | null = null;
 
 /** Dev builds only: EXPO_PUBLIC_ADS_DEBUG_EEA=1 makes Google treat the simulator as in the EU, to test the consent form. */
@@ -150,7 +154,12 @@ export const sdk: AdSdk = {
   },
 
   async showPrivacyOptions() {
-    await AdsConsent.showPrivacyOptionsForm().catch(() => undefined);
+    // Google presents the form from the window's root screen, which can't present while another
+    // sheet is up (Settings is one). The caller closes that sheet first; retry until it has gone.
+    for (let i = 0; i < PRESENT_TRIES; i++) {
+      if (await AdsConsent.showPrivacyOptionsForm().then(() => true, () => false)) break;
+      await new Promise((r) => setTimeout(r, PRESENT_RETRY_MS));
+    }
     // A "yes" that became a "no" must stop future requests: forget the cached result.
     ready = null;
     drop();
