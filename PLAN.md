@@ -59,7 +59,8 @@ Bach also asked for the strongest engine possible.
       iPhone Air simulator (iOS 27.2): network loads in 0.4 s; the 85-ply review takes **15.8 s on
       4 threads** (18.6 s on 13, 25.3 s on the old WebAssembly engine), same verdicts. Threads
       barely help a fixed-depth search (Mac, depth 14: 8.5 s on 1 thread, 6.9 s on 4 or 6), so they
-      are capped at 4. Still to do: time it on Bach's iPhone (TestFlight build 5).
+      are capped at 4. Build 5 with it is on TestFlight (uploaded 2026-12-08, processed VALID); still to
+      do: time the sample review on Bach's iPhone.
 - [ ] **Faster still: several positions at once.** One Stockfish per core, each on one thread, would
       cut a review to a few seconds, but each copy holds ~300 MB with its network loaded; the copies
       need to share one network first (a Stockfish C++ change). Android keeps the WebView engine
