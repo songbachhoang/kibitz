@@ -33,7 +33,7 @@ Done (2026-12-06):
       the 30 s gate.** The simulator runs on the Mac's CPU, so this is an upper bound on speed.
 
 Still to do before week 1 is closed:
-- [ ] Same check on a real iPhone (needs Bach's device + a signing team)
+- [x] Same check on a real iPhone: about 10 s on an iPhone 16 Pro Max (build 6, native engine, 2026-12-08)
 - [ ] Same check on a mid-range Android (no emulator on this Mac yet)
 
 ### 2026-12-07: market review → $0-backend roadmap (approved by Bach; engine work merged in PR #3)
@@ -48,7 +48,7 @@ Bach also asked for the strongest engine possible.
       review at depth 14 + second pass at 18 in **25.3 s** (lite alone was 10.5 s). Adds 99 MB to the
       app. Real phones will be slower: if they miss the gate, a native multi-threaded Stockfish
       module (as the Lichess app), or depth 12 for the first pass.
-- [ ] **Native Stockfish on iOS (branch `native-stockfish`, 2026-12-08):** on Bach's iPhone 16 Pro
+- [x] **Native Stockfish on iOS (PR #19, merged 2026-12-08):** on Bach's iPhone 16 Pro
       Max (TestFlight build 4) the WebView engine took minutes and then hit "engine timeout": iOS
       throttles a hidden WebView. Now Stockfish 19 (official `sf_19` source, same network) is
       compiled into the iOS app as an Expo module (`mobile/modules/stockfish-native`), started at
@@ -64,8 +64,8 @@ Bach also asked for the strongest engine possible.
       (`mobile/lib/review-settings.ts`): depth 14 or 70 ms a move, then up to 12 critical positions
       at depth 18 or 250 ms, so an 85-ply game is about 10 s on any phone. Simulator at 80/300 ms:
       11.4 s, same verdicts as full depth; on a Mac at the same strength every blunder in the four
-      sample games is still flagged and accuracy moves by a point at most. Still to do: time build 6
-      on Bach's iPhone.
+      sample games is still flagged and accuracy moves by a point at most. **Build 6 on Bach's iPhone
+      16 Pro Max: about 10 s** (2026-12-08).
 - [ ] **Faster still: several positions at once.** One Stockfish per core, each on one thread, would
       cut a review to a few seconds, but each copy holds ~300 MB with its network loaded; the copies
       need to share one network first (a Stockfish C++ change). Android keeps the WebView engine
