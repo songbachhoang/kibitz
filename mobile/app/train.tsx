@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
+import { APP_NAME } from '@/lib/brand';
 import { useDeck, useGames, usePractice } from '@/lib/store';
 import { CONCEPTS, conceptFor } from '@lib/concepts';
 import { THEMES } from '@lib/lesson';
@@ -117,6 +118,9 @@ export default function TrainScreen() {
         </Button>
         <Button variant="outline" onPress={() => router.push('/openings')}>
           <Text>Openings and pawn structures</Text>
+        </Button>
+        <Button variant="ghost" onPress={() => router.push('/about')}>
+          <Text>About {APP_NAME}</Text>
         </Button>
       </ScrollView>
     </>
