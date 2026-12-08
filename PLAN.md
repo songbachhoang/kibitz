@@ -55,13 +55,15 @@ Bach also asked for the strongest engine possible.
 - [x] **Rule-based tactic explanations, no cloud LLM:** hanging piece, fork, pin, skewer, back-rank
       mate (`src/lib/tactics.ts`); material is counted cautiously so a trade isn't called a win. Rewording them with Apple's
       on-device model was tried in slice 3 and not shipped (see the lesson slices below).
-- [ ] **Cache evals per position** on the phone (SQLite), so a re-review is instant.
+- [x] **Cache evals per position** on the phone (SQLite), so a re-review is instant (2026-12-08, see
+      "your own games on the phone" below).
 - [ ] **No accounts, no server copy:** games re-import from Chess.com/Lichess; Fix-it record and
       progress back up as a file to iCloud Drive / Google Drive.
 - [ ] **Share without a server:** on-device image card + PGN; short games ride inside a deep link;
       the only hosted thing is the static app-link file.
-- [ ] **Retention without a server:** local scheduled reminders, background check for new games,
-      spaced repetition of your own mistakes, a bundled slice of the CC0 Lichess puzzle database.
+- [x] **Retention without a server:** local scheduled reminders, background check for new games
+      (2026-12-08, below), spaced repetition of your own mistakes and the bundled CC0 Lichess puzzles
+      (lesson slice 2).
 - [ ] **Open-source under GPL-3** (settles the Stockfish store question, like the Lichess app).
       Needs Bach's go-ahead to make the repo public.
 - [ ] **Openings week:** Lichess's opening explorer now needs a Lichess login → "Sign in with
@@ -69,6 +71,52 @@ Bach also asked for the strongest engine possible.
 - **Waiting on Bach before store submission:** Stockfish GPL-3 vs the app stores (publish our
   source like Lichess, or ship the engine separately); the real bundle id (today the placeholder
   `app.kibitz.mobile`) and the name check.
+
+### 2026-12-08: your own games on the phone (home and onboarding approved by Bach)
+
+- [x] **Import on the phone:** Chess.com and Lichess usernames, checked with the site when typed (and
+      saved as the site spells them), kept on the phone and sent only to that site in the API call.
+      The import code moved from the web's API route to `src/lib/importers.ts`, shared by both: one
+      request at a time per site, a 429 pauses that site for a minute, and the new-games check asks
+      only for games after the newest one on the phone. Tests run on recorded API responses
+      (`src/lib/__fixtures__/chesscom-*.json`, `lichess-games.ndjson`), no live calls.
+- [x] **Home = Your games** (`mobile/app/index.tsx`): first launch asks for the usernames; then your
+      last 25 games per site, newest first, with your result and accuracy once reviewed, a Training
+      card with the cards due, and a site filter when both names are set. Engine check moved to
+      `/engine-check` (home footer in dev builds, Settings, "Try a sample game").
+- [x] **Game screen** (`mobile/app/game/[id].tsx`): reviewed on the phone's Stockfish when opened
+      (depth 14 + 18 on flagged moves), saved in SQLite (`mobile/lib/db.ts`, `my-games.ts`), your
+      accuracy against theirs, the board, and "Make it a lesson", which now opens on **your** side
+      (from the username) instead of the side that lost.
+- [x] **Eval cache:** every position's eval in SQLite, keyed by position (move counters ignored),
+      engine network (full / lite) and depth; a lookup takes the shallowest eval at least as deep as
+      asked. A review stopped halfway resumes from the cache. Oldest dropped past 100k positions
+      (~20 MB).
+- [x] **Due-card reminders** (`src/lib/reminders.ts`): at most one a morning (9:00 local), on the
+      days cards fall due, a week ahead, redone whenever the deck changes. Permission is asked from a
+      "Get a nudge when they're due?" card on the home screen once your first lesson has added cards,
+      never at launch.
+- [x] **New-games check in the background** (expo-background-task, at least 6 h apart, when iOS
+      allows) → "N new games ready". Games are reviewed when opened, not in the background: iOS gives
+      a background task ~30 s with no guarantee, and a full-strength review takes about that long.
+- [x] Settings sheet: usernames, both notification switches, positions cached, Engine check.
+- Checked in the iOS simulator (iPhone Air) with public accounts (Hikaru on Chess.com,
+  DrNykterstein on Lichess): onboarding and inline "no such player" errors, import with the right
+  side and result, a review on open (82 positions in 46.5 s), the same review again from the cache
+  in 2.5 s, a lesson opening on Black with its card in the deck, the reminder prompt asking for
+  permission only when tapped, a 9:00 reminder scheduled for the day the card falls due, and that
+  reminder showing on the home screen (fired early by a temporary test trigger, since removed).
+- Still to do:
+  - a real-device check of the background task (the simulator can only trigger it by hand);
+  - opening the app from a tapped notification (simulator lock-screen taps didn't register);
+  - Android notification channel and background check (no emulator here);
+  - the game screen's board isn't flipped when you played Black (the lesson's is);
+  - typing in the username boxes lags while the engine loads at launch;
+  - the tab bar from the native plan comes with a phone Progress screen;
+  - share-in (expo-share-intent).
+- Dev note: React Native 0.85 is prebuilt, so `RCT_METRO_PORT` is ignored. To load the bundle from
+  another Metro port in the simulator, run
+  `xcrun simctl spawn <device> defaults write app.kibitz.mobile RCT_jsLocation "localhost:<port>"`.
 
 ### 2026-12-07: every game becomes a lesson (approved by Bach)
 

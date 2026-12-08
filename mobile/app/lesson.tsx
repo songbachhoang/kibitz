@@ -31,8 +31,8 @@ export default function LessonScreen() {
   const source = getLessonSource();
   const { width } = useWindowDimensions();
   const boardSize = Math.floor((width - 32) / 8) * 8;
-  // Until imports know which player you are, start with the side that lost: that game has the lesson.
-  const [side, setSide] = React.useState<Side>(source?.game.result === '1-0' ? 'b' : 'w');
+  // Your side when the game came from your username; otherwise the side that lost, which has the lesson.
+  const [side, setSide] = React.useState<Side>(source?.side ?? (source?.game.result === '1-0' ? 'b' : 'w'));
   const [step, setStep] = React.useState(0);
   const [outcomes, setOutcomes] = React.useState<Record<number, Outcome>>({});
   const scroll = React.useRef<ScrollView>(null);

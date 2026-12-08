@@ -1,5 +1,6 @@
 import '@/global.css';
 
+import { Retention } from '@/components/retention';
 import { EngineHost } from '@/engine/native-engine';
 import { NAV_THEME } from '@/lib/theme';
 import { PortalHost } from '@rn-primitives/portal';
@@ -21,8 +22,12 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={NAV_THEME[colorScheme ?? 'light']}>
         <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-        <Stack />
+        <Stack>
+          {/* Declared here so it opens as a sheet: options set inside the screen arrive after the push. */}
+          <Stack.Screen name="settings" options={{ title: 'Settings', presentation: 'modal' }} />
+        </Stack>
         <EngineHost />
+        <Retention />
         <PortalHost />
       </ThemeProvider>
     </GestureHandlerRootView>
