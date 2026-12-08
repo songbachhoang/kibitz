@@ -45,7 +45,8 @@ jobs:
       profile: e2e-test
 
   maestro:
-    after: [repack, build]
+    after: [repack, build] # one of the two is skipped; run once the other finishes
+    if: ${{ needs.repack.outputs.build_id || needs.build.outputs.build_id }}
     type: maestro
     params:
       build_id: ${{ needs.repack.outputs.build_id || needs.build.outputs.build_id }}

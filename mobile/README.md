@@ -85,9 +85,8 @@ text. To run one by hand without a local simulator: `eas workflow:run .eas/workf
 
 **Only Bach can do these** (nobody else should handle the Apple password or 2FA):
 
-1. `eas login` in a terminal on this Mac with the Expo account that should own Matewise (the
-   CLI is currently signed in as `songbachqn`; decide whether it's that account or a Cognito
-   organization), then `cd mobile && eas init` to create and link the project. It writes
+1. `eas login` in a terminal on this Mac with the Expo account that should own Matewise (his
+   personal account or a Cognito organization; `eas whoami` shows which one the CLI uses now), then `cd mobile && eas init` to create and link the project. It writes
    `extra.eas.projectId` (and `owner`, if it's an organization) into `app.json`; commit that.
 2. **Apple credentials for EAS.** Either `eas credentials -p ios` (or the first
    `eas build --profile development`) and sign in to the Apple Developer account for team
