@@ -9,7 +9,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: { default: "Kibitz: free chess game review that teaches", template: "%s · Kibitz" },
+  title: { default: "Matewise: free chess game review that teaches", template: "%s · Matewise" },
   description:
     "Unlimited free game reviews for Chess.com and Lichess games. Fix each mistake on the spot and track your patterns over months.",
 };

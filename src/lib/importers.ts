@@ -8,7 +8,7 @@ export type Usernames = Partial<Record<Site, string>>;
 
 export const USERNAME = /^[A-Za-z0-9_-]{2,30}$/;
 export const MAX_GAMES = 25;
-const UA = "Kibitz/0.1 (chess training app)";
+const UA = "Matewise/0.1 (chess training app)";
 export const SITE_NAME: Record<Site, string> = { chesscom: "Chess.com", lichess: "Lichess" };
 
 /** An import failure with a message fit to show the player, and an HTTP-like status. */

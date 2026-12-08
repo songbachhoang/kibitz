@@ -1,18 +1,18 @@
 {
   "expo": {
-    "name": "Kibitz",
-    "slug": "kibitz",
+    "name": "Matewise",
+    "slug": "matewise",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "kibitz",
+    "scheme": "matewise",
     "userInterfaceStyle": "automatic",
     "assetBundlePatterns": [
       "**/*"
     ],
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "app.kibitz.mobile",
+      "bundleIdentifier": "app.matewise.ios",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -56,7 +56,7 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "app.kibitz.mobile",
+      "package": "app.matewise.android",
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",

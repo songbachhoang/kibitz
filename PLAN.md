@@ -1,4 +1,4 @@
-# Kibitz — plan and status
+# Matewise (was Kibitz) — plan and status
 
 Free, unlimited chess game review that turns into lessons. Players import games from Chess.com or
 Lichess, review them with Stockfish running in their own browser, fix their mistakes on the spot,
@@ -78,8 +78,8 @@ Bach also asked for the strongest engine possible.
 
 Checklist, rename steps, listing draft and screenshot list: [docs/store-readiness.md](docs/store-readiness.md).
 - [x] **Name: Matewise** (Bach, 2026-12-08). The screens use `APP_NAME` from `mobile/lib/brand.ts`.
-      `app.json` (name, slug, scheme, bundle id, package) and the web strings stay Kibitz until
-      one rename PR after the five slice 4 PRs merge; the doc lists exactly what it changes
+      Since the rename (2026-12-08) `app.json` (name, slug, scheme, bundle id, package) and the
+      web strings say Matewise too; the doc's "Renaming" section lists what changed
 - [x] `mobile/eas.json` (development / preview / production; build numbers kept by EAS)
 - [x] iOS: privacy manifest with the pods' required-reason APIs, `ITSAppUsesNonExemptEncryption`
       false, no usage strings (no permissions asked), iPhone only until iPad is checked
@@ -90,7 +90,9 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
 - [ ] Waiting on Bach: register `matewise.app` (free on 2026-12-08; `.com` taken), trademark
       check, final bundle id (depends on the publishing Apple/Google accounts), GPL-3 / public
       repo, Apple + Google + Expo accounts, icon art
-- [ ] Rename PR (after slice 4 merges): `app.json` name/slug/scheme/ids → Matewise, per the doc
+- [x] Rename to Matewise (2026-12-08): `app.json` name/slug/scheme, bundle id `app.matewise.ios`,
+      package `app.matewise.android`, screens, web demo and READMEs; storage keys unchanged. The ids
+      can still change until the first store upload. Repo and Vercel project renames are separate.
 - [ ] The home screen is still the week-1 engine check; it must become the games list before review
 
 ### 2026-12-08: your own games on the phone (merged 2026-12-08, PR #11; home and onboarding approved by Bach)
@@ -136,7 +138,7 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
   - share-in (expo-share-intent).
 - Dev note: React Native 0.85 is prebuilt, so `RCT_METRO_PORT` is ignored. To load the bundle from
   another Metro port in the simulator, run
-  `xcrun simctl spawn <device> defaults write app.kibitz.mobile RCT_jsLocation "localhost:<port>"`.
+  `xcrun simctl spawn <device> defaults write app.matewise.ios RCT_jsLocation "localhost:<port>"`.
 
 ### 2026-12-07: every game becomes a lesson (approved by Bach)
 

@@ -1,21 +1,21 @@
 # Phone app: store readiness
 
 Where the phone app (`mobile/`) stands against App Store and Google Play submission, and what waits
-on Bach. The name is **Matewise** (Bach's choice, 2026-12-08). The app's screens already use it;
-the store identifiers still say Kibitz until the rename PR described under "Renaming".
+on Bach. The name is **Matewise** (Bach's choice, 2026-12-08). The app, its store identifiers and
+the web demo all use it since the rename (see "Renaming").
 
 ## Waiting on Bach
 
 These block submission and only Bach can settle them.
 
-- [x] **The name:** Matewise, chosen 2026-12-08. Still open: a trademark check in the stores'
-      countries (Bach).
+- [x] **The name:** Matewise, chosen 2026-12-08. A search of the US (USPTO) and Canadian (CIPO)
+      trademark databases on 2026-12-08 found no "matewise" mark; not a legal clearance, and other
+      store countries are unchecked (Bach).
 - [ ] **Register `matewise.app`** (Bach). It was unregistered on 2026-12-08; `matewise.com` is
       taken. It hosts the privacy policy and support pages, and backs the bundle id.
-- [ ] **The bundle id / package name.** Today the placeholder `app.kibitz.mobile` on both
-      platforms; it can't change once the app is in a store. Suggested: `app.matewise.ios` (iOS)
-      and `app.matewise.android` (Android), reverse-DNS of `matewise.app`. Final once Bach decides
-      which Apple and Google developer accounts publish the app.
+- [ ] **The bundle id / package name.** Set to `app.matewise.ios` (iOS) and `app.matewise.android`
+      (Android), reverse-DNS of `matewise.app`. They can't change once the app is in a store, so
+      confirm them when Bach decides which Apple and Google developer accounts publish the app.
 - [ ] **Stockfish is GPL-3.** The app ships Stockfish 19 (`stockfish` npm package, GPL-3.0). The
       usual way to ship it in the stores, as the Lichess app does, is to publish the whole app's
       source under GPL-3 and link to it from the app and the listing. That means making
@@ -97,9 +97,11 @@ These block submission and only Bach can settle them.
 
 ## Renaming
 
-One rename PR, opened **after the five slice 4 PRs merge** (endgames, openings, traps, phone
-import, store readiness) so it doesn't conflict with them. The bundle id and package must be final
-before the first store upload: the stores never let them change afterwards.
+**Done 2026-12-08** in one PR after the five slice 4 PRs merged; `mobile/lib/brand.test.ts`
+keeps `expo.name` equal to `APP_NAME` and pins the identifiers. The table below is what changed,
+kept as the record. The bundle id and package must be final before the first store upload: the
+stores never let them change afterwards. Still separate: renaming the GitHub repo and the Vercel
+project.
 
 **Phone app: must change**
 
@@ -173,10 +175,10 @@ Nothing broke only in Release, so no fixes were needed. To repeat the check:
 
 ```bash
 cd mobile && npx expo prebuild -p ios --no-install && (cd ios && pod install)
-cd ios && xcodebuild -workspace Kibitz.xcworkspace -scheme Kibitz -configuration Release \
+cd ios && xcodebuild -workspace Matewise.xcworkspace -scheme Matewise -configuration Release \
   -sdk iphonesimulator -derivedDataPath build/dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
-xcrun simctl install booted build/dd/Build/Products/Release-iphonesimulator/Kibitz.app
-xcrun simctl launch booted app.kibitz.mobile
+xcrun simctl install booted build/dd/Build/Products/Release-iphonesimulator/Matewise.app
+xcrun simctl launch booted app.matewise.ios
 ```
 
 (`ARCHS=arm64` skips the Intel slice; without it the build compiles everything twice.)
