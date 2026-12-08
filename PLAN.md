@@ -67,7 +67,7 @@ Bach also asked for the strongest engine possible.
 - [x] **Open source under GPL-3.0-or-later** (2026-12-08; settles the Stockfish store question, like
       the Lichess app): repo public, licence in `LICENSE`, a scan of all history found no secrets.
 - [x] **Openings week, no login (2026-12-08):** Lichess's opening explorer now needs a login, so the
-      theory ships in the app: a 73 KB opening book counted from the last 100 games of Lichess's
+      theory ships in the app: a 147 KB opening book counted from the last 100 games of Lichess's
       top 50 blitz, rapid and classical players (14,127 games, CC0), on top of the named lines.
       Drill lines go on past their names; "Book" and "you left the book" count any well-played
       move (see "Deeper opening book" under slice 4b).
@@ -263,13 +263,15 @@ reason is only shown when the position clearly backs it; on-device AI may only r
     rated blitz/rapid/classical games of Lichess's top 50 players per speed (~1 h, no login, CC0);
     `npm run opening-book -- <out.pgn>` counts the first 32 plies and keeps a move as book when at
     least 3 games and 2 different players played it and it was at least 5% of the games from that
-    position. Result: 6,328 book positions in `src/lib/opening-book.generated.json` (73 KB). Then
-    `npm run opening-lines` carries each drill line on along the most-played book move while 3+
-    games reach it: 24 of the 86 lines got longer (e.g. the Najdorf English Attack to move 14, the
+    position. Result: 6,328 book positions in `src/lib/opening-book.generated.json` (147 KB), each
+    with how many games reached it, plus the move played most from each (4,930). Then
+    `npm run opening-lines` carries each drill line on along that most-played move while the book
+    has one: 23 of the 86 lines got longer (e.g. the Najdorf English Attack to move 14, the
     Closed Ruy Lopez through the Chigorin to move 13, the Caro-Kann Classical to move 14); the
     average line is 16 plies. Most lines stay where their name ends, because top online players
     rarely follow them that far; that is the paid pack's job. Book moves are ranked by games
-    played. A lesson summary saved with the old book whose "first move out" is book now is
+    played. A line counts as learned only after a clean run through its current length (runs
+    saved before it grew covered just the named part). A lesson summary saved with the old book whose "first move out" is book now is
     skipped, since where it really left is past what it kept.
   - **Deck decision:** drill mistakes go into the same review deck as lesson mistakes, labelled
     "Opening drill · <line>" and asking for the book move. One deck keeps one daily habit and one

@@ -19,8 +19,11 @@ export type TrapStats = Record<string, { found: boolean; firstTry: boolean; at: 
 export type PracticeStats = Partial<Record<Theme, { solved: string[]; firstTry: number }>>;
 /** Per endgame: finished tries, the first time the goal was reached, and the fewest moves it took. */
 export type EndgameStats = Record<string, { tries: number; doneAt?: number; bestMoves?: number }>;
-/** Opening drills, by line id and side ("italian:giuoco-pianissimo-canal-variation:w"). */
-export type DrillStats = Record<string, { runs: number; clean: number }>;
+/**
+ * Opening drills, by line id and side ("italian:giuoco-pianissimo-canal-variation:w"). `plies`: how
+ * long the line was at its last clean run (lines can grow when the book is rebuilt; see isLearned).
+ */
+export type DrillStats = Record<string, { runs: number; clean: number; plies?: number }>;
 
 const EMPTY_DECK: Card[] = [];
 const EMPTY_GAMES: GameSummary[] = [];
@@ -98,11 +101,11 @@ export function recordEndgame(id: string, success: boolean, moves: number) {
 
 export const useDrills = () => useStored(DRILLS, EMPTY_DRILLS);
 
-/** Records one run through an opening line; a run with no wrong move counts as clean. */
-export function recordDrill(key: string, clean: boolean) {
+/** Records one run through an opening line of `plies` moves; a run with no wrong move counts as clean. */
+export function recordDrill(key: string, clean: boolean, plies: number) {
   const all = get(DRILLS, EMPTY_DRILLS);
   const d = all[key] ?? { runs: 0, clean: 0 };
-  set(DRILLS, { ...all, [key]: { runs: d.runs + 1, clean: d.clean + (clean ? 1 : 0) } });
+  set(DRILLS, { ...all, [key]: { runs: d.runs + 1, clean: d.clean + (clean ? 1 : 0), plies: clean ? plies : d.plies } });
 }
 
 export const getTraps = () => get(TRAP_PROGRESS, EMPTY_TRAPS);

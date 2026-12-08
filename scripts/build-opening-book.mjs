@@ -5,9 +5,10 @@
 // count the games that reached it and the moves played from it. A move is book when at least
 // MIN_GAMES games and MIN_PLAYERS different players played it (so one player's pet line isn't
 // enough) and it was at least MIN_SHARE of the games from that position, starting from the initial
-// position and only following book moves. The file keeps each book position (the
-// 32-bit key from position-key.mjs) with its game count, so the app can rank book moves by how often
-// they are played. A position that the moves reach by transposition counts the same.
+// position and only following book moves. The file keeps each book position (the 32-bit key from
+// position-key.mjs) with how many games reached it (by any move order: a transposition counts the
+// same), and for each position with book moves the one played most from it ("best"), which the drill
+// lines follow and the app shows first.
 import { createReadStream, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
@@ -103,6 +104,7 @@ for (const file of files) {
 
 // Walk from the initial position along book moves only.
 const book = {};
+const best = {};
 const startKey = positionKey(START);
 const queue = [startKey];
 const total = (key) => (key === startKey ? count : (reached.get(key) ?? 0));
@@ -112,8 +114,10 @@ while (queue.length) {
   if (!moves) continue;
   const n = [...moves.values()].reduce((a, e) => a + e.games, 0);
   const c = new Chess(fens.get(key));
+  let most = 0;
   for (const [san, { games, players }] of moves) {
     if (games < MIN_GAMES || players.size < MIN_PLAYERS || games < MIN_SHARE * n) continue;
+    if (games > most) [best[key], most] = [san, games];
     const next = new Chess(c.fen());
     next.move(san);
     const to = positionKey(next.fen());
@@ -124,6 +128,6 @@ while (queue.length) {
 }
 
 const out = join(dirname(fileURLToPath(import.meta.url)), "../src/lib/opening-book.generated.json");
-const json = JSON.stringify({ source: "lichess.org games (CC0)", games: count, maxPly: MAX_PLY, minGames: MIN_GAMES, minPlayers: MIN_PLAYERS, minShare: MIN_SHARE, book });
+const json = JSON.stringify({ source: "lichess.org games (CC0)", games: count, maxPly: MAX_PLY, minGames: MIN_GAMES, minPlayers: MIN_PLAYERS, minShare: MIN_SHARE, book, best });
 writeFileSync(out, json);
-console.log(`${count} games (${skipped} skipped), ${Object.keys(book).length} book positions, ${(json.length / 1024).toFixed(0)} KB → ${out}`);
+console.log(`${count} games (${skipped} skipped), ${Object.keys(book).length} book positions, ${Object.keys(best).length} most-played moves, ${(json.length / 1024).toFixed(0)} KB → ${out}`);

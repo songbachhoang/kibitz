@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { Chess } from "chess.js";
 import { buildLesson } from "./lesson";
 import { OPENINGS, openingPlan } from "./opening-plans";
-import { bookMoves, bookSummary, DRILL_LINES, drillPuzzle, exitPuzzle, findExit, getLine, linesFor, mainLine, moveLabel, numberedFrom, openingCard, yourExits } from "./opening-trainer";
-import { bookGames, bookPrefix, isBook } from "./openings";
+import { bookMoves, bookSummary, DRILL_LINES, drillPuzzle, exitPuzzle, findExit, getLine, isLearned, linesFor, mainLine, moveLabel, numberedFrom, openingCard, yourExits } from "./opening-trainer";
+import { bookGames, bookPrefix, isBook, mostPlayed } from "./openings";
 import { summarize, type GameSummary } from "./pattern";
 import { judge, solution } from "./practice";
 import { dayAfter, deckStatus, INTERVALS, recordMiss, schedule } from "./srs";
@@ -61,12 +61,25 @@ describe("drill lines", () => {
       const c = new Chess();
       l.moves.slice(0, l.named).forEach((m) => c.move(m));
       for (const san of l.moves.slice(l.named)) {
-        const most = Math.max(...c.moves({ verbose: true }).map((m) => bookGames(m.after)));
+        // the move played most from this very position, not just the one into the most-reached position
+        expect(mostPlayed(c.fen()), `${l.name}: ${san}`).toBe(san);
         c.move(san);
         expect(bookGames(c.fen()), `${l.name}: ${san}`).toBeGreaterThanOrEqual(3);
-        expect(bookGames(c.fen()), `${l.name}: ${san}`).toBe(most);
       }
+      if (l.moves.length < 30) expect(mostPlayed(c.fen()), `${l.name} stops where the book does`).toBeUndefined();
     }
+  });
+
+  it("count as learned only after a clean run through the whole line, even once it grows", () => {
+    const najdorf = linesFor("sicilian")[0];
+    expect(najdorf.moves.length).toBeGreaterThan(najdorf.named);
+    expect(isLearned(najdorf, undefined)).toBe(false);
+    expect(isLearned(najdorf, { clean: 0, plies: najdorf.moves.length })).toBe(false);
+    expect(isLearned(najdorf, { clean: 1 })).toBe(false); // saved when the line stopped at its name
+    expect(isLearned(najdorf, { clean: 1, plies: najdorf.moves.length })).toBe(true);
+    const canal = linesFor("italian")[0];
+    expect(canal.moves.length).toBe(canal.named);
+    expect(isLearned(canal, { clean: 1 })).toBe(true); // didn't grow: still learned
   });
 
   it("belong to the opening they're listed under", () => {

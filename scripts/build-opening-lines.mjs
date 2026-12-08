@@ -5,9 +5,9 @@
 // - lines: for each opening in opening-plans.ts, a few named variations to drill. We only choose the
 //   names below; the moves come from the list. A name that appears more than once takes its deepest
 //   row of at most MAX plies; longer rows are cut to MAX. Rows shorter than MIN plies are left out.
-//   Then each line goes on past its name along the book move the top players played most, while one
-//   reaches at least EXTEND_MIN of their games, up to DEEP plies in all. `named` says where the name
-//   ends.
+//   Then each line goes on past its name along the book move the top players played most from each
+//   position (the book's "best"), while there is one, up to DEEP plies in all. `named` says where the
+//   name ends.
 // - main: the move to show as "the book move": in each position a drill line goes through, the one
 //   the first such line plays (lines are listed most common first); in other positions with more than
 //   one named move, the one the most named lines go through. Elsewhere the app ranks book moves by
@@ -21,7 +21,6 @@ import { positionKey } from "../src/lib/position-key.mjs";
 const MIN = 11;
 const MAX = 20;
 const DEEP = 30;
-const EXTEND_MIN = 3;
 
 /** Opening id (opening-plans.ts) → Lichess names of the variations to drill, most common first. */
 const PICKS = {
@@ -62,23 +61,18 @@ const PICKS = {
 };
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { book: GAMES } = JSON.parse(readFileSync(join(here, "../src/lib/opening-book.generated.json"), "utf8"));
+const { best: BEST } = JSON.parse(readFileSync(join(here, "../src/lib/opening-book.generated.json"), "utf8"));
 
-/** The line carried on along the most-played book move while enough games reach it. */
+/** The line carried on along the most-played book move, while the book has one. */
 function extend(sans) {
   const c = new Chess();
   for (const san of sans) c.move(san);
   const out = [...sans];
   while (out.length < DEEP) {
-    let best;
-    let most = 0;
-    for (const m of c.moves({ verbose: true })) {
-      const games = GAMES[positionKey(m.after)] ?? 0;
-      if (games > most) [best, most] = [m.san, games];
-    }
-    if (!best || most < EXTEND_MIN) break;
-    c.move(best);
-    out.push(best);
+    const next = BEST[positionKey(c.fen())];
+    if (!next) break;
+    c.move(next);
+    out.push(next);
   }
   return out;
 }

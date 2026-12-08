@@ -20,6 +20,7 @@ async function get(url, accept) {
       await new Promise((r) => setTimeout(r, 60_000));
       continue;
     }
+    if (res.status === 404) return null; // e.g. an account closed since the leaderboard was read
     if (!res.ok) throw new Error(`${res.status} ${url}`);
     return res.text();
   }
@@ -27,7 +28,9 @@ async function get(url, accept) {
 
 const players = new Set();
 for (const speed of SPEEDS) {
-  const top = JSON.parse(await get(`https://lichess.org/api/player/top/${perSpeed}/${speed}`, "application/json"));
+  const body = await get(`https://lichess.org/api/player/top/${perSpeed}/${speed}`, "application/json");
+  if (body === null) throw new Error(`no ${speed} leaderboard`);
+  const top = JSON.parse(body);
   for (const u of top.users) players.add(u.username);
 }
 console.error(`${players.size} players`);
@@ -37,6 +40,10 @@ let n = 0;
 for (const name of players) {
   const q = new URLSearchParams({ max: perPlayer, rated: "true", perfType: SPEEDS.join(","), clocks: "false", evals: "false", opening: "false" });
   const pgn = await get(`https://lichess.org/api/games/user/${encodeURIComponent(name)}?${q}`, "application/x-chess-pgn");
+  if (pgn === null) {
+    console.error(`${name}: not found, skipped`);
+    continue;
+  }
   file.write(pgn.trim() + "\n\n");
   n += (pgn.match(/^\[Event /gm) ?? []).length;
   console.error(`${name}: ${n} games so far`);

@@ -4,7 +4,7 @@
 // review uses (openings.ts).
 import { Chess, type Move } from "chess.js";
 import data from "./opening-lines.generated.json";
-import { bookGames, isBook } from "./openings";
+import { bookGames, isBook, mostPlayed } from "./openings";
 import type { GameSummary } from "./pattern";
 import { positionKey } from "./position-key.mjs";
 import type { Puzzle } from "./practice";
@@ -49,6 +49,14 @@ export function getLine(id: string) {
 }
 
 /** "Giuoco Pianissimo, Canal Variation": the line's name without its opening's. */
+/**
+ * A line is learned after one run through all of it with no wrong move. `plies` is how long the line
+ * was at its last clean run; runs saved before lines went past their names had only the named part.
+ */
+export function isLearned(line: DrillLine, stat?: { clean: number; plies?: number }) {
+  return !!stat?.clean && (stat.plies ?? line.named) >= line.moves.length;
+}
+
 export function shortName(line: DrillLine) {
   const rest = line.name.split(": ").slice(1).join(": ");
   return rest || line.name;
@@ -84,14 +92,17 @@ export function drillPuzzle(line: DrillLine, side: Side): Puzzle {
 
 export type BookMove = { san: string; uci: string };
 
-/** The moves from this position that stay in the opening book: the main one first, then the most played. */
+/**
+ * The moves from this position that stay in the opening book. First the main one (the drill lines'
+ * choice, else the one the top players played most from here), then by how many games reached them.
+ */
 export function bookMoves(fen: string): BookMove[] {
   const c = new Chess(fen);
   const out: (BookMove & { games: number })[] = [];
   for (const m of c.moves({ verbose: true })) {
     if (isBook(m.after)) out.push({ san: m.san, uci: uciOf(m), games: bookGames(m.after) });
   }
-  const main = MAIN[positionKey(fen)];
+  const main = MAIN[positionKey(fen)] ?? mostPlayed(fen);
   return out
     .sort((a, b) => Number(b.san === main) - Number(a.san === main) || b.games - a.games)
     .map(({ san, uci }) => ({ san, uci }));

@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/text';
 import { recordDrillMiss, type DrillMiss } from '@/lib/drill';
 import { recordDrill, useDrills } from '@/lib/store';
 import { getOpening, numbered } from '@lib/opening-plans';
-import { drillPuzzle, linesFor, shortName } from '@lib/opening-trainer';
+import { drillPuzzle, isLearned, linesFor, shortName } from '@lib/opening-trainer';
 import type { Grade } from '@lib/srs';
 import type { Side } from '@lib/types';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -60,7 +60,7 @@ export default function DrillScreen() {
 
   function done(o: Grade) {
     setOutcome(o);
-    recordDrill(`${line.id}:${side}`, o === 'first-try');
+    recordDrill(`${line.id}:${side}`, o === 'first-try', line.moves.length);
   }
 
   const toDeck = misses.filter((m) => !m.book).length;
@@ -132,7 +132,7 @@ export default function DrillScreen() {
                 key={l.id}
                 first={k === 0}
                 title={`${k === i ? '▸ ' : ''}${shortName(l)}`}
-                aside={d ? (d.clean ? 'learned' : `${d.runs} ${d.runs === 1 ? 'run' : 'runs'}`) : undefined}
+                aside={d ? (isLearned(l, d) ? 'learned' : `${d.runs} ${d.runs === 1 ? 'run' : 'runs'}`) : undefined}
                 body={numbered(l.moves.slice(0, 8).join(' ')) + (l.moves.length > 8 ? ' …' : '')}
                 onPress={() => start({ index: k })}
               />
