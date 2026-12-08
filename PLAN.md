@@ -71,7 +71,7 @@ Bach also asked for the strongest engine possible.
       11.4 s, same verdicts as full depth; on a Mac at the same strength every blunder in the four
       sample games is still flagged and accuracy moves by a point at most. **Build 6 on Bach's iPhone
       16 Pro Max: about 10 s** (2026-12-08).
-- [x] **The same native engine on Android** (2026-12-08): the module builds Stockfish from the same
+- [x] **The same native engine on Android** (2026-12-08, PR #22): the module builds Stockfish from the same
       fetched source with CMake for all four Android CPU types (NEON on arm64, SSE4.1 on x86_64,
       plain on 32-bit; libraries 16 KB-page aligned for Play), runs the UCI loop on its own thread
       through JNI, and copies the network out of the APK into the app's files on first launch
