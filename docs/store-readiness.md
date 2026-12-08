@@ -47,12 +47,14 @@ These block submission and only Bach can settle them.
       the tagline and the engine source link, and reads the version from `app.json`. In-app text
       uses `APP_NAME` (About screen, Training's About link); no screen hard-codes the name. The
       home-screen name comes from `app.json` and changes in the rename PR.
-- [x] **`mobile/eas.json`** with `development` (Debug simulator build / debug APK), `preview`
-      (internal ad-hoc / APK) and `production` (store builds) profiles. Build numbers are kept by
-      EAS (`appVersionSource: remote`, `autoIncrement` on production), so nobody bumps them by hand.
-      `expo-dev-client` isn't installed, so the `development` build is a plain Debug app: it loads
-      its JavaScript from Metro, so run `npx expo start` on the same Mac first. Add
-      `expo-dev-client` if a dev-client launcher is wanted later.
+- [x] **`mobile/eas.json`** with `development` (dev client, ad-hoc for registered iPhones / debug
+      APK), `development-simulator` (the same as a simulator app), `e2e-test` (unsigned simulator
+      app for the Maestro PR workflow), `preview` (internal ad-hoc / APK) and `production` (store
+      builds) profiles. Build numbers are kept by EAS (`appVersionSource: remote`, `autoIncrement`
+      on production), so nobody bumps them by hand. `expo-dev-client` is installed: the
+      `development` build is a launcher that loads JavaScript from Metro (`npx expo start`), so
+      one cloud build serves every JS-only branch. The loop and what it needs from Bach:
+      "Testing without local builds" in `mobile/README.md`.
 - [x] **Release build checked on the iOS simulator** with the JS bundled and no Metro (see
       "Release check" below).
 - [x] **Privacy manifest** (`ios.privacyManifests` in `app.json`): no tracking, no collected data,
@@ -220,8 +222,9 @@ xcrun altool --upload-app -f $OUT/ipa/Matewise.ipa -t ios --apiKey $ASC_KEY_ID -
 Bump `expo.ios.buildNumber` in `app.json` before each new upload; the prebuild step writes it (and
 the icon and splash) into the ignored `mobile/ios` project. A cold archive can print
 "failed with exit code 0 … ARCHIVE FAILED" from script phases; re-run it and use the archive that
-says ARCHIVE SUCCEEDED. EAS cloud builds aren't set up: they need an interactive Apple sign-in once
-to create a distribution certificate.
+says ARCHIVE SUCCEEDED. EAS cloud builds aren't set up yet: they need the project linked
+(`eas init`) and Apple credentials given to EAS once, by Bach (see "Testing without local builds"
+in `mobile/README.md`). After that, `eas build -p ios --profile production` replaces this recipe.
 
 ## Store listing draft
 

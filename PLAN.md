@@ -73,6 +73,27 @@ Bach also asked for the strongest engine possible.
   `https://matewise-app.vercel.app/privacy` and `/support` (2026-12-08). Full list in
   [docs/store-readiness.md](docs/store-readiness.md).
 
+### 2026-12-08: testing in the cloud, not on this Mac (in review)
+
+Local iOS builds (~6 GB per worktree) and simulator runtimes kept filling the Mac. The loop now:
+one EAS cloud build of the `development` profile (dev client) on Bach's iPhone, every JS-only
+branch served by Metro, and Maestro flows on an Expo-hosted simulator for each PR. Details,
+profiles and Expo plan limits: "Testing without local builds" in `mobile/README.md`.
+- [x] `expo-dev-client`; `eas.json` profiles `development` (iPhone, internal), `development-simulator`,
+      `e2e-test` (unsigned simulator app)
+- [x] Maestro flows `mobile/.maestro/smoke.yaml` and `review-sample-game.yaml` (sample game →
+      Stockfish review → lesson); workflow `mobile/.eas/workflows/e2e-ios.yml` (fingerprint → reuse
+      and repack the last build, or build → Maestro)
+- [ ] Neither flow has run yet: first run happens once the steps below are done
+- [ ] Waiting on Bach: `eas login` with the account that should own Matewise, then
+      `cd mobile && eas init` (commit the `projectId` it writes to `app.json`)
+- [ ] Waiting on Bach: Apple credentials for EAS (sign in when `eas credentials -p ios` asks, or
+      hand EAS the App Store Connect API key), then `eas device:create` to register his iPhone
+- [ ] Waiting on Bach: link `songbachhoang/kibitz` on the Expo project's GitHub page with base
+      directory `mobile`
+- [ ] Waiting on Bach: Expo Starter ($19/month) if the PR checks should run; Maestro jobs aren't
+      available on the Free plan (Free still gives 15 iOS builds a month for the iPhone loop)
+
 ### 2026-12-08: store readiness (merged 2026-12-08, PR #9; everything short of Bach's decisions)
 
 Checklist, rename steps, listing draft and screenshot list: [docs/store-readiness.md](docs/store-readiness.md).

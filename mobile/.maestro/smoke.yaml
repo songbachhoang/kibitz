@@ -1,0 +1,20 @@
+# Smoke test: a fresh install opens on the welcome screen, the sample game opens, and Stockfish
+# (the 99 MB WASM in a hidden WebView) loads. No network needed. Runs on every PR in
+# .eas/workflows/e2e-ios.yml; locally: `maestro test .maestro` with a simulator build installed.
+appId: app.matewise.ios
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Free reviews of your games.*"
+    timeout: 30000
+- tapOn: "Try a sample game"
+- extendedWaitUntil:
+    visible: "Review this game"
+    timeout: 15000
+# The engine loads in the background; the card says so once it's ready.
+- extendedWaitUntil:
+    visible: "Engine loaded in .*"
+    timeout: 120000

@@ -1,0 +1,54 @@
+# iOS end-to-end tests on every pull request that touches the app, run in Expo's cloud: no local
+# Xcode build and no local simulator. See "Testing without local builds" in mobile/README.md.
+#
+# Native build only when the native fingerprint changes (a new native dependency, a config plugin,
+# app.json native fields). Otherwise the last e2e-test build with the same fingerprint is repacked
+# with this PR's JavaScript, which is minutes instead of an iOS build credit.
+#
+# Needs: the Expo project linked to GitHub with base directory `mobile`, and a paid Expo plan
+# (Maestro jobs aren't available on the Free plan).
+
+name: e2e-ios
+
+on:
+  pull_request:
+    paths:
+      - mobile/**
+      - src/lib/** # shared review logic, imported by the app as @lib/*
+
+jobs:
+  fingerprint:
+    type: fingerprint
+    environment: preview # must match the e2e-test profile's environment
+
+  get_build:
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: ios
+      profile: e2e-test
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+
+  repack:
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    type: repack
+    params:
+      build_id: ${{ needs.get_build.outputs.build_id }}
+
+  build:
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    type: build
+    params:
+      platform: ios
+      profile: e2e-test
+
+  maestro:
+    after: [repack, build]
+    type: maestro
+    params:
+      build_id: ${{ needs.repack.outputs.build_id || needs.build.outputs.build_id }}
+      flow_path: ['.maestro']
+      retries: 1
+      record_screen: true

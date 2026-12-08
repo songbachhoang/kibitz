@@ -1,0 +1,27 @@
+# The app's core path: review the sample game with Stockfish on the device, then turn it into a
+# lesson. A full review is ~25 s on a recent iPhone; cloud simulators are slower, hence the long wait.
+appId: app.matewise.ios
+tags:
+  - core
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Free reviews of your games.*"
+    timeout: 30000
+- tapOn: "Try a sample game"
+- extendedWaitUntil:
+    visible: "Engine loaded in .*"
+    timeout: 120000
+- tapOn: "Review this game"
+# "Run again" replaces "Reviewing…" when the review finishes; the result card appears below it.
+- extendedWaitUntil:
+    visible: "Run again"
+    timeout: 300000
+- scrollUntilVisible:
+    element: "Make it a lesson"
+    timeout: 20000
+- tapOn: "Make it a lesson"
+- scrollUntilVisible:
+    element: "Your winning chances, move by move.*"
+    timeout: 20000
