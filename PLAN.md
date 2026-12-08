@@ -72,7 +72,7 @@ Bach also asked for the strongest engine possible.
   developer account for Play. Privacy policy and support pages are live at
   `https://matewise-app.vercel.app/privacy` and `/support` (2026-12-08). Full list in
   [docs/store-readiness.md](docs/store-readiness.md).
-- [ ] **One ad a day (approved by Bach 2026-12-08; built, PR open, not merged):** one AdMob
+- [ ] **One ad a day (approved by Bach 2026-12-08; built in [PR #18](https://github.com/songbachhoang/kibitz/pull/18), not merged):** one AdMob
       interstitial at most per day, only when a finished lesson's Done is tapped, never on the first
       day, non-personalized and rated G (no ATT prompt), UMP consent, behind `ADS_ENABLED`
       (`mobile/lib/ads/`). Google's test IDs for now: release builds show no ads until real IDs are
