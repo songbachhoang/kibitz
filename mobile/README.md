@@ -8,7 +8,12 @@ npm install          # also packs Stockfish for the engine WebView (scripts/buil
 npx expo run:ios     # dev build on a simulator or a plugged-in iPhone
 npx expo run:android
 npm run typecheck
+npm run lint         # npx expo lint
 ```
+
+Store builds go through EAS (`eas.json`: development, preview, production); what's left before
+submission is in [docs/store-readiness.md](../docs/store-readiness.md). The app's name lives in
+`app.json` and reaches the screens through `lib/brand.ts`.
 
 How the engine runs: `engine/native-engine.tsx` mounts one hidden WebView (`<EngineHost />` in the
 root layout). The app reads `assets/engine/stockfish-full.wasm` (Stockfish 19, full NNUE network,

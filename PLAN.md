@@ -68,7 +68,24 @@ Bach also asked for the strongest engine possible.
       Lichess" (OAuth PKCE, no server) or the bundled opening list.
 - **Waiting on Bach before store submission:** Stockfish GPL-3 vs the app stores (publish our
   source like Lichess, or ship the engine separately); the real bundle id (today the placeholder
-  `app.kibitz.mobile`) and the name check.
+  `app.kibitz.mobile`) and the name check. Full list in
+  [docs/store-readiness.md](docs/store-readiness.md).
+
+### 2026-12-08: store readiness (everything short of Bach's decisions)
+
+Checklist, rename steps, listing draft and screenshot list: [docs/store-readiness.md](docs/store-readiness.md).
+- [x] Name is one edit: `mobile/lib/brand.ts` reads `expo.name` from `app.json`; the doc lists the
+      other values that change with it (slug, scheme, bundle id, package, icon, splash)
+- [x] `mobile/eas.json` (development / preview / production; build numbers kept by EAS)
+- [x] iOS: privacy manifest with the pods' required-reason APIs, `ITSAppUsesNonExemptEncryption`
+      false, no usage strings (no permissions asked), iPhone only until iPad is checked
+- [x] Android: unused default permissions blocked (overlay, external storage)
+- [x] About screen with the Stockfish GPL-3 credit and source link
+- [x] Release build (JS bundled, no Metro) checked on the iOS simulator
+- [x] `npx expo lint` works in `mobile/` (Expo flat config)
+- [ ] Waiting on Bach: name, bundle id, GPL-3 / public repo, Apple + Google + Expo accounts, icon
+      art, privacy-policy domain
+- [ ] The home screen is still the week-1 engine check; it must become the games list before review
 
 ### 2026-12-07: every game becomes a lesson (approved by Bach)
 
@@ -212,8 +229,9 @@ npm run dev
 ```
 
 `npm run typecheck`, `npm run lint`, `npm run build` must all pass before a merge.
-The phone app has no ESLint config yet, so `npx expo lint` in `mobile/` fails before linting
-anything; `npx tsc --noEmit` there is the check until one is added.
+In `mobile/`, `npx tsc --noEmit` and `npx expo lint` must pass too. A fresh checkout needs one
+`npm run build` (or `npx next typegen`) before the root `npm run typecheck`, which reads Next's
+generated route types.
 
 ## Known limits (v0.1)
 
