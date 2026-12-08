@@ -111,7 +111,7 @@ reason is only shown when the position clearly backs it; on-device AI may only r
   - checked in the iOS simulator: lesson → deck → early review, practice progress, concept pages,
     the pattern after 3 games. Known gaps: the concept example is also practice puzzle #1; reviewing
     early moves a card up like an on-time review.
-- [x] **Slice 3:** plans for common openings and pawn structures
+- [x] **Slice 3 (merged 2026-12-08, PR #6):** plans for common openings and pawn structures
   - openings (`src/lib/opening-plans.ts`): the idea and both sides' plans for 26 common openings,
     matched from the Lichess opening name (longest name that fits, so the Moscow Variation gets the
     Sicilian's plans)
