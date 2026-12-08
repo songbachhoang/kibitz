@@ -22,8 +22,11 @@ These block submission and only Bach can settle them.
       `songbachhoang/kibitz` public (or a public mirror of `mobile/` + `src/lib/`), which needs
       Bach's go-ahead. The other option is a non-GPL engine, which costs strength. The About screen
       already credits Stockfish and links its source.
-- [ ] **Apple Developer Program** ($99/yr): enrol as an organisation (needs a D-U-N-S number,
-      which takes days) or as an individual, so the seller name on the listing is right from day 1.
+- [x] **Apple account:** published under **Cognito Technology Canada** (team 2W38VTN474, Bach's
+      choice 2026-12-08), so Cognito is the seller; an app moves to another team only after its first
+      release. App Store Connect app **6844407951**, store name **"Matewise: Chess Review"**
+      ("Matewise" alone is taken on the App Store), SKU `matewise`, bundle id `app.matewise.ios`
+      registered with Push Notifications. Internal TestFlight group "Matewise internal".
 - [ ] **Google Play developer account** ($25 once). New personal accounts must run a closed test
       with at least 12 testers for 14 days before they can publish to production; an
       organisation account skips that.
@@ -183,11 +186,35 @@ xcrun simctl launch booted app.matewise.ios
 
 (`ARCHS=arm64` skips the Intel slice; without it the build compiles everything twice.)
 
+## TestFlight upload (iOS)
+
+The first build (1.0.0 (1)) went up on 2026-12-08. No Apple ID is signed in to Xcode on this Mac;
+the Cognito App Store Connect API key signs and uploads instead (same as YourTrip):
+
+```bash
+K=(-authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_THG25NY7GD.p8
+   -authenticationKeyID THG25NY7GD -authenticationKeyIssuerID d0f45016-9d47-4b6f-b258-aba2f0181b44)
+OUT=/Volumes/DevBuild/ios-build/kibitz   # the drive's real path, not a symlink
+cd mobile/ios && xcodebuild -workspace Matewise.xcworkspace -scheme Matewise -configuration Release \
+  -destination 'generic/platform=iOS' -derivedDataPath $OUT/dd-release -archivePath $OUT/Matewise.xcarchive \
+  DEVELOPMENT_TEAM=2W38VTN474 CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates "${K[@]}" archive
+xcodebuild -exportArchive -archivePath $OUT/Matewise.xcarchive -exportOptionsPlist ExportOptions.plist \
+  -exportPath $OUT/ipa -allowProvisioningUpdates "${K[@]}"   # method app-store-connect, team 2W38VTN474
+xcrun altool --upload-app -f $OUT/ipa/Matewise.ipa -t ios --apiKey THG25NY7GD \
+  --apiIssuer d0f45016-9d47-4b6f-b258-aba2f0181b44
+```
+
+Bump `CFBundleVersion` (`expo.ios.buildNumber`) before each new upload. A cold archive can print
+"failed with exit code 0 … ARCHIVE FAILED" from script phases; re-run it and use the archive that
+says ARCHIVE SUCCEEDED. EAS cloud builds aren't set up: they need an interactive Apple sign-in once
+to create a distribution certificate.
+
 ## Store listing draft
 
 Fields with their limits.
 
-- **Name** (App Store 30, Play 30): `Matewise`, or `Matewise: Chess Game Review`.
+- **Name** (App Store 30, Play 30): `Matewise: Chess Review` (App Store record; `Matewise` alone is
+  taken there). The name under the icon stays `Matewise`.
 - **Subtitle** (App Store, 30): `Review games, learn from them` (29).
 - **Short description** (Play, 80): `Free unlimited chess game review that turns your mistakes into lessons.` (72)
 - **Promotional text** (App Store, 170): `Review every game you play with Stockfish 19 on your phone, free and unlimited. Then replay the moments that decided it until they stick.`

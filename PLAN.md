@@ -87,9 +87,11 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
 - [x] About screen with the Stockfish GPL-3 credit and source link
 - [x] Release build (JS bundled, no Metro) checked on the iOS simulator
 - [x] `npx expo lint` works in `mobile/` (Expo flat config)
-- [ ] Waiting on Bach: register `matewise.app` (free on 2026-12-08; `.com` taken), trademark
-      check, final bundle id (depends on the publishing Apple/Google accounts), GPL-3 / public
-      repo, Apple + Google + Expo accounts, icon art
+- [x] **On TestFlight (2026-12-08):** build 1.0.0 (1) uploaded under Cognito's Apple team, app
+      "Matewise: Chess Review" (6844407951), internal group "Matewise internal" with Bach; recipe in
+      the doc's "TestFlight upload"
+- [ ] Waiting on Bach: register `matewise.app` (free on 2026-12-08; `.com` taken), wider trademark
+      check, GPL-3 / public repo (before any external testers), Google + Expo accounts, icon art
 - [x] Rename to Matewise (2026-12-08): `app.json` name/slug/scheme, bundle id `app.matewise.ios`,
       package `app.matewise.android`, screens, web demo and READMEs; storage keys unchanged. The ids
       can still change until the first store upload. Repo and Vercel project renames are separate.
