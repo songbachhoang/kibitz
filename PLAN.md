@@ -72,12 +72,14 @@ Bach also asked for the strongest engine possible.
   developer account for Play. Privacy policy and support pages are live at
   `https://matewise-app.vercel.app/privacy` and `/support` (2026-12-08). Full list in
   [docs/store-readiness.md](docs/store-readiness.md).
-- [ ] **One ad a day (planned 2026-12-08, waiting for Bach's sign-off):** one AdMob interstitial
-      at most per day, only when a finished lesson's Done is tapped, never on the first day,
-      non-personalized (no ATT prompt), UMP consent, behind `ADS_ENABLED`. Needs a GPL section 7
-      permission for the AdMob SDK (Stockfish unaffected while it runs in the WebView), a new
-      privacy policy, store privacy labels, and Bach's AdMob account. Plan:
-      [docs/ads-plan.md](docs/ads-plan.md).
+- [ ] **One ad a day (approved by Bach 2026-12-08; built, PR open, not merged):** one AdMob
+      interstitial at most per day, only when a finished lesson's Done is tapped, never on the first
+      day, non-personalized and rated G (no ATT prompt), UMP consent, behind `ADS_ENABLED`
+      (`mobile/lib/ads/`). Google's test IDs for now: release builds show no ads until real IDs are
+      in `config.ts` and `app.json`. GPL section 7 permission in `LICENSE-EXCEPTION` (Stockfish
+      unaffected while it runs in the WebView). **Waiting on Bach:** AdMob account and IDs, its EU
+      consent message, approval of [docs/privacy-with-ads.md](docs/privacy-with-ads.md) (goes live
+      with the real IDs, not before). Plan: [docs/ads-plan.md](docs/ads-plan.md).
 
 ### 2026-12-08: store readiness (merged 2026-12-08, PR #9; everything short of Bach's decisions)
 

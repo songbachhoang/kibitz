@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import mobileAds, {
   AdEventType,
   AdsConsent,
+  AdsConsentDebugGeography,
   AdsConsentPrivacyOptionsRequirementStatus,
   InterstitialAd,
   MaxAdContentRating,
@@ -21,11 +22,15 @@ const WATCHDOG_MS = 3 * 60_000;
 
 let ready: Promise<boolean | null> | null = null;
 
+/** Dev builds only: EXPO_PUBLIC_ADS_DEBUG_EEA=1 makes Google treat the simulator as in the EU, to test the consent form. */
+const consentOptions =
+  __DEV__ && process.env.EXPO_PUBLIC_ADS_DEBUG_EEA === '1' ? { debugGeography: AdsConsentDebugGeography.EEA } : {};
+
 async function setup(): Promise<boolean | null> {
   // Shows Google's consent form only where required (EU/UK/Switzerland). If that check fails
   // (offline, form error), fall back to the answer saved last time; never assume consent.
   let checked = true;
-  const consent = await AdsConsent.gatherConsent().catch(() => {
+  const consent = await AdsConsent.gatherConsent(consentOptions).catch(() => {
     checked = false;
     return AdsConsent.getConsentInfo().catch(() => null);
   });

@@ -1,23 +1,18 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import appConfig from '../../app.json';
+import { INTERSTITIAL_UNIT_IDS } from './config';
 
 // Google's sample AdMob publisher. Its app IDs only work with Google's test ad units.
 const TEST_PUBLISHER = 'ca-app-pub-3940256099942544';
-const mobile = join(__dirname, '..', '..');
+const plugin = appConfig.expo.plugins.find((p) => Array.isArray(p) && p[0] === 'react-native-google-mobile-ads') as
+  | [string, { androidAppId: string; iosAppId: string; userTrackingUsageDescription?: string }]
+  | undefined;
 
 describe('AdMob release config', () => {
   it('app IDs (app.json) and interstitial unit IDs (config.ts) are both test or both real', () => {
-    const app = JSON.parse(readFileSync(join(mobile, 'app.json'), 'utf8'));
-    const plugin = app.expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'react-native-google-mobile-ads');
     expect(plugin, 'react-native-google-mobile-ads plugin in app.json').toBeTruthy();
-    const appIds: string[] = [plugin[1].androidAppId, plugin[1].iosAppId];
-
-    // config.ts is read as text so this test needs no React Native.
-    const config = readFileSync(join(__dirname, 'config.ts'), 'utf8');
-    const from = config.indexOf('INTERSTITIAL_UNIT_IDS');
-    const block = config.slice(from, config.indexOf('};', from));
-    const unitIds = [...block.matchAll(/(ios|android):\s*'([^']+)'/g)].map((m) => m[2]);
+    const appIds = [plugin![1].androidAppId, plugin![1].iosAppId];
+    const unitIds = [INTERSTITIAL_UNIT_IDS.ios, INTERSTITIAL_UNIT_IDS.android].filter((u): u is string => !!u);
 
     const appIdsAreTest = appIds.map((id) => id.startsWith(TEST_PUBLISHER));
     if (unitIds.length > 0) {
@@ -33,10 +28,8 @@ describe('AdMob release config', () => {
   });
 
   it('never asks for tracking: no ATT prompt text, and the privacy manifest says no tracking', () => {
-    const app = JSON.parse(readFileSync(join(mobile, 'app.json'), 'utf8'));
-    const plugin = app.expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'react-native-google-mobile-ads');
-    expect(plugin[1].userTrackingUsageDescription).toBeUndefined();
-    expect(app.expo.ios.infoPlist?.NSUserTrackingUsageDescription).toBeUndefined();
-    expect(app.expo.ios.privacyManifests.NSPrivacyTracking).toBe(false);
+    expect(plugin![1].userTrackingUsageDescription).toBeUndefined();
+    expect((appConfig.expo.ios as { infoPlist?: Record<string, unknown> }).infoPlist?.NSUserTrackingUsageDescription).toBeUndefined();
+    expect(appConfig.expo.ios.privacyManifests.NSPrivacyTracking).toBe(false);
   });
 });

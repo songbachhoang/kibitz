@@ -17,6 +17,11 @@ npm run dev
 
 ## Licence
 
-Matewise is free software under the GNU General Public License v3.0 or later ([LICENSE](LICENSE)).
+Matewise is free software under the GNU General Public License v3.0 or later ([LICENSE](LICENSE)),
+with one additional permission under section 7: the app may be linked with Google's Mobile Ads and
+User Messaging Platform SDKs, which show its one ad a day ([LICENSE-EXCEPTION](LICENSE-EXCEPTION)).
+Contributions are accepted under the same terms.
+
 It ships the [Stockfish](https://github.com/official-stockfish/Stockfish) chess engine, which is
-GPL-3. Opening names and puzzles come from Lichess's public-domain (CC0) data.
+GPL-3 and keeps its own licence; the permission above doesn't cover it. Opening names and puzzles
+come from Lichess's public-domain (CC0) data.

@@ -1,7 +1,22 @@
-# One ad a day: plan (waiting for Bach's sign-off)
+# One ad a day: plan (approved by Bach 2026-12-08, built behind a switch)
 
-Bach, 2026-12-08: "Can we monetize with ads? 1 a day is fine." This is the plan. Nothing is built
-yet. Building starts only after Bach signs off, and new legal text goes live only after he approves it.
+Bach, 2026-12-08: "Can we monetize with ads? 1 a day is fine." He approved this plan the same day.
+It is built in `mobile/lib/ads/` with Google's test IDs. **Release builds show no ads until his real
+AdMob IDs are filled in**, so the live privacy policy's "no ads" stays true until then. New legal
+text ([docs/privacy-with-ads.md](privacy-with-ads.md)) goes live only after Bach approves it, in the
+release that adds the real IDs.
+
+**As built** (where it differs from or sharpens the plan below):
+- `react-native-google-mobile-ads` is pinned to **17.0.0**: 17.1 and later need React Native 0.86,
+  and the app is on 0.85. Move up with the next Expo SDK.
+- Ads are rated **G** (not PG): App Review expects ads to fit the app's age rating, and the app is
+  4+ / Everyone.
+- The app's own iOS privacy manifest is unchanged. Google's SDKs ship their own manifests (no
+  tracking, no tracking domains), and Xcode merges them. The store labels follow Google's manifest,
+  which marks device ID, coarse location, advertising data and product interaction as *linked*.
+- Settings shows a short "Ads" note whenever ads can run, plus the "Ad privacy choices" button where
+  Google's consent rules apply.
+- `LICENSE-EXCEPTION` holds the section 7 permission; the README points to it.
 
 ## What the player sees
 
@@ -79,9 +94,9 @@ release as the ads, and not before:
 |---|---|---|
 | Privacy policy, `src/app/privacy/page.tsx` (live at matewise-app.vercel.app/privacy) | "no accounts, no ads, no analytics and no tracking" | New ads section (draft below). Published only after Bach approves it, and only when the ad build ships. |
 | Support page, `src/app/support/page.tsx` | "no daily limit, no account and no ads" | "Every review is free with no daily limit. The app shows at most one ad a day, after a finished lesson." |
-| App Store privacy label | Data Not Collected | Filled in from Google's AdMob data-disclosure guide. Roughly: coarse location (from IP), device ID, product interaction, advertising data and diagnostics, collected by Google for third-party advertising and analytics, **not** linked to the player and **not** used for tracking. |
+| App Store privacy label | Data Not Collected | Filled in from Google's AdMob data-disclosure guide. Roughly: coarse location (from IP), device ID, product interaction, advertising data and diagnostics, collected by Google for advertising and analytics, **not** used for tracking (Google's manifest marks some types as linked). |
 | Play Data safety | No data collected | The same, from Google's Play guide: approximate location, app interactions, diagnostics, device or other IDs, shared with Google for advertising, analytics and fraud prevention, encrypted in transit. "Contains ads: yes". The Advertising ID declaration is "yes, advertising". |
-| iOS privacy manifest, `mobile/app.json` | `NSPrivacyCollectedDataTypes: []` | Matches the label above. The Google SDK brings its own manifest. Its tracking domains are checked in the build, because iOS blocks those domains without an ATT "yes". |
+| iOS privacy manifest, `mobile/app.json` | `NSPrivacyCollectedDataTypes: []` | Unchanged: the Google SDKs bring their own manifests (checked: no tracking, no tracking domains), and Xcode merges them. |
 | Age rating (`docs/store-readiness.md`) | "no ads" | Answer "contains ads". Keep the app out of the Kids category (Apple) and the "Designed for Families" programme (Play): both restrict ads. Chess suits all ages, so ads stay G/PG. |
 | Store listing | — | Mention "one short ad a day". Play also shows its own "Contains ads" tag. |
 
