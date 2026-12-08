@@ -34,7 +34,7 @@ function trimForStorage(r: Review): Review {
   return { ...r, evals: r.evals.map((e) => ({ ...e, pv: [] })) };
 }
 
-const STORAGE_FULL = "This browser's storage for Kibitz is full, so this review won't be kept after you leave. Older reviews take the most space.";
+const STORAGE_FULL = "This browser's storage for Matewise is full, so this review won't be kept after you leave. Older reviews take the most space.";
 
 export function ReviewClient({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);

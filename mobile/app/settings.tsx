@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { UsernameForm } from '@/components/username-form';
+import { APP_NAME } from '@/lib/brand';
 import { evalCount } from '@/lib/db';
 import { updateAccount, useAccount } from '@/lib/my-games';
 import { askForReminders, notificationsAllowed, permissionBlocked, registerNewGamesCheck, requestPermission, scheduleReminders } from '@/lib/notifications';
@@ -63,7 +64,7 @@ export default function SettingsScreen() {
             />
           </Card>
           {allowed === false && account.reminders && (
-            <Text className="text-sm text-muted-foreground">Notifications are off for Kibitz in the phone's Settings.</Text>
+            <Text className="text-sm text-muted-foreground">Notifications are off for {APP_NAME} in the phone's Settings.</Text>
           )}
         </View>
 

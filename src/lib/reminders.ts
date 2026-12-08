@@ -41,6 +41,6 @@ export function reminderText(count: number) {
 export function newGamesText(count: number) {
   return {
     title: count === 1 ? "1 new game ready" : `${count} new games ready`,
-    body: count === 1 ? "Open Kibitz to review it and turn it into a lesson." : "Open Kibitz to review them and turn one into a lesson.",
+    body: count === 1 ? "Open Matewise to review it and turn it into a lesson." : "Open Matewise to review them and turn one into a lesson.",
   };
 }

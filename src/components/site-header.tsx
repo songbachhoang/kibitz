@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { NavLinks } from "@/components/nav-links";
 
-/** Four squares of a board: the Kibitz mark. */
+/** Four squares of a board: the Matewise mark. */
 function Mark() {
   return (
     <svg viewBox="0 0 16 16" className="size-6" aria-hidden>
@@ -23,7 +23,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 md:px-8">
         <Link href="/" className="flex items-center gap-2 rounded-md outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
           <Mark />
-          <span className="text-lg font-semibold tracking-tight text-primary">Kibitz</span>
+          <span className="text-lg font-semibold tracking-tight text-primary">Matewise</span>
         </Link>
         <Suspense fallback={<NavLinks path="" />}>
           <NavLinks />

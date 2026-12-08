@@ -4,7 +4,7 @@ import type { Card } from '@lib/srs';
 import Storage from 'expo-sqlite/kv-store';
 import * as React from 'react';
 
-// What Kibitz keeps on the phone (SQLite key-value, no server): the review deck of your turning
+// What Matewise keeps on the phone (SQLite key-value, no server): the review deck of your turning
 // points, a summary per lesson game for "your pattern", practice progress per theme, the endgame
 // school's results and trap school.
 const DECK = 'kibitz:deck';

@@ -116,7 +116,7 @@ export function GamesHome() {
             }}
           >
             <h2 className="text-md font-semibold text-primary">Import by username</h2>
-            <p className="mt-0.5 text-sm text-tertiary">New games arrive each time you open Kibitz.</p>
+            <p className="mt-0.5 text-sm text-tertiary">New games arrive each time you open Matewise.</p>
             <ButtonGroup
               className="mt-4"
               size="sm"

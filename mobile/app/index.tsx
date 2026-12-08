@@ -3,6 +3,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { UsernameForm } from '@/components/username-form';
+import { APP_NAME } from '@/lib/brand';
 import { hasUsername, SITES, syncGames, useAccount, useMyGames, useSyncState, type MyGame } from '@/lib/my-games';
 import { askForReminders, declineReminders } from '@/lib/notifications';
 import { useDeck } from '@/lib/store';
@@ -28,7 +29,7 @@ export default function Home() {
 function Welcome() {
   return (
     <>
-      <Stack.Screen options={{ title: 'Kibitz', headerLargeTitle: true, headerRight: () => null }} />
+      <Stack.Screen options={{ title: APP_NAME, headerLargeTitle: true, headerRight: () => null }} />
       <ScrollView contentContainerClassName="gap-6 p-4 pb-12" contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
         <Text className="text-lg text-muted-foreground">Free reviews of your games, then a lesson from each one.</Text>
         <UsernameForm submitLabel="Show my games" onSaved={() => undefined} />
