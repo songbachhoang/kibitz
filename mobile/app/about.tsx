@@ -1,6 +1,6 @@
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
-import { APP_NAME, APP_SOURCE_URL, APP_VERSION, ENGINE_SOURCE_URL, TAGLINE } from '@/lib/brand';
+import { APP_NAME, APP_SOURCE_URL, APP_VERSION, ENGINE_SOURCE_URL, PRIVACY_URL, SUPPORT_URL, TAGLINE } from '@/lib/brand';
 import * as Linking from 'expo-linking';
 import { Stack } from 'expo-router';
 import * as React from 'react';
@@ -25,6 +25,20 @@ export default function AboutScreen() {
           <Text className="text-sm text-muted-foreground">Version {APP_VERSION}</Text>
         </View>
         <Text className="text-sm">Your games, lessons and progress are kept on this phone. There are no accounts.</Text>
+        <Card className="gap-0 py-1">
+          {[
+            { title: 'Privacy policy', url: PRIVACY_URL },
+            { title: 'Help and support', url: SUPPORT_URL },
+          ].map((l, i) => (
+            <Pressable
+              key={l.title}
+              accessibilityRole="link"
+              onPress={() => Linking.openURL(l.url).catch(() => {})}
+              className={`px-4 py-3 active:bg-secondary ${i ? 'border-t border-border' : ''}`}>
+              <Text className="font-medium text-primary">{l.title}</Text>
+            </Pressable>
+          ))}
+        </Card>
         <Card className="gap-0 py-1">
           <Pressable
             accessibilityRole="link"

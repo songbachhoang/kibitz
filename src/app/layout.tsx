@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
+import { SOURCE_URL } from "@/lib/site";
 import { RouteProvider } from "@/providers/router-provider";
 import { Theme } from "@/providers/theme";
 import { cx } from "@/utils/cx";
@@ -31,6 +33,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   Stockfish 19
                 </a>{" "}
                 (GPL-3), running on your device. Your games stay in this browser.
+                <nav aria-label="Footer" className="mt-2 flex gap-4">
+                  <Link href="/privacy" className="underline underline-offset-2 hover:text-secondary">Privacy</Link>
+                  <Link href="/support" className="underline underline-offset-2 hover:text-secondary">Support</Link>
+                  <a href={SOURCE_URL} className="underline underline-offset-2 hover:text-secondary" target="_blank" rel="noreferrer">Source code</a>
+                </nav>
               </div>
             </footer>
           </Theme>
