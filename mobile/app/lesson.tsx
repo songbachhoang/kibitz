@@ -171,6 +171,7 @@ function Story({
         <Text className="text-sm text-muted-foreground">{lesson.subtitle}</Text>
       </View>
       <EvalGraph evals={evals} side={side} marks={lesson.turningPoints.filter((t) => t.kind === 'mistake').map((t) => t.ply)} />
+      {lesson.trap && <TrapNote trap={lesson.trap} />}
       {lesson.chapters.map((c, i) => (
         <Card key={i} className="gap-2 py-4">
           <CardContent className="gap-2 px-4">
@@ -225,6 +226,21 @@ function Plans({ plans }: { plans: Lesson['plans'] }) {
             </Button>
           </View>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** A known opening trap in the game: you fell for it, or your opponent did. */
+function TrapNote({ trap }: { trap: NonNullable<Lesson['trap']> }) {
+  return (
+    <Card className="gap-2 py-4">
+      <CardContent className="gap-2 px-4">
+        <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Opening trap</Text>
+        <Text style={SERIF} className="text-base leading-6">{trap.text}</Text>
+        <Button variant="link" className="items-start px-0" onPress={() => router.push(`/traps/${trap.id}`)}>
+          <Text>Learn the {trap.name} →</Text>
+        </Button>
       </CardContent>
     </Card>
   );

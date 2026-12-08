@@ -5,14 +5,17 @@ import Storage from 'expo-sqlite/kv-store';
 import * as React from 'react';
 
 // What Kibitz keeps on the phone (SQLite key-value, no server): the review deck of your turning
-// points, a summary per lesson game for "your pattern", practice progress per theme, and the endgame
-// school's results.
+// points, a summary per lesson game for "your pattern", practice progress per theme, the endgame
+// school's results and trap school.
 const DECK = 'kibitz:deck';
 const GAMES = 'kibitz:lesson-games';
 const PRACTICE = 'kibitz:practice';
 const ENDGAMES = 'kibitz:endgames';
 const DRILLS = 'kibitz:drills';
+const TRAP_PROGRESS = 'kibitz:traps';
 
+/** Trap school: per trap, whether you found the punish yourself (first try or after a miss). */
+export type TrapStats = Record<string, { found: boolean; firstTry: boolean; at: number }>;
 export type PracticeStats = Partial<Record<Theme, { solved: string[]; firstTry: number }>>;
 /** Per endgame: finished tries, the first time the goal was reached, and the fewest moves it took. */
 export type EndgameStats = Record<string, { tries: number; doneAt?: number; bestMoves?: number }>;
@@ -24,6 +27,7 @@ const EMPTY_GAMES: GameSummary[] = [];
 const EMPTY_PRACTICE: PracticeStats = {};
 const EMPTY_ENDGAMES: EndgameStats = {};
 const EMPTY_DRILLS: DrillStats = {};
+const EMPTY_TRAPS: TrapStats = {};
 
 const cache = new Map<string, unknown>();
 const listeners = new Set<() => void>();
@@ -99,4 +103,17 @@ export function recordDrill(key: string, clean: boolean) {
   const all = get(DRILLS, EMPTY_DRILLS);
   const d = all[key] ?? { runs: 0, clean: 0 };
   set(DRILLS, { ...all, [key]: { runs: d.runs + 1, clean: d.clean + (clean ? 1 : 0) } });
+}
+
+export const getTraps = () => get(TRAP_PROGRESS, EMPTY_TRAPS);
+export const useTraps = () => useStored(TRAP_PROGRESS, EMPTY_TRAPS);
+
+/** Records a finished trap. A later, better result replaces an earlier one; a worse one never does. */
+export function recordTrap(id: string, outcome: 'first-try' | 'solved' | 'revealed') {
+  const all = getTraps();
+  const was = all[id];
+  const found = outcome !== 'revealed';
+  const firstTry = outcome === 'first-try';
+  if (was && (was.firstTry || (was.found && !firstTry) || (!was.found && !found))) return;
+  set(TRAP_PROGRESS, { ...all, [id]: { found, firstTry, at: Date.now() } });
 }

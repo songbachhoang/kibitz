@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { APP_NAME } from '@/lib/brand';
-import { useDeck, useGames, usePractice } from '@/lib/store';
+import { useDeck, useGames, usePractice, useTraps } from '@/lib/store';
 import { CONCEPTS, conceptFor } from '@lib/concepts';
 import { ENDGAMES } from '@lib/endgames';
 import { THEMES } from '@lib/lesson';
@@ -11,6 +11,7 @@ import { findPattern } from '@lib/pattern';
 import { LICHESS_THEMES } from '@lib/practice';
 import type { Theme } from '@lib/positional';
 import { deckStatus, whenDue } from '@lib/srs';
+import { TRAPS } from '@lib/traps';
 import { router, Stack } from 'expo-router';
 import * as React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -24,6 +25,8 @@ export default function TrainScreen() {
   const deck = useDeck();
   const games = useGames();
   const practice = usePractice();
+  const traps = useTraps();
+  const trapsFound = TRAPS.filter((t) => traps[t.id]?.found).length;
   const now = Date.now();
   const { due, upcoming, next } = deckStatus(deck, now);
   const pattern = findPattern(games);
@@ -116,6 +119,11 @@ export default function TrainScreen() {
 
         <Button variant="outline" onPress={() => router.push('/endgames')}>
           <Text>Endgame school · {ENDGAMES.length} endgames</Text>
+        </Button>
+        <Button variant="outline" onPress={() => router.push('/traps')}>
+          <Text>
+            Trap school · {trapsFound}/{TRAPS.length} punished
+          </Text>
         </Button>
         <Button variant="outline" onPress={() => router.push('/concepts')}>
           <Text>Concept library · {CONCEPTS.length} ideas</Text>

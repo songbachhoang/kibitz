@@ -1,0 +1,211 @@
+{
+ "legal": {
+  "key": "e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1|Bxf7+ Ke7 Nd5#||dxe5",
+  "depth": 20,
+  "before": {
+   "cp": 265
+  },
+  "after": {
+   "mate": 2
+  },
+  "best": "dxe5"
+ },
+ "blackburne-shilling": {
+  "key": "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7|Qxg2|Rf1 Qxe4+ Be2 Nf3#|O-O",
+  "depth": 20,
+  "before": {
+   "cp": -51
+  },
+  "after": {
+   "cp": -713
+  },
+  "best": "O-O"
+ },
+ "fishing-pole": {
+  "key": "e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Ng4 h3 h5 hxg4|hxg4||",
+  "depth": 20,
+  "before": {
+   "cp": 221
+  },
+  "after": {
+   "cp": -430
+  },
+  "best": "c3"
+ },
+ "noahs-ark": {
+  "key": "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4 Qxd4|c5|Qd5 Be6 Qc6+ Bd7 Qd5 c4|c3",
+  "depth": 20,
+  "before": {
+   "cp": 7
+  },
+  "after": {
+   "cp": -428
+  },
+  "best": "a4"
+ },
+ "petrov": {
+  "key": "e4 e5 Nf3 Nf6 Nxe5 Nxe4 Qe2 Nf6|Nc6+||Qe7",
+  "depth": 20,
+  "before": {
+   "cp": 55
+  },
+  "after": {
+   "cp": 802
+  },
+  "best": "Qe7"
+ },
+ "stafford": {
+  "key": "e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Bg5|Nxe4|Bxd8 Bxf2+ Ke2 Bg4#|Be2",
+  "depth": 20,
+  "before": {
+   "cp": 220
+  },
+  "after": {
+   "cp": -535
+  },
+  "best": "Be2"
+ },
+ "scholars-mate": {
+  "key": "e4 e5 Bc4 Nc6 Qh5 Nf6|Qxf7#||g6",
+  "depth": 20,
+  "before": {
+   "cp": -28
+  },
+  "after": {
+   "mate": 1
+  },
+  "best": "g6"
+ },
+ "kings-gambit-declined": {
+  "key": "e4 e5 f4 Bc5 fxe5|Qh4+|g3 Qxe4+ Qe2 Qxh1|Nf3",
+  "depth": 20,
+  "before": {
+   "cp": 16
+  },
+  "after": {
+   "cp": -612
+  },
+  "best": "Nf3"
+ },
+ "siberian": {
+  "key": "e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 e6 Bc4 Qc7 O-O Nf6 Qe2 Ng4 h3|Nd4|Nxd4 Qh2#|Rd1",
+  "depth": 20,
+  "before": {
+   "cp": -12
+  },
+  "after": {
+   "cp": -550
+  },
+  "best": "Rd1"
+ },
+ "magnus-smith": {
+  "key": "e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 d6 Bc4 g6 Nxc6 bxc6 e5 dxe5|Bxf7+ Kxf7 Qxd8||Nd7",
+  "depth": 20,
+  "before": {
+   "cp": 23
+  },
+  "after": {
+   "cp": 804
+  },
+  "best": "Ng4"
+ },
+ "caro-kann-smothered-mate": {
+  "key": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Qe2 Ngf6|Nd6#||Ndf6",
+  "depth": 20,
+  "before": {
+   "cp": 21
+  },
+  "after": {
+   "mate": 1
+  },
+  "best": "Ndf6"
+ },
+ "elephant": {
+  "key": "d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5|Nxd5|Bxd8 Bb4+ Qd2 Bxd2+ Kxd2 Kxd8|e3",
+  "depth": 20,
+  "before": {
+   "cp": 26
+  },
+  "after": {
+   "cp": -598
+  },
+  "best": "e3"
+ },
+ "queens-gambit-accepted": {
+  "key": "d4 d5 c4 dxc4 e3 b5 a4 c6 axb5 cxb5|Qf3||Nf6",
+  "depth": 20,
+  "before": {
+   "cp": 195
+  },
+  "after": {
+   "cp": 561
+  },
+  "best": "Nf6"
+ },
+ "lasker": {
+  "key": "d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 Bxb4|exf2+|Ke2 fxg1=N+|fxe3",
+  "depth": 20,
+  "before": {
+   "cp": -20
+  },
+  "after": {
+   "cp": -712
+  },
+  "best": "fxe3"
+ },
+ "englund": {
+  "key": "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Bc3|Bb4|Qd2 Bxc3 Qxc3 Qc1#|Nc3",
+  "depth": 20,
+  "before": {
+   "cp": 253
+  },
+  "after": {
+   "cp": -714
+  },
+  "best": "Nc3"
+ },
+ "kieninger": {
+  "key": "d4 Nf6 c4 e5 dxe5 Ng4 Bf4 Nc6 Nf3 Bb4+ Nbd2 Qe7 a3 Ngxe5 axb4|Nd3#||e3",
+  "depth": 20,
+  "before": {
+   "cp": 37
+  },
+  "after": {
+   "mate": -1
+  },
+  "best": "Nxe5"
+ },
+ "dutch-hopton": {
+  "key": "d4 f5 Bg5 h6 Bh4 g5 Bg3 f4 e3 h5 Bd3 Rh6|Qxh5+ Rxh5 Bg6#||d5",
+  "depth": 20,
+  "before": {
+   "cp": 166
+  },
+  "after": {
+   "mate": 2
+  },
+  "best": "d5"
+ },
+ "froms-gambit": {
+  "key": "f4 e5 fxe5 d6 exd6 Bxd6 Nc3|Qh4+|g3 Qxg3+ hxg3 Bxg3#|Nf3",
+  "depth": 20,
+  "before": {
+   "cp": 39
+  },
+  "after": {
+   "mate": -3
+  },
+  "best": "Nf3"
+ },
+ "halosar": {
+  "key": "d4 d5 e4 dxe4 Nc3 Nf6 f3 exf3 Qxf3 Qxd4 Be3 Qb4 O-O-O Bg4|Nb5|Bxf3 Nxc7#|c6",
+  "depth": 20,
+  "before": {
+   "cp": -62
+  },
+  "after": {
+   "cp": 521
+  },
+  "best": "c6"
+ }
+}

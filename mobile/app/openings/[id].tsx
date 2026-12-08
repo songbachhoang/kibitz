@@ -5,6 +5,7 @@ import { Text } from '@/components/ui/text';
 import { getOpening, numbered } from '@lib/opening-plans';
 import { linesFor } from '@lib/opening-trainer';
 import { getStructure } from '@lib/structures';
+import { TRAPS } from '@lib/traps';
 import { Chess } from 'chess.js';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
@@ -58,6 +59,16 @@ export default function OpeningScreen() {
             {o.structures.map((s) => (
               <Button key={s} variant="outline" onPress={() => router.push(`/structures/${s}`)}>
                 <Text>{getStructure(s)?.name}</Text>
+              </Button>
+            ))}
+          </View>
+        )}
+        {TRAPS.some((t) => t.openingId === o.id) && (
+          <View className="gap-2">
+            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Traps in this opening</Text>
+            {TRAPS.filter((t) => t.openingId === o.id).map((t) => (
+              <Button key={t.id} variant="outline" onPress={() => router.push(`/traps/${t.id}`)}>
+                <Text>{t.name}</Text>
               </Button>
             ))}
           </View>
