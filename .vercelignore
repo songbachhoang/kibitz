@@ -1,0 +1,7 @@
+# The Vercel project builds only the Next.js web demo. mobile/lib stays: a fixture script that the
+# build typechecks imports mobile/lib/sample-game.ts.
+mobile/*
+!mobile/lib
+docs/
+.claude/
+.env*
