@@ -127,6 +127,30 @@ reason is only shown when the position clearly backs it; on-device AI may only r
     pages. None of the 4 sample games keeps a named structure, so the structure half of the card is
     covered by unit tests (QGD Exchange, Panov, Najdorf, Maroczy, French, KID, Dutch lines), not seen
     on screen yet.
+- [ ] **Slice 4a (PR open, 2026-12-08): endgame school**
+  - 15 endgames (`src/lib/endgames.ts`) in four groups: basic mates (K+Q, K+R), pawn endings
+    (opposition, key squares, holding K+P, rule of the square, rook-pawn draw, outside passed pawn,
+    breakthrough), rook endings (Lucena, Philidor, rook behind the passed pawn), queens and bishops
+    (wrong bishop, queen v pawn on the seventh, queen v rook pawn). Each has its idea in plain words,
+    a key position with the squares that matter, and a goal: win (mate, or a won queen ending) or hold
+  - play it out against Stockfish on the phone: after each of your moves the engine scores the
+    position at depth 16 and plays its best reply. Success and failure come from the rules (mate,
+    stalemate, repetition, fifty moves, bare material) and the engine's score: **±2.5 pawns** splits
+    win / draw / loss, because Stockfish puts these endgames' wins at +3.9 or more and their draws
+    within ±1.1; a score that ends the game is searched again at depth 22 before it counts. A
+    defence is held after a drawn result, no pawns left with a drawn score, or 15 moves still drawn.
+    Hint (the engine's piece to move), take back after a failure, start again; results on the phone
+    (`kibitz:endgames`)
+  - `npm run endgames` (`scripts/check-endgames.mts`, Stockfish 19 in Node, judged as on the phone):
+    every start is won or drawn as its goal says at depth 22, best play on both sides ends in success,
+    and the 12 that have a tempting mistake fail after it (Lucena, outside passer and K+R mate have
+    no single losing first move worth teaching). Unit tests cover legality and the judging
+  - a lesson's endgame turning point links to the matching endgame, only on an exact material
+    pattern (K+P v K, R+P v R, rook ending with one passed pawn, wrong bishop, queen v pawn…)
+  - phone: Endgame school from Training (list with progress), endgame page (idea, key position,
+    goal), play screen
+  - not yet checked in the iOS simulator (all simulators were busy when the PR opened): one endgame
+    won, one held, one failed on screen is still to do
 - [ ] **On-device rewording — tried, not shipped.** Branch `reword-experiment` has a working Expo
       module on Apple Foundation Models, a fact check (`src/lib/reword.ts`: same moves with their ?/!
       marks, numbers, pieces, results, no "I"/"we", no filler) and `scripts/reword-eval/run.sh`,

@@ -9,6 +9,7 @@ import { getLessonSource } from '@/lib/lesson-source';
 import { getDeck, getGames, setDeck, setGames, useGames } from '@/lib/store';
 import { forSide } from '@lib/analysis';
 import { conceptFor } from '@lib/concepts';
+import { endgameFor } from '@lib/endgames';
 import { buildLesson, THEMES, type Chapter, type Lesson, type TurningPoint } from '@lib/lesson';
 import { findPattern, summarize, upsertSummary } from '@lib/pattern';
 import { fromTurningPoint, type Puzzle } from '@lib/practice';
@@ -269,6 +270,7 @@ function TurningPointStep({
   const moveNo = Math.ceil(tp.ply / 2);
   const answer = tp.answer!;
   const concept = tp.theme && tp.kind === 'mistake' ? conceptFor(tp.theme) : undefined;
+  const endgame = tp.kind === 'mistake' && tp.phase === 'endgame' ? endgameFor(tp.fen, side) : undefined;
   return (
     <View className="gap-4">
       <View className="gap-1">
@@ -315,6 +317,11 @@ function TurningPointStep({
             {concept && (
               <Button variant="link" className="items-start px-0" onPress={() => router.push(`/concepts/${concept.id}`)}>
                 <Text>Learn: {concept.title} →</Text>
+              </Button>
+            )}
+            {endgame && (
+              <Button variant="link" className="items-start px-0" onPress={() => router.push(`/endgames/${endgame.id}`)}>
+                <Text>Endgame school: {endgame.title} →</Text>
               </Button>
             )}
           </CardContent>

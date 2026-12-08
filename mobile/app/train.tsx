@@ -4,6 +4,7 @@ import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { useDeck, useGames, usePractice } from '@/lib/store';
 import { CONCEPTS, conceptFor } from '@lib/concepts';
+import { ENDGAMES } from '@lib/endgames';
 import { THEMES } from '@lib/lesson';
 import { findPattern } from '@lib/pattern';
 import { LICHESS_THEMES } from '@lib/practice';
@@ -112,6 +113,9 @@ export default function TrainScreen() {
           <Text className="text-xs text-muted-foreground">Practice puzzles from the Lichess puzzle database (CC0).</Text>
         </View>
 
+        <Button variant="outline" onPress={() => router.push('/endgames')}>
+          <Text>Endgame school · {ENDGAMES.length} endgames</Text>
+        </Button>
         <Button variant="outline" onPress={() => router.push('/concepts')}>
           <Text>Concept library · {CONCEPTS.length} ideas</Text>
         </Button>

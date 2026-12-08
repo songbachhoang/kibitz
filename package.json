@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "fixtures": "tsx scripts/make-review-fixtures.mts",
-    "puzzles": "tsx scripts/make-puzzles.mts"
+    "puzzles": "tsx scripts/make-puzzles.mts",
+    "endgames": "tsx scripts/check-endgames.mts"
   },
   "dependencies": {
     "@tailwindcss/typography": "^0.5.20",
