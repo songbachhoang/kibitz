@@ -73,6 +73,8 @@ describe("scores and outlook", () => {
     expect(formatScore({ cp: 437 })).toBe("+4.4");
     expect(formatScore({ cp: -21 })).toBe("−0.2");
     expect(formatScore({ cp: 0 })).toBe("0.0");
+    expect(formatScore({ cp: 3 })).toBe("0.0");
+    expect(formatScore({ cp: -4 })).toBe("0.0");
     expect(formatScore({ cp: -8760 })).toBe("<−20");
     expect(formatScore({ mate: 3 })).toBe("mate in 3");
     expect(formatScore({ mate: -2 })).toBe("mated in 2");

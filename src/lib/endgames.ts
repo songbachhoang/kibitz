@@ -349,7 +349,9 @@ export function formatScore(s: Score) {
   if (s.mate !== undefined) return s.mate > 0 ? `mate in ${s.mate}` : `mated in ${-s.mate}`;
   const p = (s.cp ?? 0) / 100;
   if (Math.abs(p) > 20) return p > 0 ? ">+20" : "<−20";
-  return `${p > 0 ? "+" : p < 0 ? "−" : ""}${Math.abs(p).toFixed(1)}`;
+  // Round before choosing the sign, so +0.03 reads "0.0" and not "+0.0".
+  const r = Math.round(p * 10) / 10;
+  return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(1)}`;
 }
 
 /** The game-ending state of a chess.js game, if any (it knows the history, so repetitions count). */

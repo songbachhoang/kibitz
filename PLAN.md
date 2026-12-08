@@ -149,8 +149,11 @@ reason is only shown when the position clearly backs it; on-device AI may only r
     pattern (K+P v K, R+P v R, rook ending with one passed pawn, wrong bishop, queen v pawn…)
   - phone: Endgame school from Training (list with progress), endgame page (idea, key position,
     goal), play screen
-  - not yet checked in the iOS simulator (all simulators were busy when the PR opened): one endgame
-    won, one held, one failed on screen is still to do
+  - checked in the iOS simulator (iPhone 17, Debug build on Metro): The opposition won (queened on
+    move 5, "mate in 10"), its mistake e6 failed at once ("the engine now sees a draw") and Take back
+    restored the position; The rule of the square held as Black (king took the pawn on move 4);
+    the list showed 1/15 and "Won ✓" afterwards. Screenshots are on PR #8. Known: the board
+    library's promotion picker opens at the very top of the screen, under the status bar
 - [ ] **On-device rewording — tried, not shipped.** Branch `reword-experiment` has a working Expo
       module on Apple Foundation Models, a fact check (`src/lib/reword.ts`: same moves with their ?/!
       marks, numbers, pieces, results, no "I"/"we", no filler) and `scripts/reword-eval/run.sh`,
