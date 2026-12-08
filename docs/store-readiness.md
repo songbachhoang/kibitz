@@ -37,8 +37,8 @@ These block submission and only Bach can settle them.
 - [ ] **Privacy policy and support URL**: both stores require a hosted privacy policy, even for an
       app that collects nothing. Drafted on the web demo (`src/app/privacy`, `src/app/support`),
       served at `https://matewise-app.vercel.app/privacy` and `/support` until `matewise.app` is
-      registered; the About screen links both. Goes live only after Bach approves the text and
-      the contact email (`CONTACT_EMAIL` in `src/lib/site.ts`; a test fails while it's empty).
+      registered; the About screen links both. Contact email `info@livesoft.ca` (`CONTACT_EMAIL`
+      in `src/lib/site.ts`). Goes live only after Bach approves the text.
 - [ ] **Store category**: suggested Games → Board (primary) with Education (secondary); Bach's call.
 
 ## Done in the repo
