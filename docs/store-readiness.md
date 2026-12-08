@@ -13,9 +13,10 @@ These block submission and only Bach can settle them.
       store countries are unchecked (Bach).
 - [ ] **Register `matewise.app`** (Bach). It was unregistered on 2026-12-08; `matewise.com` is
       taken. It hosts the privacy policy and support pages, and backs the bundle id.
-- [ ] **The bundle id / package name.** Set to `app.matewise.ios` (iOS) and `app.matewise.android`
-      (Android), reverse-DNS of `matewise.app`. They can't change once the app is in a store, so
-      confirm them when Bach decides which Apple and Google developer accounts publish the app.
+- [x] **iOS bundle id** `app.matewise.ios`: fixed for good since the App Store Connect record
+      (6844407951) was made on 2026-12-08.
+- [ ] **Android package** `app.matewise.android`: becomes permanent at the first Play upload, under
+      whichever Google developer account Bach picks.
 - [ ] **Stockfish is GPL-3.** The app ships Stockfish 19 (`stockfish` npm package, GPL-3.0). The
       usual way to ship it in the stores, as the Lichess app does, is to publish the whole app's
       source under GPL-3 and link to it from the app and the listing. That means making

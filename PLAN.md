@@ -69,9 +69,9 @@ Bach also asked for the strongest engine possible.
 - [ ] **Openings week:** Lichess's opening explorer now needs a Lichess login → "Sign in with
       Lichess" (OAuth PKCE, no server) or the bundled opening list.
 - **Waiting on Bach before store submission:** Stockfish GPL-3 vs the app stores (publish our
-  source like Lichess, or ship the engine separately); the real bundle id (today the placeholder
-  `app.kibitz.mobile`; suggested `app.matewise.ios` / `app.matewise.android`) and registering
-  `matewise.app`. Full list in
+  source like Lichess, or ship the engine separately); a home for the privacy policy and support
+  pages (`matewise.app`, or the web demo until it's registered); the Google developer account for
+  Play. Full list in
   [docs/store-readiness.md](docs/store-readiness.md).
 
 ### 2026-12-08: store readiness (merged 2026-12-08, PR #9; everything short of Bach's decisions)
