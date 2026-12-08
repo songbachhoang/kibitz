@@ -11,8 +11,10 @@ npm run typecheck
 ```
 
 How the engine runs: `engine/native-engine.tsx` mounts one hidden WebView (`<EngineHost />` in the
-root layout). The app reads `assets/engine/stockfish.wasm` once and hands it to the page, which starts
-Stockfish 19 lite as a Web Worker from blob URLs. `createNativeEngine()` returns the same `Engine`
-class the web app uses (`src/lib/uci.ts`), so `reviewGame()` runs unchanged.
+root layout). The app reads `assets/engine/stockfish-full.wasm` (Stockfish 19, full NNUE network,
+99 MB) a few MB at a time and hands each piece to the page, which joins them and starts Stockfish as
+a Web Worker from blob URLs. If the full network can't load (the page fails, or the OS ends it for
+memory), the app falls back to `stockfish-lite.wasm` (1.8 MB). `createNativeEngine()` returns the
+same `Engine` class the web app uses (`src/lib/uci.ts`), so `reviewGame()` runs unchanged.
 
 Stockfish is GPL-3 (https://github.com/nmrugg/stockfish.js).

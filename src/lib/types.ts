@@ -29,6 +29,9 @@ export type PositionEval = {
 };
 
 export type MoveClass =
+  | "book"
+  | "brilliant"
+  | "great"
   | "best"
   | "excellent"
   | "good"
@@ -59,6 +62,9 @@ export type FixResult = {
 
 export type Review = {
   depth: number;
+  recheckDepth?: number; // flagged moves were re-searched this deep
+  bookPlies?: number; // the first N plies follow opening theory
+  opening?: { eco: string; name: string };
   evals: PositionEval[]; // length = plies + 1
   moves: MoveReview[];
   accuracy: { w: number | null; b: number | null }; // null when that side made no moves

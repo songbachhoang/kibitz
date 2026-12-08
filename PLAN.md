@@ -35,6 +35,37 @@ Done (2026-12-06):
 Still to do before week 1 is closed:
 - [ ] Same check on a real iPhone (needs Bach's device + a signing team)
 - [ ] Same check on a mid-range Android (no emulator on this Mac yet)
+
+### 2026-12-07: market review → $0-backend roadmap (approved by Bach)
+
+Free unlimited review is no longer a moat: Chessigma already does it (Stockfish 17 in the browser,
+Chess.com/Lichess import, Android app, ads + $3 Supporter tier). Kibitz wins on what comes after the
+review, with **no backend at all**: fixed costs are only Apple $99/yr, Google $25 once, a domain.
+Bach also asked for the strongest engine possible.
+
+- [x] **Full-strength engine:** Stockfish 19 full NNUE (99 MB WASM) on the phone, sent to the WebView
+      in 3 MB pieces; falls back to lite if it can't load. iPhone 17 simulator: loads in ~2 s, 85-ply
+      review at depth 14 + second pass at 18 in **25.3 s** (lite alone was 10.5 s). Adds 99 MB to the
+      app. Real phones will be slower: if they miss the gate, a native multi-threaded Stockfish
+      module (as the Lichess app), or depth 12 for the first pass.
+- [x] **Great / Brilliant / Book labels:** only-move "Great" (MultiPV gap), sacrifice "Brilliant",
+      "Book" from Lichess's CC0 opening list (also names the opening, skips engine time).
+- [x] **Deeper second pass** on flagged moves only (depth 18, at most 24 positions), so labels on
+      critical moves are sharper. Phone only; the web demo stays at depth 14.
+- [x] **Rule-based tactic explanations, no cloud LLM:** hanging piece, fork, pin, skewer, back-rank
+      mate (`src/lib/tactics.ts`); material is counted cautiously so a trade isn't called a win. Later, optional: Apple's free on-device model (iOS 26, Apple Intelligence phones) to
+      reword them; rules stay the fallback.
+- [ ] **Cache evals per position** on the phone (SQLite), so a re-review is instant.
+- [ ] **No accounts, no server copy:** games re-import from Chess.com/Lichess; Fix-it record and
+      progress back up as a file to iCloud Drive / Google Drive.
+- [ ] **Share without a server:** on-device image card + PGN; short games ride inside a deep link;
+      the only hosted thing is the static app-link file.
+- [ ] **Retention without a server:** local scheduled reminders, background check for new games,
+      spaced repetition of your own mistakes, a bundled slice of the CC0 Lichess puzzle database.
+- [ ] **Open-source under GPL-3** (settles the Stockfish store question, like the Lichess app).
+      Needs Bach's go-ahead to make the repo public.
+- [ ] **Openings week:** Lichess's opening explorer now needs a Lichess login → "Sign in with
+      Lichess" (OAuth PKCE, no server) or the bundled opening list.
 - **Waiting on Bach before store submission:** Stockfish GPL-3 vs the app stores (publish our
   source like Lichess, or ship the engine separately); the real bundle id (today the placeholder
   `app.kibitz.mobile`) and the name check.
@@ -84,9 +115,9 @@ Done:
       underpromotions solvable in Fix it; one change event per background refresh
 
 Still to do in this phase:
-- [ ] Accounts + server copy of games (today everything is in localStorage, one browser only)
-- [ ] Shareable review link (needs the server copy)
-- [ ] Better explanations: language-model "why" from engine lines, cached per position (the one real cost)
+- [ ] ~~Accounts + server copy of games~~ dropped 2026-12-07 (no backend; file backup instead)
+- [ ] ~~Shareable review link (needs the server copy)~~ → share card + deep link, no server
+- [ ] ~~Language-model explanations~~ → rule-based tactic explanations (see the $0 roadmap above)
 - [ ] Weighted / harmonic accuracy like Lichess; "book" moves for the first plies
 - [x] Deploy: private repo songbachhoang/kibitz, Vercel project `oss-free/kibitz`, live at
       https://kibitz-lac.vercel.app (first deploy 2026-12-06 from the CLI)

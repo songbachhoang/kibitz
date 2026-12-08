@@ -23,7 +23,7 @@ export function EvalBar({ e, flipped }: { e?: PositionEval; flipped: boolean }) 
   );
 }
 
-const MARK: Partial<Record<MoveReview["cls"], string>> = { mistake: "#ff9a3c", blunder: "#ff5a4e", inaccuracy: "#f2c94c" };
+const MARK: Partial<Record<MoveReview["cls"], string>> = { mistake: "#ff9a3c", blunder: "#ff5a4e", inaccuracy: "#f2c94c", great: "#2e90fa", brilliant: "#0ba5ec" };
 
 /** Area chart of White's winning chances over the game. Click to jump to a move. */
 export function EvalGraph({

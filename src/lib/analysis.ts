@@ -1,10 +1,9 @@
 import { Chess, type Move, type PieceSymbol } from "chess.js";
 import type { Engine } from "./uci";
+import { bookPrefix } from "./openings";
 import { parseGame } from "./pgn";
+import { bestCapture, describeMotif, isBackRankMate, isDefended, motifOf, NAME, passTurn, VALUE } from "./tactics";
 import type { MoveClass, MoveReview, PositionEval, Review, Side } from "./types";
-
-const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-const NAME: Record<PieceSymbol, string> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 const MATE_CP = 100000;
 
 /** White's winning chances in %, from a centipawn or mate score (Lichess's published curve). */
@@ -28,6 +27,9 @@ export function classify(loss: number, isBest: boolean): MoveClass {
 }
 
 export const CLASS_LABEL: Record<MoveClass, string> = {
+  book: "Book",
+  brilliant: "Brilliant",
+  great: "Great",
   best: "Best",
   excellent: "Excellent",
   good: "Good",
@@ -83,24 +85,37 @@ export function uciToSan(fen: string, uci?: string) {
   return playLine(fen, [uci], 1)[0]?.san;
 }
 
-/** Mover's material change across a line, trimmed so it doesn't end in the middle of a trade. */
-function lineSwing(fen: string, line: Move[], side: Side) {
+/**
+ * `side`'s material change across a line. A line can stop in the middle of a trade (a capture whose
+ * recapture is past its end, or the recapture itself), so it takes the more cautious of the last two
+ * points: the smaller gain when claiming a win, the smaller loss when claiming a loss.
+ */
+function lineSwing(fen: string, line: Move[], side: Side, claim: "gain" | "loss") {
+  const at = (n: number) => material(n ? line[n - 1].after : fen, side) - material(fen, side);
   let end = line.length;
-  if (end >= 2 && line[end - 1].captured) end--; // a recapture may follow past the line's end
-  const last = end ? line[end - 1].after : fen;
-  return { swing: material(last, side) - material(fen, side), moves: line.slice(0, end) };
+  if (end >= 2 && line[end - 1].captured) {
+    const [a, b] = [at(end), at(end - 1)];
+    if (claim === "gain" ? b < a : b > a) end--;
+  }
+  return { swing: at(end), moves: line.slice(0, end) };
 }
 
+/** The most valuable piece `byColor` takes in the line and keeps (not taken straight back). */
 function biggestCapture(moves: Move[], byColor: Side) {
   return moves
-    .filter((m) => m.color === byColor && m.captured)
+    .filter((m, i) => m.color === byColor && m.captured && !(moves[i + 1]?.captured && moves[i + 1].to === m.to))
     .sort((a, b) => VALUE[b.captured!] - VALUE[a.captured!])[0];
 }
 
 function describe(m: Move) {
   if (m.san.includes("#")) return "delivers mate";
+  const motif = motifOf(m);
+  if (m.captured) {
+    const take = `takes the ${NAME[m.captured]} on ${m.to}${m.san.includes("+") ? " with check" : ""}`;
+    return motif ? `${take} and ${describeMotif(motif, "the")}` : take;
+  }
+  if (motif) return describeMotif(motif, "the");
   if (m.isKingsideCastle() || m.isQueensideCastle()) return "castles your king to safety";
-  if (m.captured) return `takes the ${NAME[m.captured]} on ${m.to}${m.san.includes("+") ? " with check" : ""}`;
   if (m.isPromotion()) return "promotes the pawn";
   if (m.san.includes("+")) return "gives check and keeps the initiative";
   const backRank = m.color === "w" ? "1" : "8";
@@ -138,31 +153,44 @@ export function explain(move: Move, before: PositionEval, after: PositionEval, w
   // 1. Walking into mate.
   if (after.mate !== undefined && Math.sign(after.mate) === -sign && reply) {
     const n = Math.abs(after.mate);
-    return `This allows mate in ${n}, starting with ${reply.san}.${bestText}`;
+    const kind = isBackRankMate(replyLine) ? "a back-rank mate" : "mate";
+    return `This allows ${kind} in ${n}, starting with ${reply.san}.${bestText}`;
   }
   // 2. Missing a forced mate.
   if (before.mate !== undefined && Math.sign(before.mate) === sign && best && (after.mate === undefined || Math.sign(after.mate) !== sign)) {
-    return `You had a forced mate in ${Math.abs(before.mate)}, starting with ${best.san}.`;
+    const kind = isBackRankMate(bestLine) ? "back-rank mate" : "mate";
+    return `You had a forced ${kind} in ${Math.abs(before.mate)}, starting with ${best.san}.`;
   }
   // 3. Losing material to the reply.
-  const lost = lineSwing(after.fen, replyLine, me);
+  const lost = lineSwing(after.fen, replyLine, me, "loss");
   const baseline = material(before.fen, me) - material(after.fen, me); // what this move itself won (negative = gained)
   const net = lost.swing - baseline;
   if (reply && net <= -2) {
     const cap = biggestCapture(lost.moves, them);
+    const motif = motifOf(reply);
+    if (motif) {
+      const wins = cap ? `, and you lose ${article(cap.captured!)}` : "";
+      return `After ${reply.san}, the ${NAME[reply.piece]} ${describeMotif(motif, "your")}${wins}.${bestText}`;
+    }
     if (reply.captured && reply.to === move.to) {
+      if (!move.captured && !isDefended(after.fen, move.to))
+        return `This leaves ${article(move.piece)} on ${move.to} undefended: ${reply.san} takes it.${bestText}`;
       const why = move.captured ? `Taking on ${move.to} looked free, but` : "After this,";
       return `${why} ${reply.san} wins ${article(reply.captured)} on ${move.to}.${bestText}`;
     }
+    if (reply.captured && !isDefended(after.fen, reply.to))
+      return `After this, ${article(reply.captured)} on ${reply.to} is undefended, and ${reply.san} takes it.${bestText}`;
     if (cap) {
       return `After ${reply.san}, you lose ${article(cap.captured!)}${cap === reply ? "" : ` (${lineUpTo(lost.moves, cap)})`}.${bestText}`;
     }
     return `After ${reply.san}, you come out about ${Math.abs(Math.round(net))} pawns down.${bestText}`;
   }
   // 4. Missing a material win.
-  const gain = lineSwing(before.fen, bestLine, me);
+  const gain = lineSwing(before.fen, bestLine, me, "gain");
   if (best && gain.swing >= 2) {
     const cap = biggestCapture(gain.moves, me);
+    const motif = motifOf(best);
+    if (motif) return `You missed ${best.san}, which ${describeMotif(motif, "the")}${cap ? ` and wins the ${NAME[cap.captured!]}` : ""}.`;
     return `You missed ${best.san}, which wins ${cap ? `the ${NAME[cap.captured!]}` : "material"}${cap && cap !== gain.moves[0] ? ` (${lineUpTo(gain.moves, cap)})` : ""}.`;
   }
   // 5. Positional: say how much it cost.
@@ -191,19 +219,60 @@ export async function evaluatePosition(engine: Engine, fen: string, depth: numbe
   };
 }
 
-export function buildMoves(moves: Move[], evals: PositionEval[]): MoveReview[] {
+/** Mover's winning chances (%) for a White-POV score, from the side `color`. */
+const forSide = (e: Pick<PositionEval, "cp" | "mate">, color: Side) => (color === "w" ? winPct(e) : 100 - winPct(e));
+
+/**
+ * "Great": the engine's move when every other move is much worse (the second-best line loses at
+ * least 10 win-% points), at a moment that matters (the mover isn't lost after it), and not an
+ * obvious recapture.
+ */
+function isGreat(m: Move, prev: Move | undefined, before: PositionEval, winAfter: number) {
+  if (!before.second || winAfter < 30 || m.san.includes("#")) return false; // mate in one is just "Best"
+  if (prev?.captured && m.captured && prev.to === m.to) return false;
+  return forSide(before, m.color) - forSide(before.second, m.color) >= 10;
+}
+
+/**
+ * "Brilliant": a sound sacrifice. The move is the engine's (or as good), the mover is still at least
+ * equal after it, and it leaves material the opponent can take that wasn't on offer before — net of
+ * anything the move itself captured.
+ */
+function isBrilliant(m: Move, winAfter: number) {
+  if (winAfter < 50 || m.isPromotion()) return false;
+  const passed = passTurn(m.before);
+  if (!passed) return false; // the mover was in check: the move was forced, not a sacrifice
+  const offered = bestCapture(m.after).gain - (m.captured ? VALUE[m.captured] : 0);
+  return offered >= 2 && offered >= bestCapture(passed).gain + 2;
+}
+
+function positiveNote(cls: MoveClass, m: Move, before: PositionEval, winBefore: number) {
+  if (cls === "brilliant") {
+    const given = bestCapture(m.after).move;
+    return `A sacrifice${given ? `: it offers ${given.captured ? `your ${NAME[given.captured]}` : "material"}` : ""}, and it's the engine's choice. ${describeUci(m.before, m.lan)}`;
+  }
+  if (cls === "great") {
+    const alt = uciToSan(before.fen, before.second?.move);
+    const altWin = before.second ? Math.round(forSide(before.second, m.color)) : 0;
+    return `The only good move here.${alt ? ` The next best, ${alt}, drops your chances from ${Math.round(winBefore)}% to ${altWin}%.` : ""}`;
+  }
+  return undefined;
+}
+
+export function buildMoves(moves: Move[], evals: PositionEval[], bookPlies = 0): MoveReview[] {
   return moves.map((m, i) => {
     const before = evals[i];
     const after = evals[i + 1];
-    const wb = winPct(before);
-    const wa = winPct(after);
-    const winBefore = m.color === "w" ? wb : 100 - wb;
-    const winAfter = m.color === "w" ? wa : 100 - wa;
+    const winBefore = forSide(before, m.color);
+    const winAfter = forSide(after, m.color);
     const loss = Math.max(0, winBefore - winAfter);
     const isBest = before.best === m.lan || before.best === m.from + m.to + (m.promotion ?? "");
     const sign = m.color === "w" ? 1 : -1;
     const walksIntoMate = after.mate !== undefined && Math.sign(after.mate) === -sign && !(before.mate !== undefined && Math.sign(before.mate) === -sign);
-    const cls = walksIntoMate ? "blunder" : classify(loss, isBest);
+    let cls: MoveClass = walksIntoMate ? "blunder" : classify(loss, isBest);
+    if (i < bookPlies) cls = "book";
+    else if ((cls === "best" || cls === "excellent") && isBrilliant(m, winAfter)) cls = "brilliant";
+    else if (cls === "best" && isGreat(m, moves[i - 1], before, winAfter)) cls = "great";
     const flagged = cls === "inaccuracy" || cls === "mistake" || cls === "blunder";
     return {
       ply: i + 1,
@@ -213,10 +282,10 @@ export function buildMoves(moves: Move[], evals: PositionEval[]): MoveReview[] {
       cls,
       winBefore,
       winAfter,
-      loss,
-      accuracy: moveAccuracy(loss),
+      loss: cls === "book" ? 0 : loss,
+      accuracy: cls === "book" ? 100 : moveAccuracy(loss),
       bestSan: uciToSan(before.fen, before.best),
-      explanation: flagged ? explain(m, before, after, winBefore, winAfter) : undefined,
+      explanation: flagged ? explain(m, before, after, winBefore, winAfter) : positiveNote(cls, m, before, winBefore),
       phase: phaseOf(before.fen, i + 1),
     };
   });
@@ -231,21 +300,57 @@ function mean(xs: number[]) {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
 }
 
+export type ReviewOptions = {
+  /** Re-search the moves that matter (mistakes, blunders, great, brilliant) this deep. */
+  recheckDepth?: number;
+  /** At most this many positions in the second pass, to bound the time it adds. */
+  recheckLimit?: number;
+};
+
+const BOOK_DEPTH = 10; // opening theory only needs a rough score for the graph
+const RECHECK: MoveClass[] = ["blunder", "mistake", "brilliant", "great", "inaccuracy"];
+
 export async function reviewGame(
   pgn: string,
   engine: Engine,
   depth: number,
   onProgress: (done: number, total: number, partial: PositionEval[]) => void,
+  opts: ReviewOptions = {},
 ): Promise<Review> {
   const { moves, fens } = parseGame(pgn);
+  const book = bookPrefix(fens);
   const evals: PositionEval[] = [];
-  for (const fen of fens) {
-    evals.push(await evaluatePosition(engine, fen, depth));
+  // Positions before a book move get a quick search; the one after the last book move is the
+  // starting point of the first real decision, so it gets the full depth.
+  for (const [i, fen] of fens.entries()) {
+    evals.push(await evaluatePosition(engine, fen, i < book.plies ? Math.min(depth, BOOK_DEPTH) : depth));
     onProgress(evals.length, fens.length, evals);
   }
-  const reviewed = buildMoves(moves, evals);
+  let reviewed = buildMoves(moves, evals, book.plies);
+
+  // Second pass: search the positions around the critical moves deeper, so their labels are sharper.
+  const recheckDepth = opts.recheckDepth;
+  if (recheckDepth && recheckDepth > depth) {
+    const order = [...reviewed].filter((m) => RECHECK.includes(m.cls)).sort((a, b) => RECHECK.indexOf(a.cls) - RECHECK.indexOf(b.cls));
+    const plies = new Set<number>();
+    for (const m of order) {
+      if (plies.size + 2 > (opts.recheckLimit ?? 24)) break;
+      plies.add(m.ply - 1).add(m.ply);
+    }
+    const total = fens.length + plies.size;
+    let done = fens.length;
+    for (const i of [...plies].sort((a, b) => a - b)) {
+      evals[i] = await evaluatePosition(engine, fens[i], recheckDepth);
+      onProgress(++done, total, evals);
+    }
+    if (plies.size) reviewed = buildMoves(moves, evals, book.plies);
+  }
+
   return {
     depth,
+    recheckDepth: recheckDepth && recheckDepth > depth ? recheckDepth : undefined,
+    bookPlies: book.plies,
+    opening: book.opening,
     evals,
     moves: reviewed,
     accuracy: {
