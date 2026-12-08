@@ -2,6 +2,7 @@ import { Chess, type Move, type PieceSymbol } from "chess.js";
 import type { Engine } from "./uci";
 import { bookPrefix } from "./openings";
 import { parseGame } from "./pgn";
+import { compareFor, joinReasons, type Theme } from "./positional";
 import { bestCapture, describeMotif, isBackRankMate, isDefended, motifOf, NAME, passTurn, VALUE } from "./tactics";
 import type { MoveClass, MoveReview, PositionEval, Review, Side } from "./types";
 const MATE_CP = 100000;
@@ -115,6 +116,7 @@ function describe(m: Move) {
     return motif ? `${take} and ${describeMotif(motif, "the")}` : take;
   }
   if (motif) return describeMotif(motif, "the");
+  if (new Chess(m.before).inCheck()) return m.piece === "k" ? "steps out of check to a safe square" : "blocks the check";
   if (m.isKingsideCastle() || m.isQueensideCastle()) return "castles your king to safety";
   if (m.isPromotion()) return "promotes the pawn";
   if (m.san.includes("+")) return "gives check and keeps the initiative";
@@ -139,8 +141,10 @@ function article(piece: PieceSymbol) {
   return `your ${NAME[piece]}`;
 }
 
-/** Plain-language reason for an inaccuracy, mistake or blunder, built from the engine's lines. */
-export function explain(move: Move, before: PositionEval, after: PositionEval, winBefore: number, winAfter: number) {
+export type Explanation = { text: string; theme: Theme };
+
+/** Plain-language reason for an inaccuracy, mistake or blunder, built from the engine's lines, and the lesson theme it belongs to. */
+export function explainMove(move: Move, before: PositionEval, after: PositionEval, winBefore: number, winAfter: number): Explanation {
   const me = move.color;
   const them: Side = me === "w" ? "b" : "w";
   const best = before.best ? playLine(before.fen, [before.best], 1)[0] : undefined;
@@ -153,13 +157,13 @@ export function explain(move: Move, before: PositionEval, after: PositionEval, w
   // 1. Walking into mate.
   if (after.mate !== undefined && Math.sign(after.mate) === -sign && reply) {
     const n = Math.abs(after.mate);
-    const kind = isBackRankMate(replyLine) ? "a back-rank mate" : "mate";
-    return `This allows ${kind} in ${n}, starting with ${reply.san}.${bestText}`;
+    const backRank = isBackRankMate(replyLine);
+    return { text: `This allows ${backRank ? "a back-rank mate" : "mate"} in ${n}, starting with ${reply.san}.${bestText}`, theme: backRank ? "back-rank" : "king-attack" };
   }
   // 2. Missing a forced mate.
   if (before.mate !== undefined && Math.sign(before.mate) === sign && best && (after.mate === undefined || Math.sign(after.mate) !== sign)) {
-    const kind = isBackRankMate(bestLine) ? "back-rank mate" : "mate";
-    return `You had a forced ${kind} in ${Math.abs(before.mate)}, starting with ${best.san}.`;
+    const backRank = isBackRankMate(bestLine);
+    return { text: `You had a forced ${backRank ? "back-rank mate" : "mate"} in ${Math.abs(before.mate)}, starting with ${best.san}.`, theme: backRank ? "back-rank" : "missed-tactic" };
   }
   // 3. Losing material to the reply.
   const lost = lineSwing(after.fen, replyLine, me, "loss");
@@ -170,32 +174,48 @@ export function explain(move: Move, before: PositionEval, after: PositionEval, w
     const motif = motifOf(reply);
     if (motif) {
       const wins = cap ? `, and you lose ${article(cap.captured!)}` : "";
-      return `After ${reply.san}, the ${NAME[reply.piece]} ${describeMotif(motif, "your")}${wins}.${bestText}`;
+      return { text: `After ${reply.san}, the ${NAME[reply.piece]} ${describeMotif(motif, "your")}${wins}.${bestText}`, theme: motif.kind };
     }
     if (reply.captured && reply.to === move.to) {
       if (!move.captured && !isDefended(after.fen, move.to))
-        return `This leaves ${article(move.piece)} on ${move.to} undefended: ${reply.san} takes it.${bestText}`;
+        return { text: `This leaves ${article(move.piece)} on ${move.to} undefended: ${reply.san} takes it.${bestText}`, theme: "loose-piece" };
       const why = move.captured ? `Taking on ${move.to} looked free, but` : "After this,";
-      return `${why} ${reply.san} wins ${article(reply.captured)} on ${move.to}.${bestText}`;
+      return { text: `${why} ${reply.san} wins ${article(reply.captured)} on ${move.to}.${bestText}`, theme: "bad-trade" };
     }
     if (reply.captured && !isDefended(after.fen, reply.to))
-      return `After this, ${article(reply.captured)} on ${reply.to} is undefended, and ${reply.san} takes it.${bestText}`;
+      return { text: `After this, ${article(reply.captured)} on ${reply.to} is undefended, and ${reply.san} takes it.${bestText}`, theme: "loose-piece" };
     if (cap) {
-      return `After ${reply.san}, you lose ${article(cap.captured!)}${cap === reply ? "" : ` (${lineUpTo(lost.moves, cap)})`}.${bestText}`;
+      const loose = !isDefended(after.fen, cap.to);
+      return {
+        text: `After ${reply.san}, you lose ${article(cap.captured!)}${cap === reply ? "" : ` (${lineUpTo(lost.moves, cap)})`}.${bestText}`,
+        theme: loose ? "loose-piece" : "bad-trade",
+      };
     }
-    return `After ${reply.san}, you come out about ${Math.abs(Math.round(net))} pawns down.${bestText}`;
+    return { text: `After ${reply.san}, you come out about ${Math.abs(Math.round(net))} pawns down.${bestText}`, theme: "bad-trade" };
   }
   // 4. Missing a material win.
   const gain = lineSwing(before.fen, bestLine, me, "gain");
   if (best && gain.swing >= 2) {
     const cap = biggestCapture(gain.moves, me);
     const motif = motifOf(best);
-    if (motif) return `You missed ${best.san}, which ${describeMotif(motif, "the")}${cap ? ` and wins the ${NAME[cap.captured!]}` : ""}.`;
-    return `You missed ${best.san}, which wins ${cap ? `the ${NAME[cap.captured!]}` : "material"}${cap && cap !== gain.moves[0] ? ` (${lineUpTo(gain.moves, cap)})` : ""}.`;
+    if (motif) return { text: `You missed ${best.san}, which ${describeMotif(motif, "the")}${cap ? ` and wins the ${NAME[cap.captured!]}` : ""}.`, theme: "missed-tactic" };
+    return {
+      text: `You missed ${best.san}, which wins ${cap ? `the ${NAME[cap.captured!]}` : "material"}${cap && cap !== gain.moves[0] ? ` (${lineUpTo(gain.moves, cap)})` : ""}.`,
+      theme: "missed-tactic",
+    };
   }
-  // 5. Positional: say how much it cost.
+  // 5. Positional: say how much it cost, and why the engine's move is better in ideas, not numbers.
   const swing = `Your winning chances drop from ${Math.round(winBefore)}% to ${Math.round(winAfter)}%.`;
-  return `${swing}${reply ? ` Your opponent's best reply is ${reply.san}.` : ""}${bestText}`;
+  if (best && best.san !== move.san) {
+    const bad = reply?.after ?? after.fen;
+    const good = (bestLine[0]?.lan === best.lan ? bestLine[1]?.after : undefined) ?? best.after;
+    const reasons = compareFor(bad, good, me, { opening: Number(move.before.split(" ")[5]) <= 12 });
+    if (reasons.length) {
+      const top = reasons.slice(0, 2).filter((r, i) => i === 0 || r.weight >= 1.5);
+      return { text: `${swing} ${best.san} was better: it ${joinReasons(top.map((r) => r.text))}.`, theme: top[0].theme };
+    }
+  }
+  return { text: `${swing}${reply ? ` Your opponent's best reply is ${reply.san}.` : ""}${bestText}`, theme: "prophylaxis" };
 }
 
 function toWhite(fen: string, line?: { cp?: number; mate?: number }) {
@@ -220,7 +240,7 @@ export async function evaluatePosition(engine: Engine, fen: string, depth: numbe
 }
 
 /** Mover's winning chances (%) for a White-POV score, from the side `color`. */
-const forSide = (e: Pick<PositionEval, "cp" | "mate">, color: Side) => (color === "w" ? winPct(e) : 100 - winPct(e));
+export const forSide = (e: Pick<PositionEval, "cp" | "mate">, color: Side) => (color === "w" ? winPct(e) : 100 - winPct(e));
 
 /**
  * "Great": the engine's move when every other move is much worse (the second-best line loses at
@@ -274,6 +294,7 @@ export function buildMoves(moves: Move[], evals: PositionEval[], bookPlies = 0):
     else if ((cls === "best" || cls === "excellent") && isBrilliant(m, winAfter)) cls = "brilliant";
     else if (cls === "best" && isGreat(m, moves[i - 1], before, winAfter)) cls = "great";
     const flagged = cls === "inaccuracy" || cls === "mistake" || cls === "blunder";
+    const why = flagged ? explainMove(m, before, after, winBefore, winAfter) : undefined;
     return {
       ply: i + 1,
       san: m.san,
@@ -285,7 +306,8 @@ export function buildMoves(moves: Move[], evals: PositionEval[], bookPlies = 0):
       loss: cls === "book" ? 0 : loss,
       accuracy: cls === "book" ? 100 : moveAccuracy(loss),
       bestSan: uciToSan(before.fen, before.best),
-      explanation: flagged ? explain(m, before, after, winBefore, winAfter) : positiveNote(cls, m, before, winBefore),
+      explanation: why ? why.text : positiveNote(cls, m, before, winBefore),
+      theme: why?.theme,
       phase: phaseOf(before.fen, i + 1),
     };
   });

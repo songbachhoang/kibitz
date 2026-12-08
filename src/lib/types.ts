@@ -1,3 +1,5 @@
+import type { Theme } from "./positional";
+
 export type Source = "chesscom" | "lichess" | "pgn";
 export type Side = "w" | "b";
 
@@ -51,6 +53,7 @@ export type MoveReview = {
   accuracy: number; // 0..100
   bestSan?: string;
   explanation?: string;
+  theme?: Theme; // lesson theme of an inaccuracy, mistake or blunder
   phase: "opening" | "middlegame" | "endgame";
 };
 

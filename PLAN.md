@@ -70,6 +70,32 @@ Bach also asked for the strongest engine possible.
   source like Lichess, or ship the engine separately); the real bundle id (today the placeholder
   `app.kibitz.mobile`) and the name check.
 
+### 2026-12-07: every game becomes a lesson (approved by Bach)
+
+The difference from Chess.com's Game Review: instead of a comment on every move, a coach-style lesson
+per game — the story by phase, the 2–3 moments that decided it replayed as "find the move", and one
+takeaway — unlimited and free because it's built from the review already on the phone. Rule: a
+reason is only shown when the position clearly backs it; on-device AI may only reword checked facts.
+
+- [x] **Slice 1 (branch `lesson-slice1`):**
+  - positional detectors (`src/lib/positional.ts`): king shield and open files near the king,
+    castling, isolated / doubled / passed pawns, knight and bishop outposts, rooks on open files,
+    bishop pair, development, mobility, king activity in the endgame; quiet mistakes now say why the
+    engine's move is better in those terms ("Qxg4 was better: it keeps the pawns in front of your king")
+  - every inaccuracy, mistake and blunder gets a lesson theme (loose piece, fork, pin, back rank,
+    king safety, pawns, activity, development, prophylaxis…)
+  - lesson builder (`src/lib/lesson.ts`): story chapters with chess-book eval symbols (=, ±, −+),
+    turning points chosen by how much they changed the game, best moments for clean games, one
+    takeaway with its principle
+  - phone screen `mobile/app/lesson.tsx`: steps story → puzzles on the board (hint after 2 misses,
+    "show the answer", the game move is called out) → takeaway with results
+  - tests: `npm test` (vitest) on detector positions and four reviewed games
+    (`npm run fixtures` re-makes them with Stockfish 19 in Node)
+- [ ] **Slice 2:** concept library (~30 short explainers), bundled Lichess puzzle slice by theme for
+      practice, spaced repetition of your turning points, "your pattern" across saved games
+- [ ] **Slice 3:** plans for common openings and pawn structures; optional on-device rewording
+      (Apple Foundation Models on iOS 26, Gemini Nano where available)
+
 ## Decisions so far
 
 - **Wedge:** unlimited free review gets people in; the teaching loop after the review (fix it now →
