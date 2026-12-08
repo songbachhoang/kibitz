@@ -27,7 +27,7 @@ export const WEB_URL = 'https://matewise-app.vercel.app';
 export const PRIVACY_URL = `${WEB_URL}/privacy`;
 export const SUPPORT_URL = `${WEB_URL}/support`;
 
-/** Source of the bundled chess engine (GPL-3 asks us to point to it): WebAssembly Stockfish on Android. */
+/** Source of the chess engine (GPL-3 asks us to point to it): WebAssembly Stockfish on the web. */
 export const ENGINE_SOURCE_URL = 'https://github.com/nmrugg/stockfish.js';
-/** On iOS, Stockfish 19 itself is compiled into the app (modules/stockfish-native). */
-export const IOS_ENGINE_SOURCE_URL = 'https://github.com/official-stockfish/Stockfish/tree/sf_19';
+/** In the iOS and Android apps, Stockfish 19 itself is compiled in (modules/stockfish-native). */
+export const NATIVE_ENGINE_SOURCE_URL = 'https://github.com/official-stockfish/Stockfish/tree/sf_19';

@@ -303,19 +303,27 @@ data that isn't a real person's account.
 - **Real-device checks** still open from the native plan: an 85-ply review under 30 s on a real
   iPhone and a mid-range Android.
 
-## Android (not checked on this Mac)
+## Android
 
-There's no Android SDK or emulator here, so nothing Android has been built or run. When there is:
+The Android SDK is on this Mac (Homebrew `android-commandlinetools`, not on PATH: set
+`ANDROID_HOME=/opt/homebrew/share/android-commandlinetools` and `JAVA_HOME` to Homebrew's
+`openjdk@17`), with an emulator, `matewise_test` (Pixel 6a, Android 14, arm64).
 
-- [ ] `eas build -p android --profile preview` (or `npx expo run:android --variant release`) and
-      install the APK on an emulator and a mid-range phone.
-- [ ] The engine loads: the 99 MB `.wasm` is read from the APK's assets via `expo-asset`; check
-      it extracts and the WebView worker starts, and that the lite fallback kicks in on low memory.
-- [ ] A sample game reviews in under 30 s on a mid-range phone; a lesson opens.
+- [x] A release APK builds locally (`cd mobile/android && ./gradlew :app:assembleRelease
+      -PreactNativeArchitectures=arm64-v8a`; 141 MB for arm64 alone) and runs on the emulator
+      (2026-12-08).
+- [x] The engine loads: native Stockfish, network unpacked off the JS thread on first launch
+      (4.5 s on the emulator including that, 3.5 s after). Engine library 16 KB-page aligned.
+- [ ] `eas build -p android --profile preview` and install it on a mid-range phone.
+- [ ] A sample game reviews in under 30 s on a mid-range phone (emulator: 33–56 s, a slow
+      stand-in); a lesson opens.
 - [ ] Back button and gesture navigation on every screen; dark mode; the system font-size setting.
-- [ ] The release manifest lists only `INTERNET` and `VIBRATE` (plus whatever phone import adds,
-      e.g. `POST_NOTIFICATIONS`).
-- [ ] Target SDK meets Play's current requirement: read `targetSdkVersion` in the generated
-      `android/build.gradle` / `gradle.properties` and compare it with Play Console's notice (the
-      minimum rises every August).
+- [ ] The release manifest lists only what the app uses. The 2026-12-08 build asks for 28
+      permissions: besides `INTERNET`, `VIBRATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` and
+      `WAKE_LOCK`, there are Firebase messaging (`c2dm.permission.RECEIVE`), install-referrer and
+      about 15 launcher-badge permissions (Samsung, Huawei, Oppo, Sony…), most likely from
+      expo-notifications. Block the ones the app doesn't need (`android.blockedPermissions` in
+      `app.json`) and re-check with `aapt2 dump badging`.
+- [x] Target SDK meets Play's requirement: `targetSdkVersion` 36 (2026-12-08; the minimum rises
+      every August).
 - [ ] Play Console: data safety form, content rating, target audience, closed test track.

@@ -1,0 +1,62 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+// Stockfish 19 compiled into the Android app, as an Expo module. It builds from the same source as
+// iOS: ../ios/vendor/ (the C++ source and the network), fetched by scripts/fetch-stockfish.mjs on
+// install and not in git.
+
+group = 'app.matewise.stockfish'
+version = '19.0.0'
+
+def vendorDir = file("../ios/vendor")
+def networkName = "nn-1a298aa575a0.nnue"
+def generatedAssets = layout.buildDirectory.dir("generated/stockfish-assets")
+
+// The network ships as an app asset; the module copies it to the app's files on first start, since
+// Stockfish reads it from a file path.
+def copyNetwork = tasks.register("copyStockfishNetwork", Copy) {
+  from(vendorDir) { include networkName }
+  into(generatedAssets)
+}
+preBuild.dependsOn(copyNetwork)
+// Checked on preBuild, not in the copy: with its file missing the copy is skipped as having no
+// source, and the app would build without a network.
+preBuild.doFirst {
+  if (!new File(vendorDir, networkName).isFile() || !new File(vendorDir, "src/uci.cpp").isFile()) {
+    throw new GradleException("Stockfish source or network missing from ${vendorDir}: run `node scripts/fetch-stockfish.mjs` in mobile/")
+  }
+}
+
+def architectures = (findProperty("reactNativeArchitectures") ?: "armeabi-v7a,x86,x86_64,arm64-v8a").split(",")*.trim()
+
+android {
+  namespace "app.matewise.stockfish"
+  defaultConfig {
+    versionCode 1
+    versionName "19.0.0"
+    externalNativeBuild {
+      cmake {
+        abiFilters(*architectures)
+        arguments "-DANDROID_STL=c++_shared",
+          "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
+          "-DSTOCKFISH_SRC=${vendorDir.absolutePath}/src"
+      }
+    }
+  }
+  externalNativeBuild {
+    cmake {
+      path "CMakeLists.txt"
+    }
+  }
+  // The app already ships the C++ runtime (React Native uses it too).
+  packagingOptions {
+    excludes += ["**/libc++_shared.so"]
+  }
+  sourceSets {
+    main {
+      assets.srcDirs += generatedAssets
+    }
+  }
+}
