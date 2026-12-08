@@ -93,7 +93,7 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
       check, Google + Expo accounts
 - [x] Icon, splash and Play feature graphic (2026-12-08): board corner with king, queen, rook and
       knight; all images from
-      `docs/brand/make-icons.mjs`; build 1.0.0 (2) carries it to TestFlight
+      `docs/brand/make-icons.mjs`; build 1.0.0 (2) carries it to TestFlight; build 3 adds the source link
 - [x] Rename to Matewise (2026-12-08): `app.json` name/slug/scheme, bundle id `app.matewise.ios`,
       package `app.matewise.android`, screens, web demo and READMEs; storage keys unchanged. The ids
       can still change until the first store upload. Repo and Vercel project renames are separate.
