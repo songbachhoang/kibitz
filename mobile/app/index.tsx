@@ -9,7 +9,8 @@ import { CLASS_LABEL, reviewGame } from '@lib/analysis';
 import { parseGame } from '@lib/pgn';
 import type { MoveReview, Review } from '@lib/types';
 import type { Engine } from '@lib/uci';
-import { Stack } from 'expo-router';
+import { setLessonSource } from '@/lib/lesson-source';
+import { router, Stack } from 'expo-router';
 import * as React from 'react';
 import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
 import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
@@ -161,6 +162,15 @@ export default function EngineCheck() {
                   </Text>
                 </View>
               ))}
+            </CardContent>
+            <CardContent>
+              <Button
+                onPress={() => {
+                  setLessonSource(SAMPLE_GAME, review);
+                  router.push('/lesson');
+                }}>
+                <Text>Make it a lesson</Text>
+              </Button>
             </CardContent>
           </Card>
         )}

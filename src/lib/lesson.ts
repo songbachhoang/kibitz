@@ -1,0 +1,336 @@
+// Turns a finished review into a lesson for one player, the way a coach would annotate the game:
+// the story of the game phase by phase, the two or three moments that decided it (to replay as
+// "find the move"), and one takeaway. Everything comes from the review; nothing is searched again.
+import { forSide, playLine } from "./analysis";
+import { features, type Theme } from "./positional";
+import type { MoveClass, MoveReview, PositionEval, Review, Side } from "./types";
+import { NAME } from "./tactics";
+
+export type Phase = MoveReview["phase"];
+
+export type Chapter = {
+  phase: Phase;
+  fromMove: number;
+  toMove: number;
+  /** Evaluation at the end of the chapter, in chess-book symbols (=, ±, −+ …). */
+  symbol: string;
+  text: string;
+};
+
+export type TurningPoint = {
+  /** "mistake": find the move you should have played. "highlight": find the strong move you did play. */
+  kind: "mistake" | "highlight";
+  ply: number;
+  /** "42…Bxd5" */
+  label: string;
+  mark: string;
+  cls: MoveClass;
+  phase: Phase;
+  /** Position to solve, with `side` to move. */
+  fen: string;
+  played: { san: string; uci: string };
+  answer?: { san: string; uci: string; piece: string; from: string; to: string; fenAfter: string };
+  /** The annotation, shown once the move is found or revealed. */
+  note: string;
+  /** The engine's line from the position, numbered like a book. */
+  line?: string;
+  symbolBefore: string;
+  symbolAfter: string;
+  winBefore: number;
+  winAfter: number;
+  theme?: Theme;
+};
+
+export type Lesson = {
+  side: Side;
+  result: "won" | "lost" | "drew" | "unfinished";
+  title: string;
+  subtitle: string;
+  chapters: Chapter[];
+  turningPoints: TurningPoint[];
+  takeaway: { theme: Theme | "clean"; heading: string; principle: string; count: number; total: number };
+};
+
+export const MARK: Partial<Record<MoveClass, string>> = { blunder: "??", mistake: "?", inaccuracy: "?!", great: "!", brilliant: "!!" };
+
+/** What each theme is called and the principle a coach would leave you with. */
+export const THEMES: Record<Theme, { noun: string; principle: string }> = {
+  "loose-piece": {
+    noun: "Loose pieces",
+    principle: "Before each move, count your undefended pieces. Loose pieces are what forks and double attacks feed on.",
+  },
+  fork: {
+    noun: "A fork",
+    principle: "Before you move, check the squares an enemy knight or queen can reach next. If two of your pieces share one of them, move one first.",
+  },
+  pin: {
+    noun: "A pin",
+    principle: "Don't leave a piece in front of your king or queen on an open line. If it's pinned, break the pin before it costs material.",
+  },
+  skewer: {
+    noun: "A skewer",
+    principle: "Keep your king and queen off lines an enemy rook, bishop or queen can reach, especially with another valuable piece behind them.",
+  },
+  "back-rank": {
+    noun: "The back rank",
+    principle: "Give your king an escape square with a pawn move like h3 before your back rank gets crowded.",
+  },
+  "king-attack": {
+    noun: "An attack on your king",
+    principle: "When enemy pieces gather near your king, look at their checks and captures first, and defend before going after material.",
+  },
+  "missed-tactic": {
+    noun: "Missed tactics",
+    principle: "On every move, look at checks, captures and threats first. Your opponent's last move may have left something hanging.",
+  },
+  "bad-trade": {
+    noun: "Losing trades",
+    principle: "Before you capture, count attackers and defenders on that square. A capture is only free when you have more of them.",
+  },
+  "king-safety": {
+    noun: "A weakened king",
+    principle: "Keep the pawns in front of your castled king. Each pawn push there leaves holes that don't come back.",
+  },
+  pawns: {
+    noun: "Pawn weaknesses",
+    principle: "Pawns can't move back. Before a pawn move, ask what weakness it leaves and whose passed pawn it creates.",
+  },
+  activity: {
+    noun: "Passive pieces",
+    principle: "Put your pieces where they have the most squares: knights on outposts, rooks on open files. A passive piece plays like a piece down.",
+  },
+  development: {
+    noun: "Slow development",
+    principle: "In the opening, bring out your knights and bishops and castle before going after pawns.",
+  },
+  "endgame-king": {
+    noun: "A passive king in the endgame",
+    principle: "In the endgame the king is a fighting piece. Bring it to the centre early.",
+  },
+  prophylaxis: {
+    noun: "Your opponent's plans",
+    principle: "Before each quiet move, ask what your opponent wants to do next, and stop that first.",
+  },
+};
+
+const BAD: MoveClass[] = ["blunder", "mistake", "inaccuracy"];
+
+/** "42…Bxd5", "43.Nb5+" */
+export function moveLabel(ply: number, san: string) {
+  const n = Math.ceil(ply / 2);
+  return ply % 2 === 1 ? `${n}.${san}` : `${n}…${san}`;
+}
+
+const moveNo = (ply: number) => Math.ceil(ply / 2);
+
+/** Chess-book evaluation symbol for a White-POV score. */
+export function evalSymbol(e: Pick<PositionEval, "cp" | "mate">) {
+  if (e.mate !== undefined) return e.mate > 0 ? "+−" : e.mate < 0 ? "−+" : "=";
+  const cp = e.cp ?? 0;
+  const a = Math.abs(cp);
+  if (a <= 35) return "=";
+  if (a <= 90) return cp > 0 ? "⩲" : "⩱";
+  if (a <= 200) return cp > 0 ? "±" : "∓";
+  return cp > 0 ? "+−" : "−+";
+}
+
+/** The engine's line from a position in book notation: "42…Kb8 43.Nxb6 Kc7". */
+export function bookLine(fen: string, pv: string[], max = 5) {
+  const moves = playLine(fen, pv, max);
+  return moves
+    .map((m, i) => {
+      const n = Number(m.before.split(" ")[5]);
+      return m.color === "w" ? `${n}.${m.san}` : i === 0 ? `${n}…${m.san}` : m.san;
+    })
+    .join(" ");
+}
+
+function stateWord(win: number) {
+  if (win >= 90) return "winning";
+  if (win >= 65) return "better";
+  if (win > 35) return "about equal";
+  if (win > 10) return "worse";
+  return "losing";
+}
+
+function resultFor(result: string, side: Side): Lesson["result"] {
+  if (result === "1/2-1/2") return "drew";
+  if (result === "1-0") return side === "w" ? "won" : "lost";
+  if (result === "0-1") return side === "b" ? "won" : "lost";
+  return "unfinished";
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function materialLine(fen: string, side: Side) {
+  const diff = features(fen, side).material - features(fen, side === "w" ? "b" : "w").material;
+  if (diff === 0) return "level on material";
+  return diff > 0 ? `with you ${plural(diff, "pawn")} up in material` : `with you ${plural(-diff, "pawn")} down in material`;
+}
+
+/** Consecutive runs of moves in the same phase. */
+function phases(moves: MoveReview[]) {
+  const runs: MoveReview[][] = [];
+  for (const m of moves) {
+    const last = runs.at(-1);
+    if (last && last[0].phase === m.phase) last.push(m);
+    else runs.push([m]);
+  }
+  return runs;
+}
+
+function pickTurningPoints(mine: MoveReview[], evals: PositionEval[]) {
+  // A turning point changes the game: a big loss while the game was still open. Losses in a position
+  // that was already lost, or that stays winning, count for less.
+  const score = (m: MoveReview) => m.loss * (m.winBefore >= 15 && m.winAfter <= 92 ? 1 : 0.3);
+  let pool = mine.filter((m) => (m.cls === "blunder" || m.cls === "mistake") && m.loss >= 10);
+  if (!pool.length) pool = mine.filter((m) => m.cls === "inaccuracy" && m.loss >= 5);
+  // Two moves in a row with the same better move are one idea missed twice: teach it once.
+  const picked: MoveReview[] = [];
+  for (const m of [...pool].sort((a, b) => score(b) - score(a))) {
+    if (picked.length === 3) break;
+    const same = picked.some((p) => Math.abs(p.ply - m.ply) <= 4 && evals[p.ply - 1].best === evals[m.ply - 1].best);
+    if (!same) picked.push(m);
+  }
+  return picked.sort((a, b) => a.ply - b.ply);
+}
+
+function turningPoint(m: MoveReview, evals: PositionEval[], kind: TurningPoint["kind"]): TurningPoint {
+  const before = evals[m.ply - 1];
+  const after = evals[m.ply];
+  const fen = before.fen;
+  const answerUci = kind === "mistake" ? before.best : m.uci;
+  const answerMove = answerUci ? playLine(fen, [answerUci], 1)[0] : undefined;
+  const label = moveLabel(m.ply, m.san);
+  const mark = MARK[m.cls] ?? "";
+  return {
+    kind,
+    ply: m.ply,
+    label,
+    mark,
+    cls: m.cls,
+    phase: m.phase,
+    fen,
+    played: { san: m.san, uci: m.uci },
+    answer: answerMove
+      ? { san: answerMove.san, uci: answerMove.lan, piece: NAME[answerMove.piece], from: answerMove.from, to: answerMove.to, fenAfter: answerMove.after }
+      : undefined,
+    note: `${label}${mark} ${m.explanation ?? ""}`.trim(),
+    line: before.pv.length ? bookLine(fen, before.pv) : undefined,
+    symbolBefore: evalSymbol(before),
+    symbolAfter: evalSymbol(after),
+    winBefore: m.winBefore,
+    winAfter: m.winAfter,
+    theme: m.theme,
+  };
+}
+
+function chapterText(run: MoveReview[], side: Side, review: Review, tps: TurningPoint[], isLast: boolean) {
+  const { evals } = review;
+  const first = run[0];
+  const last = run.at(-1)!;
+  const mine = run.filter((m) => m.color === side);
+  const startWin = forSide(evals[first.ply - 1], side);
+  const endWin = forSide(evals[last.ply], side);
+  const parts: string[] = [];
+  const tp = tps.filter((t) => t.ply >= first.ply && t.ply <= last.ply);
+  const best = mine.find((m) => m.cls === "brilliant") ?? mine.find((m) => m.cls === "great");
+  const worst = [...mine].filter((m) => BAD.includes(m.cls)).sort((a, b) => b.loss - a.loss)[0];
+
+  if (first.phase === "opening") {
+    if (review.opening) parts.push(`${review.opening.name} (${review.opening.eco}).`);
+    if (review.bookPlies) parts.push(`You followed known theory for ${plural(Math.ceil(review.bookPlies / 2), "move")}.`);
+    const f = features(evals[last.ply].fen, side);
+    if (f.castled && f.undeveloped === 0) parts.push(`By move ${moveNo(last.ply)} you had castled and developed your pieces.`);
+    else {
+      const gaps = [!f.castled && "your king hadn't castled", f.undeveloped > 0 && `${plural(f.undeveloped, "minor piece")} ${f.undeveloped === 1 ? "was" : "were"} still at home`].filter(Boolean);
+      if (gaps.length) parts.push(`By move ${moveNo(last.ply)}, ${gaps.join(" and ")}.`);
+    }
+    parts.push(`You came out of the opening ${stateWord(endWin)}.`);
+  } else if (first.phase === "middlegame") {
+    const went = `You went into the middlegame ${stateWord(startWin)}`;
+    parts.push(isLast ? `${went}, and the game was decided there.` : `${went} and came out ${stateWord(endWin)}.`);
+  } else {
+    parts.push(`The endgame started ${materialLine(evals[first.ply - 1].fen, side)}.`);
+    if (!isLast) parts.push(`You left it ${stateWord(endWin)}.`);
+  }
+
+  if (tp.length) parts.push(`${tp.length === 1 ? "It turned on" : "It turned on these moves:"} ${tp.map((t) => `${t.label}${t.mark}`).join(", ")}.`);
+  else if (worst && worst.loss >= 5) parts.push(`Your slip: ${moveLabel(worst.ply, worst.san)}${MARK[worst.cls] ?? ""}.`);
+  if (best) parts.push(`Your best moment: ${moveLabel(best.ply, best.san)}${MARK[best.cls]}.`);
+  return parts.join(" ");
+}
+
+/** A lesson for `side` from a finished review. `result` is the PGN result ("1-0", "0-1", "1/2-1/2", "*"). */
+export function buildLesson(review: Review, side: Side, result: string): Lesson {
+  const { moves, evals } = review;
+  const mine = moves.filter((m) => m.color === side && m.cls !== "book");
+  const res = resultFor(result, side);
+
+  const bad = pickTurningPoints(mine, evals);
+  // A puzzle needs an answer to check against; skip any position the engine gave no playable move for.
+  const solvable = (t: TurningPoint) => !!t.answer;
+  let turningPoints = bad.map((m) => turningPoint(m, evals, "mistake")).filter(solvable);
+  if (!turningPoints.length) {
+    const highlights = mine.filter((m) => m.cls === "brilliant" || m.cls === "great");
+    turningPoints = highlights.map((m) => turningPoint(m, evals, "highlight")).filter(solvable).slice(0, 3);
+  }
+
+  const runs = phases(moves);
+  const chapters: Chapter[] = runs.map((run, i) => {
+    const last = run.at(-1)!;
+    return {
+      phase: run[0].phase,
+      fromMove: moveNo(run[0].ply),
+      toMove: moveNo(last.ply),
+      symbol: evalSymbol(evals[last.ply]),
+      text: chapterText(run, side, review, turningPoints.filter((t) => t.kind === "mistake"), i === runs.length - 1),
+    };
+  });
+  if (chapters.length && res !== "unfinished") {
+    const end = { won: "You won.", lost: "You lost.", drew: "It ended in a draw." }[res];
+    chapters[chapters.length - 1].text += ` ${end}`;
+  }
+
+  // The takeaway: the theme behind most of the lost winning chances.
+  // Reviews saved before themes existed have none: count those under the general habit.
+  const flagged = mine.filter((m) => BAD.includes(m.cls));
+  const themeOf = (m: MoveReview): Theme => m.theme ?? "prophylaxis";
+  const weight = new Map<Theme, number>();
+  for (const m of flagged) weight.set(themeOf(m), (weight.get(themeOf(m)) ?? 0) + m.loss);
+  const top = [...weight].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const serious = flagged.filter((m) => m.cls !== "inaccuracy");
+  const wasWinning = mine.some((m) => m.winBefore >= 80);
+
+  let title: string;
+  let takeaway: Lesson["takeaway"];
+  if (!top) {
+    title = "A clean game";
+    takeaway = {
+      theme: "clean",
+      heading: "Keep doing this",
+      principle: turningPoints.length
+        ? "No mistakes worth a lesson. Replay your best moments and remember how you found them."
+        : "No mistakes worth a lesson. Play the next one the same way.",
+      count: 0,
+      total: 0,
+    };
+  } else {
+    const { noun, principle } = THEMES[top];
+    if (res === "lost") title = wasWinning ? `${noun} cost you a winning position` : `${noun} decided this game`;
+    else if (res === "drew" && wasWinning) title = `${noun} cost you the win`;
+    else title = `${noun}: the one thing to fix`;
+    const count = flagged.filter((m) => themeOf(m) === top).length;
+    takeaway = { theme: top, heading: noun, principle, count, total: flagged.length };
+  }
+
+  const subtitle = [
+    review.opening ? `${review.opening.eco} ${review.opening.name}` : undefined,
+    plural(serious.length, "mistake"),
+    turningPoints.length ? `${plural(turningPoints.length, "moment")} to replay` : undefined,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return { side, result: res, title, subtitle, chapters, turningPoints, takeaway };
+}
