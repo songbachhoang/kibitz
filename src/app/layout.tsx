@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
-import { SOURCE_URL } from "@/lib/site";
+import { SITE_URL, SOURCE_URL } from "@/lib/site";
 import { RouteProvider } from "@/providers/router-provider";
 import { Theme } from "@/providers/theme";
 import { cx } from "@/utils/cx";
@@ -11,9 +11,12 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "Matewise: free chess game review that teaches", template: "%s · Matewise" },
   description:
     "Unlimited free game reviews for Chess.com and Lichess games. Fix each mistake on the spot and track your patterns over months.",
+  openGraph: { type: "website", siteName: "Matewise" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, colorScheme: "light dark" };

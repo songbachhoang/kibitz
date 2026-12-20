@@ -1,8 +1,9 @@
 // Draws the Matewise icon (a 2×2 board corner with a king, queen, rook and knight) and writes
-// every app icon and splash image from it. Run from the repo root:
+// every app icon and splash image from it, plus the web demo's icons and share image. Run from the
+// repo root:
 //   node docs/brand/make-icons.mjs
 // Needs rsvg-convert and ImageMagick (brew install librsvg imagemagick), and Google Chrome for the
-// Play feature graphic (set CHROME to its binary if it isn't in /Applications).
+// Play feature graphic and the web share image (set CHROME to its binary if it isn't in /Applications).
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -10,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const images = join(here, '../../mobile/assets/images');
+const webApp = join(here, '../../src/app');
+const webPublic = join(here, '../../public/icons');
 const svgDir = join(here, 'svg');
 
 const NAVY = '#1a2747';
@@ -79,9 +82,14 @@ const outputs = [
   { svg: null, art: board({ scale: 1.2, background: 'tile' }), png: join(images, 'favicon.png'), size: 48 },
   // Play Store listing icon: full square, Play applies its own mask.
   { svg: null, art: board({ scale: 1.2, background: 'square' }), png: join(here, 'play-icon-512.png'), size: 512, opaque: true },
+  // Web demo: Apple touch icon (opaque; iOS rounds it) and the web manifest's icons (rounded tile).
+  { svg: null, art: board({ scale: 1.2, background: 'square' }), png: join(webApp, 'apple-icon.png'), size: 180, opaque: true },
+  { svg: null, art: board({ scale: 1.2, background: 'tile' }), png: join(webPublic, 'icon-192.png'), size: 192 },
+  { svg: null, art: board({ scale: 1.2, background: 'tile' }), png: join(webPublic, 'icon-512.png'), size: 512 },
 ];
 
 mkdirSync(svgDir, { recursive: true });
+mkdirSync(webPublic, { recursive: true });
 for (const o of outputs) {
   const svgPath = o.svg ? join(svgDir, o.svg) : join(svgDir, '.tmp.svg');
   writeFileSync(svgPath, o.art);
@@ -99,3 +107,14 @@ execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '-
   '--window-size=1024,500', `--screenshot=${feature}`, `file://${join(here, 'feature-graphic.html')}`], { stdio: 'ignore' });
 execFileSync('magick', [feature, '-alpha', 'off', '-strip', '-define', 'png:exclude-chunk=date,time', `PNG24:${feature}`]);
 console.log('wrote', feature);
+
+// The web demo's favicon (SVG, sharp at any size) is the splash tile.
+writeFileSync(join(webApp, 'icon.svg'), board({ scale: 1.2, background: 'tile' }));
+console.log('wrote', join(webApp, 'icon.svg'));
+
+// Open Graph share image for the web demo (1200×630, no alpha), same layout as the feature graphic.
+const og = join(webApp, 'opengraph-image.png');
+execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
+  '--window-size=1200,630', `--screenshot=${og}`, `file://${join(here, 'og-image.html')}`], { stdio: 'ignore' });
+execFileSync('magick', [og, '-alpha', 'off', '-strip', '-define', 'png:exclude-chunk=date,time', `PNG24:${og}`]);
+console.log('wrote', og);
