@@ -1,3 +1,4 @@
+import { AccuracyRing, IconButton, ScreenHeader, SectionTitle, StreakPill } from '@/components/game-ui';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
@@ -5,20 +6,19 @@ import { Text } from '@/components/ui/text';
 import { LevelCards } from '@/components/level-picker';
 import { NextStepCard, StartHere } from '@/components/start-here';
 import { UsernameForm } from '@/components/username-form';
-import { usePath } from '@/lib/basics-progress';
 import { APP_NAME } from '@/lib/brand';
 import { answerSuggestion, setLevel, useLevel, useLevelPrompt } from '@/lib/level';
 import { hasUsername, SITES, syncGames, updateAccount, useAccount, useMyGames, useSyncState, type MyGame } from '@/lib/my-games';
 import { askForReminders, declineReminders } from '@/lib/notifications';
-import { useDeck, useGames } from '@/lib/store';
+import { useDeck } from '@/lib/store';
+import { useStreak } from '@/lib/streak';
 import { cn } from '@/lib/utils';
 import { SITE_NAME, type Site } from '@lib/importers';
-import { THEMES } from '@lib/lesson';
-import { LEVELS, type Level } from '@lib/levels';
-import { findPattern } from '@lib/pattern';
+import { LEVELS } from '@lib/levels';
 import { deckStatus } from '@lib/srs';
-import { router, Stack } from 'expo-router';
-import { RefreshCw, Settings } from 'lucide-react-native';
+import { THEME } from '@/lib/theme';
+import { router } from 'expo-router';
+import { Flame, RefreshCw, Settings, Swords } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
@@ -39,11 +39,11 @@ export default function Home() {
 function LevelStep() {
   return (
     <>
-      <Stack.Screen options={{ title: APP_NAME, headerLargeTitle: true, headerRight: () => null }} />
       <ScrollView contentContainerClassName="gap-5 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
+        <ScreenHeader title={APP_NAME} />
         <View className="gap-1">
-          <Text className="text-xs text-muted-foreground">Step 1 of 2</Text>
-          <Text className="text-2xl font-semibold tracking-tight">How well do you know chess?</Text>
+          <StepDots step={1} />
+          <Text className="text-2xl font-black tracking-tight">How well do you know chess?</Text>
           <Text className="text-muted-foreground">It decides what comes first. You can change it in Settings.</Text>
         </View>
         <LevelCards onPick={setLevel} />
@@ -60,11 +60,11 @@ function AccountStep() {
   const beginner = account.level === 'beginner';
   return (
     <>
-      <Stack.Screen options={{ title: APP_NAME, headerLargeTitle: true, headerRight: () => null }} />
       <ScrollView contentContainerClassName="gap-5 p-4 pb-12" contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
+        <ScreenHeader title={APP_NAME} />
         <View className="gap-1">
-          <Text className="text-xs text-muted-foreground">Step 2 of 2</Text>
-          <Text className="text-2xl font-semibold tracking-tight">Where do you play?</Text>
+          <StepDots step={2} />
+          <Text className="text-2xl font-black tracking-tight">Where do you play?</Text>
           <Text className="text-muted-foreground">Free reviews of your games, then a lesson from each one.</Text>
         </View>
         {beginner && (
@@ -95,18 +95,18 @@ function AccountStep() {
 function LearnHome() {
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: 'Learn to play',
-          headerLargeTitle: true,
-          headerRight: () => (
-            <Pressable onPress={() => router.push('/settings')} hitSlop={10} accessibilityLabel="Settings">
-              <Icon as={Settings} size={20} className="text-foreground" />
-            </Pressable>
-          ),
-        }}
-      />
       <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
+        <ScreenHeader
+          title="Learn to play"
+          right={
+            <>
+              <StreakPill onPress={() => router.push('/you')} />
+              <IconButton onPress={() => router.push('/settings')} accessibilityLabel="Settings">
+                <Icon as={Settings} size={20} className="text-foreground" />
+              </IconButton>
+            </>
+          }
+        />
         <StartHere />
         <Card className="gap-3 py-4">
           <CardHeader className="px-4">
@@ -146,33 +146,31 @@ function YourGames() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: 'Your games',
-          headerLargeTitle: true,
-          headerRight: () => (
-            <View className="flex-row items-center gap-4">
-              <Pressable onPress={refresh} disabled={sync.busy} hitSlop={10} accessibilityLabel="Check for new games">
-                <Icon as={RefreshCw} size={20} className={cn('text-foreground', sync.busy && 'opacity-40')} />
-              </Pressable>
-              <Pressable onPress={() => router.push('/settings')} hitSlop={10} accessibilityLabel="Settings">
-                <Icon as={Settings} size={20} className="text-foreground" />
-              </Pressable>
-            </View>
-          ),
-        }}
-      />
       <FlatList
         data={shown}
         keyExtractor={(g) => g.id}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerClassName="px-4 pb-12"
-        refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} />}
+        contentContainerClassName="gap-2.5 px-4 pb-12"
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} tintColor={THEME.dark.mutedForeground} />}
         ListHeaderComponent={
-          <View className="gap-3 pb-2 pt-2">
+          <View className="gap-3 pb-1">
+            <ScreenHeader
+              title="Games"
+              right={
+                <>
+                  <StreakPill onPress={() => router.push('/you')} />
+                  <IconButton onPress={refresh} disabled={sync.busy} accessibilityLabel="Check for new games">
+                    <Icon as={RefreshCw} size={18} className={cn('text-foreground', sync.busy && 'opacity-40')} />
+                  </IconButton>
+                  <IconButton onPress={() => router.push('/settings')} accessibilityLabel="Settings">
+                    <Icon as={Settings} size={18} className="text-foreground" />
+                  </IconButton>
+                </>
+              }
+            />
+            <NextUp games={shown} due={deckStatus(deck, Date.now()).due.length} />
             <LevelPrompt />
             {level === 'beginner' && <NextStepCard />}
-            <TrainingCard due={deckStatus(deck, Date.now()).due.length} level={level} />
             {deck.length > 0 && account.reminders === undefined && <ReminderPrompt />}
             {SITES.map((s) =>
               sync.errors[s] ? (
@@ -182,10 +180,10 @@ function YourGames() {
               ) : null
             )}
             {both && <SiteFilter value={site} onChange={setSite} />}
+            {shown.length > 0 && <SectionTitle>Recent games</SectionTitle>}
           </View>
         }
         renderItem={({ item }) => <GameRow game={item} />}
-        ItemSeparatorComponent={() => <View className="h-px bg-border" />}
         ListEmptyComponent={
           sync.busy ? (
             <View className="items-center gap-3 py-12">
@@ -209,31 +207,6 @@ function YourGames() {
         }
       />
     </>
-  );
-}
-
-function TrainingCard({ due, level }: { due: number; level: Level }) {
-  const pattern = findPattern(useGames());
-  const path = usePath();
-  // What the card says when nothing is due depends on what your level does first.
-  const idle =
-    level === 'beginner'
-      ? path.finished
-        ? "Easy puzzles, basic checkmates, and every school when you're ready."
-        : `Start here: ${path.done} of ${path.total} steps done, plus easy puzzles.`
-      : level === 'club' && pattern.ready && pattern.theme
-        ? `Your pattern: ${THEMES[pattern.theme].noun.toLowerCase()}. Opening trainer and endgames.`
-        : 'Your pattern, practice puzzles and the concept library.';
-  return (
-    <Pressable onPress={() => router.push('/train')} accessibilityRole="button">
-      <Card className={cn('flex-row items-center justify-between gap-2 px-4 py-4', due > 0 && 'border-primary')}>
-        <View className="flex-1 gap-0.5">
-          <CardTitle>{due ? `${plural(due, 'mistake')} to review today` : 'Training'}</CardTitle>
-          <CardDescription>{due ? 'Replay the moments from your games that are due.' : idle}</CardDescription>
-        </View>
-        <Text className="font-medium text-muted-foreground">Training ›</Text>
-      </Card>
-    </Pressable>
   );
 }
 
@@ -317,7 +290,7 @@ function ReminderPrompt() {
 function SiteFilter({ value, onChange }: { value: Site | 'all'; onChange: (v: Site | 'all') => void }) {
   const options: (Site | 'all')[] = ['all', ...SITES];
   return (
-    <View className="flex-row rounded-lg bg-secondary p-1">
+    <View className="flex-row rounded-xl bg-secondary p-1">
       {options.map((o) => (
         <Pressable
           key={o}
@@ -325,8 +298,8 @@ function SiteFilter({ value, onChange }: { value: Site | 'all'; onChange: (v: Si
           accessibilityRole="tab"
           accessibilityState={{ selected: value === o }}
           // Only the colour changes with the selection: NativeWind can't add shadow classes at runtime.
-          className={cn('flex-1 items-center rounded-md py-1.5', value === o ? 'bg-background' : 'bg-transparent')}>
-          <Text className={cn('text-sm font-medium', value !== o && 'text-muted-foreground')}>{o === 'all' ? 'All' : SITE_NAME[o]}</Text>
+          className={cn('flex-1 items-center rounded-lg py-2', value === o ? 'bg-card' : 'bg-transparent')}>
+          <Text className={cn('text-sm font-bold', value !== o && 'text-muted-foreground')}>{o === 'all' ? 'All' : SITE_NAME[o]}</Text>
         </Pressable>
       ))}
     </View>
@@ -334,10 +307,9 @@ function SiteFilter({ value, onChange }: { value: Site | 'all'; onChange: (v: Si
 }
 
 const OUTCOME_STYLE = {
-  win: { letter: 'W', className: 'bg-green-100 dark:bg-green-950', text: 'text-green-700 dark:text-green-400' },
-  loss: { letter: 'L', className: 'bg-red-100 dark:bg-red-950', text: 'text-red-700 dark:text-red-400' },
-  draw: { letter: 'D', className: 'bg-secondary', text: 'text-muted-foreground' },
-};
+  win: { letter: 'W', className: 'bg-primary/20', text: 'text-primary' },
+  loss: { letter: 'L', className: 'bg-destructive/20', text: 'text-destructive' },
+  draw: { letter: 'D', className: 'bg-secondary', text: 'text-muted-foreground' } };
 
 function GameRow({ game }: { game: MyGame }) {
   const o = game.outcome ? OUTCOME_STYLE[game.outcome] : undefined;
@@ -347,13 +319,13 @@ function GameRow({ game }: { game: MyGame }) {
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/game/[id]', params: { id: game.id } })}
-      className="flex-row items-center gap-3 py-3 active:opacity-60"
+      className="flex-row items-center gap-3 rounded-2xl border-b-4 border-black/30 bg-card p-3 active:mt-[2px] active:border-b-2"
       accessibilityRole="button">
-      <View className={cn('size-9 items-center justify-center rounded-full border border-border', o?.className ?? 'bg-secondary')}>
-        <Text className={cn('text-sm font-semibold', o?.text ?? 'text-muted-foreground')}>{o?.letter ?? '·'}</Text>
+      <View className={cn('size-11 items-center justify-center rounded-xl', o?.className ?? 'bg-secondary')}>
+        <Text className={cn('text-lg font-black', o?.text ?? 'text-muted-foreground')}>{o?.letter ?? '·'}</Text>
       </View>
       <View className="flex-1 gap-0.5">
-        <Text className="font-semibold" numberOfLines={1}>
+        <Text className="font-extrabold" numberOfLines={1}>
           {game.side ? `vs ${opponent}` : opponent}
         </Text>
         <Text className="text-xs text-muted-foreground" numberOfLines={1}>
@@ -361,12 +333,11 @@ function GameRow({ game }: { game: MyGame }) {
         </Text>
       </View>
       {accuracy != null ? (
-        <View className="items-end">
-          <Text className="font-semibold tabular-nums">{accuracy}%</Text>
-          <Text className="text-[11px] text-muted-foreground">accuracy</Text>
-        </View>
+        <AccuracyRing value={accuracy} size={44} />
       ) : (
-        <Text className="font-medium text-muted-foreground">Review ›</Text>
+        <View className="rounded-full bg-primary/15 px-3 py-1.5">
+          <Text className="text-sm font-extrabold text-primary">Review</Text>
+        </View>
       )}
     </Pressable>
   );
@@ -380,4 +351,49 @@ function ago(t: number) {
   if (m < 48 * 60) return `${Math.round(m / 60)}h`;
   if (m < 14 * 24 * 60) return `${Math.round(m / 1440)}d`;
   return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+/** Onboarding progress: two dots, the current one long and green. */
+function StepDots({ step }: { step: 1 | 2 }) {
+  return (
+    <View className="mb-2 flex-row items-center gap-1.5" accessibilityLabel={`Step ${step} of 2`}>
+      {[1, 2].map((n) => (
+        <View key={n} className={cn('h-2 rounded-full', n === step ? 'w-8 bg-primary' : n < step ? 'w-2 bg-primary' : 'w-2 bg-secondary')} />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * The one thing to do next, big: replay the mistakes that are due, else review the newest game not
+ * reviewed yet, else train.
+ */
+function NextUp({ games, due }: { games: MyGame[]; due: number }) {
+  const fresh = games.find((g) => !g.summary);
+  const streak = useStreak();
+  const opponent = fresh && (fresh.side === 'w' ? fresh.black : fresh.side === 'b' ? fresh.white : `${fresh.white} vs ${fresh.black}`);
+  const [title, detail, label, go] = due
+    ? [`${plural(due, 'mistake')} due`, 'Replay the moments from your games before they slip away.', 'Replay them', () => router.push('/review')]
+    : fresh
+      ? [`vs ${opponent}`, `${capitalize(fresh.timeClass) ?? 'Game'} · ${ago(fresh.endTime)} ago · not reviewed yet`, 'Review this game', () => router.push({ pathname: '/game/[id]', params: { id: fresh.id } })]
+      : ['All caught up', 'Every game is reviewed. Keep the streak going with a few puzzles.', 'Train', () => router.push('/train')];
+  return (
+    <View className="gap-4 overflow-hidden rounded-3xl border-b-4 border-primary-lip bg-primary/15 p-5">
+      <View className="flex-row items-center gap-2">
+        <Icon as={due ? Flame : Swords} size={16} className="text-primary" />
+        <Text className="text-xs font-black uppercase tracking-widest text-primary">
+          {due ? 'Due today' : fresh ? 'Next up' : streak.today ? 'Done for today' : 'Keep your streak'}
+        </Text>
+      </View>
+      <View className="gap-1">
+        <Text className="text-2xl font-black tracking-tight" numberOfLines={1}>
+          {title}
+        </Text>
+        <Text className="text-sm text-muted-foreground">{detail}</Text>
+      </View>
+      <Button onPress={go}>
+        <Text>{label}</Text>
+      </Button>
+    </View>
+  );
 }

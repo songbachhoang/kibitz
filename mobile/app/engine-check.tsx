@@ -1,3 +1,4 @@
+import { BOARD_COLORS } from '@/lib/theme';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,7 +26,7 @@ import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
 const DEPTH = REVIEW_DEPTH;
 const RECHECK_DEPTH = REVIEW.recheckDepth;
 const GATE_MS = 10_000;
-const BOARD = { white: '#dfe6f2', black: '#7b93b8' };
+const BOARD = BOARD_COLORS;
 
 type Run = { done: number; total: number; startedAt: number; finishedAt?: number; review?: Review; error?: string };
 
@@ -134,7 +135,7 @@ export default function EngineCheck() {
                   <Text className="text-sm text-muted-foreground">
                     {run.done} of {run.total} positions
                   </Text>
-                  <Text className="text-sm font-medium tabular-nums">{(elapsed / 1000).toFixed(1)} s</Text>
+                  <Text className="text-sm font-bold tabular-nums">{(elapsed / 1000).toFixed(1)} s</Text>
                 </View>
               </>
             )}
@@ -224,7 +225,7 @@ export default function EngineCheck() {
                   <Text className="text-foreground">{CLASS_LABEL[mr.cls]}</Text>
                 </Badge>
               </View>
-              {mr.bestSan && mr.bestSan !== mr.san && <Text className="text-sm text-green-700 dark:text-green-400">Best was {mr.bestSan}</Text>}
+              {mr.bestSan && mr.bestSan !== mr.san && <Text className="text-sm text-primary">Best was {mr.bestSan}</Text>}
               {mr.explanation && <Text className="text-sm text-muted-foreground">{mr.explanation}</Text>}
             </CardContent>
           </Card>

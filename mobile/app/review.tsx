@@ -73,7 +73,7 @@ export default function ReviewScreen() {
           <Progress value={((i + 1) / queue.length) * 100} />
         </View>
         <View className="gap-1">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{card.game}</Text>
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">{card.game}</Text>
           <Text className="text-2xl font-semibold tracking-tight">You played {card.label} here</Text>
           <Text className="text-sm text-muted-foreground">
             {card.puzzle.fen.split(' ')[1] === 'w' ? 'White' : 'Black'} to move.{' '}

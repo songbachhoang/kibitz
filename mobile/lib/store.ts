@@ -3,6 +3,7 @@ import type { GameSummary } from '@lib/pattern';
 import type { Theme } from '@lib/positional';
 import type { Card } from '@lib/srs';
 import Storage from 'expo-sqlite/kv-store';
+import { recordActivity } from './streak';
 import * as React from 'react';
 
 // What Matewise keeps on the phone (SQLite key-value, no server): the review deck of your turning
@@ -53,6 +54,7 @@ function get<T>(key: string, fallback: T): T {
 
 function set<T>(key: string, value: T) {
   Storage.setItemSync(key, JSON.stringify(value));
+  recordActivity(); // anything saved here is training done today
   cache.set(key, value);
   listeners.forEach((l) => l());
 }

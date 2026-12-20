@@ -35,7 +35,7 @@ export default function AboutScreen() {
               accessibilityRole="link"
               onPress={() => Linking.openURL(l.url).catch(() => {})}
               className={`px-4 py-3 active:bg-secondary ${i ? 'border-t border-border' : ''}`}>
-              <Text className="font-medium text-primary">{l.title}</Text>
+              <Text className="font-bold text-primary">{l.title}</Text>
             </Pressable>
           ))}
         </Card>
@@ -44,7 +44,7 @@ export default function AboutScreen() {
             accessibilityRole="link"
             onPress={() => Linking.openURL(APP_SOURCE_URL).catch(() => {})}
             className="gap-0.5 px-4 py-3 active:bg-secondary">
-            <Text className="font-medium">Free software</Text>
+            <Text className="font-bold">Free software</Text>
             <Text className="text-sm text-muted-foreground">
               {APP_NAME} is open source under the GPL, version 3 or later: you can read, change and share its code.
             </Text>
@@ -52,7 +52,7 @@ export default function AboutScreen() {
           </Pressable>
         </Card>
         <View className="gap-2">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Built with</Text>
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Built with</Text>
           <Card className="gap-0 py-1">
             {CREDITS.map((c, i) => (
               <Pressable
@@ -60,7 +60,7 @@ export default function AboutScreen() {
                 accessibilityRole="link"
                 onPress={() => Linking.openURL(c.url).catch(() => {})}
                 className={`gap-0.5 px-4 py-3 active:bg-secondary ${i ? 'border-t border-border' : ''}`}>
-                <Text className="font-medium">{c.title}</Text>
+                <Text className="font-bold">{c.title}</Text>
                 <Text className="text-sm text-muted-foreground">{c.body}</Text>
                 <Text className="text-sm text-primary underline">{c.link}</Text>
               </Pressable>

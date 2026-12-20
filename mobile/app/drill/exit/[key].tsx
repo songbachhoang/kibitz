@@ -56,7 +56,7 @@ export default function ExitDrillScreen() {
       <Stack.Screen options={{ title: 'Your exits' }} />
       <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-1">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{group.opening ?? 'Your games'}</Text>
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">{group.opening ?? 'Your games'}</Text>
           <Text className="text-2xl font-semibold tracking-tight">Find the book move</Text>
           <Text className="text-sm text-muted-foreground">
             {numbered(exit.moves.join(' '))}. You played {group.played.map((san) => moveLabel(exit.ply, san)).join(' or ')} here in{' '}
@@ -108,7 +108,7 @@ export default function ExitDrillScreen() {
         )}
 
         <View className="gap-1">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">From your games</Text>
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">From your games</Text>
           {group.games.map((g) => (
             <Text key={g.gameId} className="text-sm text-muted-foreground">
               {g.title}

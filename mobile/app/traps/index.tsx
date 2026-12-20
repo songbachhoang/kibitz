@@ -23,7 +23,7 @@ export default function TrapsScreen() {
             Opening traps club players fall into every day. Punish each one on the board, then learn how not to fall for it.
           </Text>
           <View className="flex-row justify-between">
-            <Text className="text-sm font-medium">Traps you've punished</Text>
+            <Text className="text-sm font-bold">Traps you've punished</Text>
             <Text className="text-sm tabular-nums text-muted-foreground">
               {found}/{TRAPS.length}
             </Text>
@@ -44,11 +44,11 @@ export default function TrapsScreen() {
                     onPress={() => router.push(`/traps/${t.id}`)}
                     className={`gap-0.5 px-4 py-3 active:bg-secondary ${i ? 'border-t border-border' : ''}`}>
                     <View className="flex-row justify-between gap-2">
-                      <Text className="flex-1 font-medium">{t.name}</Text>
+                      <Text className="flex-1 font-bold">{t.name}</Text>
                       {progress[t.id]?.found && <Text className="text-sm text-muted-foreground">✓ punished</Text>}
                     </View>
                     <Text className="text-sm text-muted-foreground">
-                      <Text className="text-sm font-medium text-muted-foreground">{LEVEL_TAG[TRAP_LEVEL[t.id]]} · </Text>
+                      <Text className="text-sm font-bold text-muted-foreground">{LEVEL_TAG[TRAP_LEVEL[t.id]]} · </Text>
                       {t.opening}
                     </Text>
                   </Pressable>

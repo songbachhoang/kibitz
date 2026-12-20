@@ -52,7 +52,7 @@ export default function ConceptScreen() {
           </Text>
         ))}
         <View className="gap-1.5 rounded-lg bg-secondary p-3">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">How to spot it</Text>
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">How to spot it</Text>
           {c.spot.map((s, i) => (
             <Text key={i} className="text-sm">
               • {s}
@@ -68,7 +68,7 @@ export default function ConceptScreen() {
         )}
         {ex && 'puzzleTag' in ex && puzzle && (
           <View className="gap-2">
-            <Text className="font-medium">
+            <Text className="font-bold">
               Try it: {puzzle.fen.split(' ')[1] === 'w' ? 'White' : 'Black'} to play. {ex.caption}
             </Text>
             <PuzzleBoard key={puzzle.id} puzzle={puzzle} size={boardSize} outcome={outcome} onDone={setOutcome} />

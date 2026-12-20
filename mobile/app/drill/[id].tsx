@@ -78,7 +78,7 @@ export default function DrillScreen() {
           ))}
         </View>
         <View className="gap-1">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
             Line {i + 1} of {lines.length} · {line.eco}
           </Text>
           <Text className="text-2xl font-semibold tracking-tight">{shortName(line)}</Text>

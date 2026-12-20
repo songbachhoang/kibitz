@@ -25,7 +25,7 @@ export default function TrainerScreen() {
       <ScrollView contentContainerClassName="gap-5 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <Card className="gap-3 py-4">
           <CardHeader className="px-4">
-            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your exits</Text>
+            <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your exits</Text>
             {exits.games === 0 ? (
               <CardDescription>Make lessons from your games: the moves where you left the book show up here, ready to drill.</CardDescription>
             ) : counts.yours === 0 ? (
@@ -49,7 +49,7 @@ export default function TrainerScreen() {
             <CardContent className="gap-0 px-0">
               {exits.groups.slice(0, SHOWN).map((g) => (
                 <Pressable key={g.key} onPress={() => router.push(`/drill/exit/${g.key}`)} className="gap-0.5 border-t border-border px-4 py-3 active:bg-secondary">
-                  <Text className="font-medium">
+                  <Text className="font-bold">
                     You left the book at move {Math.floor(g.exit.ply / 2) + 1} in {plural(g.games.length, 'game')}
                   </Text>
                   <Text className="text-sm text-muted-foreground" numberOfLines={2}>

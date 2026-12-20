@@ -44,7 +44,7 @@ export default function EndgameScreen() {
           <Text className="text-center text-sm text-muted-foreground">{e.key.caption}</Text>
         </View>
         <View className="gap-1.5 rounded-lg bg-secondary p-3">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your goal</Text>
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your goal</Text>
           <Text className="text-sm">{goalText(e)}</Text>
           {stats?.doneAt ? (
             <Text className="text-sm text-muted-foreground">

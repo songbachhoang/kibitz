@@ -6,6 +6,7 @@ import type { GameMeta, Review, Side } from '@lib/types';
 import Storage from 'expo-sqlite/kv-store';
 import * as React from 'react';
 import { db, sqliteEvalCache } from './db';
+import { recordActivity } from './streak';
 import { REVIEW, REVIEW_DEPTH } from './review-settings';
 
 // Your own games: the Chess.com / Lichess usernames you gave (kept on this phone, sent only to that
@@ -182,6 +183,7 @@ function summarize(review: Review): GameSummary {
 }
 
 export function saveReview(id: string, review: Review) {
+  recordActivity();
   db.runSync('UPDATE games SET review = ?, summary = ? WHERE id = ?', JSON.stringify(review), JSON.stringify(summarize(review)), id);
   changed();
 }

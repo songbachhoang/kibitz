@@ -45,7 +45,7 @@ export function UsernameForm({ submitLabel, onSaved }: { submitLabel: string; on
     <View className="gap-4">
       {SITES.map((site) => (
         <View key={site} className="gap-1.5">
-          <Text className="text-sm font-medium">{SITE_NAME[site]} username</Text>
+          <Text className="text-sm font-bold">{SITE_NAME[site]} username</Text>
           <Input
             // Uncontrolled: with `value`, a busy JS thread (the engine loading at launch) writes an
             // older value back over what was just typed, dropping letters.

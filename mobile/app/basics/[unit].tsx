@@ -37,7 +37,7 @@ export default function UnitScreen() {
               <View className={`size-6 items-center justify-center rounded-full border ${item.done ? 'border-primary bg-primary' : 'border-border'}`}>
                 <Text className={`text-xs font-semibold ${item.done ? 'text-primary-foreground' : 'text-muted-foreground'}`}>{item.done ? '✓' : i + 1}</Text>
               </View>
-              <Text className="flex-1 font-medium">{item.title}</Text>
+              <Text className="flex-1 font-bold">{item.title}</Text>
               {item.aside && <Text className="text-sm tabular-nums text-muted-foreground">{item.aside}</Text>}
             </Pressable>
           ))}

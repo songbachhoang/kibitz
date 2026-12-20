@@ -2,12 +2,12 @@ import '@/global.css';
 
 import { Retention } from '@/components/retention';
 import { EngineHost } from '@/engine/native-engine';
-import { NAV_THEME } from '@/lib/theme';
+import { NAV_THEME, ROUNDED, THEME } from '@/lib/theme';
 import { PortalHost } from '@rn-primitives/portal';
 import { Stack } from 'expo-router';
 import { ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'nativewind';
+import { colorScheme } from 'nativewind';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 export {
@@ -15,14 +15,27 @@ export {
   ErrorBoundary,
 } from 'expo-router';
 
-export default function RootLayout() {
-  const { colorScheme } = useColorScheme();
+// The app is dark-only: the night-board palette in global.css.
+colorScheme.set('dark');
 
+const night = THEME.dark;
+
+export default function RootLayout() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider value={NAV_THEME[colorScheme ?? 'light']}>
-        <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-        <Stack>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: night.background }}>
+      <ThemeProvider value={NAV_THEME.dark}>
+        <StatusBar style="light" />
+        <Stack
+          screenOptions={{
+            headerStyle: { backgroundColor: night.background },
+            headerShadowVisible: false,
+            headerTintColor: night.foreground,
+            headerTitleStyle: { fontFamily: ROUNDED, fontWeight: '800' },
+            headerLargeTitleStyle: { fontFamily: ROUNDED, fontWeight: '900' },
+            headerBackButtonDisplayMode: 'minimal',
+            contentStyle: { backgroundColor: night.background },
+          }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
           {/* Declared here so it opens as a sheet: options set inside the screen arrive after the push. */}
           <Stack.Screen name="settings" options={{ title: 'Settings', presentation: 'modal' }} />
         </Stack>

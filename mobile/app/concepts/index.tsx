@@ -16,16 +16,16 @@ export default function ConceptsScreen() {
       <ScrollView contentContainerClassName="gap-5 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         {GROUPS.map((group) => (
           <View key={group} className="gap-2">
-            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{group}</Text>
+            <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">{group}</Text>
             <Card className="gap-0 py-1">
               {forLevel(CONCEPTS.filter((c) => c.group === group), (c) => CONCEPT_LEVEL[c.id], level).map((c, i) => (
                 <Pressable
                   key={c.id}
                   onPress={() => router.push(`/concepts/${c.id}`)}
                   className={`gap-0.5 px-4 py-3 active:bg-secondary ${i ? 'border-t border-border' : ''}`}>
-                  <Text className="font-medium">{c.title}</Text>
+                  <Text className="font-bold">{c.title}</Text>
                   <Text className="text-sm text-muted-foreground">
-                    <Text className="text-sm font-medium text-muted-foreground">{LEVEL_TAG[CONCEPT_LEVEL[c.id]]} · </Text>
+                    <Text className="text-sm font-bold text-muted-foreground">{LEVEL_TAG[CONCEPT_LEVEL[c.id]]} · </Text>
                     {c.summary}
                   </Text>
                 </Pressable>

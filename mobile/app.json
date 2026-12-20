@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "matewise",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -78,10 +78,10 @@
           "image": "./assets/images/splash.png",
           "imageWidth": 120,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#0e1320",
           "dark": {
             "image": "./assets/images/splash.png",
-            "backgroundColor": "#0a0a0a"
+            "backgroundColor": "#0e1320"
           }
         }
       ],

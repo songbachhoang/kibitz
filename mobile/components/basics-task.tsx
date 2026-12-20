@@ -14,7 +14,7 @@ import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-ch
 type Square = Parameters<ChessboardRef['highlight']>[0]['square'];
 // Dark enough to show on both square colours.
 const REACH = 'rgba(15, 23, 42, 0.3)';
-const HINT = 'rgba(250, 204, 21, 0.55)';
+const HINT = 'rgba(255, 200, 61, 0.55)';
 const sq = (uci?: string) => (uci ? { from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square } : null);
 
 export function TaskView({ task, size, onDone }: { task: Task; size: number; onDone: () => void }) {
@@ -107,7 +107,7 @@ function Collect({ task, size, onDone }: { task: CollectTask; size: number; onDo
 
   return (
     <View className="gap-3">
-      <Text className="font-medium">{task.prompt}</Text>
+      <Text className="font-bold">{task.prompt}</Text>
       <View className="items-center">
         <Chessboard ref={board} boardSize={size} fen={task.fen} gestureEnabled={!finished && !busy} colors={BOARD_COLORS} durations={{ move: 120 }} onMove={onMove} />
       </View>
@@ -169,7 +169,7 @@ function MoveGoal({ task, size, onDone }: { task: MoveTask; size: number; onDone
 
   return (
     <View className="gap-3">
-      <Text className="font-medium">{task.prompt}</Text>
+      <Text className="font-bold">{task.prompt}</Text>
       <View className="items-center">
         <Chessboard ref={board} boardSize={size} fen={task.fen} gestureEnabled={!finished && !busy} colors={BOARD_COLORS} durations={{ move: 120 }} onMove={onMove} />
       </View>
@@ -188,7 +188,7 @@ function Quiz({ task, size, onDone }: { task: QuizTask; size: number; onDone: ()
   const right = picked === task.answer;
   return (
     <View className="gap-3">
-      <Text className="font-medium">{task.prompt}</Text>
+      <Text className="font-bold">{task.prompt}</Text>
       <View className="items-center">
         <Chessboard boardSize={size} fen={task.fen} gestureEnabled={false} colors={BOARD_COLORS} />
       </View>

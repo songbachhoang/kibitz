@@ -46,7 +46,7 @@ export default function SettingsScreen() {
   return (
     <ScrollView contentContainerClassName="gap-6 p-4 pb-12" keyboardShouldPersistTaps="handled">
         <View className="gap-3">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your level</Text>
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your level</Text>
           <LevelSegment value={level} onChange={setLevel} />
           <Text className="text-sm text-muted-foreground">
             {LEVELS[level].changes} Switching keeps all your progress.
@@ -54,12 +54,12 @@ export default function SettingsScreen() {
         </View>
 
         <View className="gap-3">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your accounts</Text>
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your accounts</Text>
           <UsernameForm submitLabel="Save" onSaved={() => router.back()} />
         </View>
 
         <View className="gap-3">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Notifications</Text>
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Notifications</Text>
           <Card className="gap-0 py-0">
             <Row
               title="Mistakes to review"
@@ -81,7 +81,7 @@ export default function SettingsScreen() {
         </View>
 
         <View className="gap-2">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">On this phone</Text>
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">On this phone</Text>
           <Text className="text-sm text-muted-foreground">
             {cached.toLocaleString()} positions cached, so games you've reviewed before come back instantly. Nothing is sent anywhere.
           </Text>

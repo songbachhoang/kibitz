@@ -16,10 +16,29 @@ module.exports = {
         primary: {
           DEFAULT: 'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',
+          lip: 'hsl(var(--primary-lip))',
         },
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',
           foreground: 'hsl(var(--secondary-foreground))',
+          lip: 'hsl(var(--secondary-lip))',
+        },
+        gold: {
+          DEFAULT: 'hsl(var(--gold))',
+          lip: 'hsl(var(--gold-lip))',
+        },
+        info: 'hsl(var(--info))',
+        // Move labels: one colour each, used for badges, dots and the note card.
+        move: {
+          brilliant: '#2dd4bf',
+          great: '#5b8cff',
+          best: '#3ccf7e',
+          excellent: '#3ccf7e',
+          good: '#8fb39f',
+          book: '#c9a66b',
+          inaccuracy: '#f5c542',
+          mistake: '#ff8a3d',
+          blunder: '#ff4d57',
         },
         destructive: {
           DEFAULT: 'hsl(var(--destructive))',
@@ -43,6 +62,7 @@ module.exports = {
         },
       },
       borderRadius: {
+        xl: 'calc(var(--radius) + 4px)',
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',

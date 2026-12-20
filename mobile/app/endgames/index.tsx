@@ -33,7 +33,7 @@ export default function EndgamesScreen() {
         </View>
         {groups.map((group) => (
           <View key={group} className="gap-2">
-            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{group}</Text>
+            <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">{group}</Text>
             <Card className="gap-0 py-1">
               {ENDGAMES.filter((e) => e.group === group).map((e, i) => {
                 const s = stats[e.id];
@@ -43,13 +43,13 @@ export default function EndgamesScreen() {
                     onPress={() => router.push(`/endgames/${e.id}`)}
                     className={`gap-0.5 px-4 py-3 active:bg-secondary ${i ? 'border-t border-border' : ''}`}>
                     <View className="flex-row items-center justify-between gap-3">
-                      <Text className="flex-1 font-medium">{e.title}</Text>
-                      <Text className={`text-sm ${s?.doneAt ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>
+                      <Text className="flex-1 font-bold">{e.title}</Text>
+                      <Text className={`text-sm ${s?.doneAt ? 'font-bold text-foreground' : 'text-muted-foreground'}`}>
                         {s?.doneAt ? (e.goal === 'win' ? 'Won ✓' : 'Held ✓') : e.goal === 'win' ? 'Win' : 'Hold'}
                       </Text>
                     </View>
                     <Text className="text-sm text-muted-foreground">
-                      <Text className="text-sm font-medium text-muted-foreground">{LEVEL_TAG[ENDGAME_LEVEL[e.id]]} · </Text>
+                      <Text className="text-sm font-bold text-muted-foreground">{LEVEL_TAG[ENDGAME_LEVEL[e.id]]} · </Text>
                       {e.summary}
                     </Text>
                   </Pressable>

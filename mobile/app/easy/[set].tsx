@@ -59,7 +59,7 @@ export default function EasySetScreen() {
       <Stack.Screen options={{ title: info.title }} />
       <ScrollView ref={scroll} contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-1">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
             Puzzle {i + 1} of {puzzles.length} · {solved} solved
           </Text>
           <Text className="text-2xl font-semibold tracking-tight">You're {side}</Text>

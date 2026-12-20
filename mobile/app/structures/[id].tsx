@@ -46,7 +46,7 @@ export default function StructureScreen() {
         )}
         {openings.length > 0 && (
           <View className="gap-2">
-            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Openings where it comes up</Text>
+            <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Openings where it comes up</Text>
             {openings.map((o) => (
               <Button key={o.id} variant="outline" onPress={() => router.push(`/openings/${o.id}`)}>
                 <Text>{o.name}</Text>
