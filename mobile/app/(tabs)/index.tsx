@@ -371,11 +371,11 @@ function StepDots({ step }: { step: 1 | 2 }) {
 function NextUp({ games, due }: { games: MyGame[]; due: number }) {
   const fresh = games.find((g) => !g.summary);
   const streak = useStreak();
-  const opponent = fresh && (fresh.side === 'w' ? fresh.black : fresh.side === 'b' ? fresh.white : `${fresh.white} vs ${fresh.black}`);
+  const matchup = fresh && (fresh.side === 'w' ? `vs ${fresh.black}` : fresh.side === 'b' ? `vs ${fresh.white}` : `${fresh.white} vs ${fresh.black}`);
   const [title, detail, label, go] = due
     ? [`${plural(due, 'mistake')} due`, 'Replay the moments from your games before they slip away.', 'Replay them', () => router.push('/review')]
     : fresh
-      ? [`vs ${opponent}`, `${capitalize(fresh.timeClass) ?? 'Game'} · ${ago(fresh.endTime)} ago · not reviewed yet`, 'Review this game', () => router.push({ pathname: '/game/[id]', params: { id: fresh.id } })]
+      ? [matchup!, `${capitalize(fresh.timeClass) ?? 'Game'} · ${ago(fresh.endTime)} ago · not reviewed yet`, 'Review this game', () => router.push({ pathname: '/game/[id]', params: { id: fresh.id } })]
       : ['All caught up', 'Every game is reviewed. Keep the streak going with a few puzzles.', 'Train', () => router.push('/train')];
   return (
     <View className="gap-4 overflow-hidden rounded-3xl border-b-4 border-primary-lip bg-primary/15 p-5">
