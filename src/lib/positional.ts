@@ -227,7 +227,13 @@ export function compareFor(bad: string, good: string, side: Color, opts: { openi
   if (theirOutpost)
     out.push({ theme: "activity", text: `stops your opponent's ${NAME[theirOutpost.piece]} settling on ${theirOutpost.square}`, weight: 2 });
   const rook = newOnes(G.rookFiles, B.rookFiles, (x) => x.file)[0]; // by file: a rook already on that file isn't new there
-  if (rook) out.push({ theme: "activity", text: `puts your rook on the ${rook.open ? "open" : "half-open"} ${rook.file}-file`, weight: rook.open ? 2 : 1.5 });
+  if (rook) {
+    // A rook that was already there had its file opened for it (16.e5); one that wasn't moved there.
+    const was = new Chess(bad).get(rook.square);
+    const kind = rook.open ? "open" : "half-open";
+    const text = was && was.type === "r" && was.color === side ? `opens the ${rook.file}-file for your rook` : `puts your rook on the ${kind} ${rook.file}-file`;
+    out.push({ theme: "activity", text, weight: rook.open ? 2 : 1.5 });
+  }
   if (B.bishopPair === false && G.bishopPair && oB.bishopPair === oG.bishopPair)
     out.push({ theme: "activity", text: "keeps your pair of bishops", weight: 1.5 });
   if (B.mobility !== undefined && G.mobility !== undefined && G.mobility - B.mobility >= 8 && G.mobility >= B.mobility * 1.3)

@@ -20,7 +20,9 @@ export function moveAccuracy(loss: number) {
 }
 
 export function classify(loss: number, isBest: boolean): MoveClass {
-  if (isBest && loss < 2) return "best";
+  // The engine's own choice is never a mistake: a dip in its score there is the search changing its
+  // mind between depths, not something the move did wrong.
+  if (isBest) return "best";
   if (loss < 2) return "excellent";
   if (loss < 5) return "good";
   if (loss < 10) return "inaccuracy";

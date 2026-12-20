@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Chess } from "chess.js";
-import { buildMoves, NOTES_VERSION, refreshNotes } from "./analysis";
+import { buildMoves, classify, NOTES_VERSION, refreshNotes } from "./analysis";
 import { formatLine, mateInTwo } from "./explain";
 import { parseGame } from "./pgn";
 import fixtures from "./__fixtures__/reviews.json";
@@ -76,6 +76,13 @@ describe("move notes", () => {
   it("says less when no reason checks out, and shows the line", () => {
     const quiet = flagged(notes("hikaru")).find((m) => m.explanation!.includes("Stockfish prefers"));
     expect(quiet?.explanation).toMatch(/Stockfish prefers \d+(\.|…)\S+ \(then .+\)\.$/);
+  });
+});
+
+describe("labels", () => {
+  it("never flags the engine's own choice, even when its score dips between depths", () => {
+    expect(classify(12, true)).toBe("best");
+    expect(classify(12, false)).toBe("mistake");
   });
 });
 

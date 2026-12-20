@@ -60,6 +60,17 @@ describe("compareFor", () => {
   });
 });
 
+describe("compareFor rook files", () => {
+  it("says a pawn move opens the file for a rook already on it", () => {
+    // White rook on e1 behind the e4 pawn; e5 and exd6 clear the e-file.
+    const closed = "6k1/pp3ppp/3p4/8/4P3/8/PP3PPP/4R1K1 b - - 0 1";
+    const open = "6k1/pp3ppp/8/8/8/8/PP3PPP/4R1K1 b - - 0 1";
+    expect(compareFor(closed, open, "w").map((r) => r.text)).toContain("opens the e-file for your rook");
+    const moved = "6k1/pp3ppp/8/8/8/8/PP3PPP/3R2K1 b - - 0 1";
+    expect(compareFor(moved, open, "w").map((r) => r.text)).toContain("puts your rook on the open e-file");
+  });
+});
+
 describe("compareFor castling", () => {
   const start = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4";
   it("says castling gets the king castled", () => {
