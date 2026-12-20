@@ -14,14 +14,17 @@ import { cn } from '@/lib/utils';
 import { CLASS_LABEL, winPct } from '@lib/analysis';
 import { beginnerHabit, sanWords } from '@lib/levels';
 import { parseGame } from '@lib/pgn';
+import { scenarios, type Scenario, type ScenarioKind } from '@lib/scenarios';
+import { plyLabel } from '@lib/traps';
 import type { MoveClass, MoveReview, PositionEval, Review, Side } from '@lib/types';
 import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Zap } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Crosshair, Play, RotateCcw, Sparkles, TriangleAlert, Zap } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
+import type { Square } from 'chess.js';
 
 // One of your games: reviewed on this phone's Stockfish when you open it (once: the review is saved,
 // and every position's eval is cached), then your accuracy against theirs, the board, and the lesson.
@@ -103,10 +106,31 @@ function GameView({ game }: { game: MyGame }) {
     return () => clearInterval(t);
   }, [running]);
 
+  // A scenario being played on the board ("what Qg4 runs into"), and how far into it.
+  const [scene, setScene] = React.useState<{ s: Scenario; step: number; playing: boolean } | null>(null);
+  const shown = React.useRef<{ s?: Scenario; step: number }>({ step: 0 });
+
   React.useEffect(() => {
+    if (scene) {
+      const m = scene.step > 0 ? scene.s.moves[scene.step - 1] : undefined;
+      const prev = shown.current;
+      // One step forward animates the move; anything else jumps there.
+      if (m && prev.s === scene.s && prev.step === scene.step - 1) board.current?.move({ from: m.from as Square, to: m.to as Square, promotion: m.promotion as never });
+      else board.current?.resetBoard(m ? m.after : scene.s.start, { lastMove: m ? { from: m.from as Square, to: m.to as Square } : null });
+      shown.current = { s: scene.s, step: scene.step };
+      return;
+    }
+    shown.current = { step: 0 };
     const move = ply > 0 ? parsed.moves[ply - 1] : undefined;
     board.current?.resetBoard(parsed.fens[ply], { lastMove: move ? { from: move.from, to: move.to } : null });
-  }, [ply, parsed, review]);
+  }, [ply, parsed, review, scene]);
+
+  // Plays the scenario through on its own, a move a second.
+  React.useEffect(() => {
+    if (!scene?.playing || scene.step >= scene.s.moves.length) return;
+    const t = setTimeout(() => setScene((x) => x && { ...x, step: x.step + 1 }), scene.step === 0 ? 450 : 950);
+    return () => clearTimeout(t);
+  }, [scene]);
 
   const elapsed = run ? (run.finishedAt ?? Date.now()) - run.startedAt : 0;
   const mr = review?.moves[ply - 1];
@@ -121,7 +145,16 @@ function GameView({ game }: { game: MyGame }) {
   const go = (p: number) => {
     const to = Math.max(0, Math.min(total, p));
     if (to !== ply) Haptics.selectionAsync().catch(() => undefined);
+    setScene(null);
     setPly(to);
+  };
+  const lines = review && mr ? scenarios(review, mr, side) : [];
+  // While a scenario is on the board, the arrows step through it instead of the game.
+  const step = (d: number) => {
+    if (!scene) return go(ply + d);
+    const to = Math.max(0, Math.min(scene.s.moves.length, scene.step + d));
+    if (to !== scene.step) Haptics.selectionAsync().catch(() => undefined);
+    setScene({ ...scene, step: to, playing: false });
   };
 
   return (
@@ -157,10 +190,10 @@ function GameView({ game }: { game: MyGame }) {
           <Button variant="secondary" size="icon" onPress={() => go(0)} accessibilityLabel="Start">
             <Icon as={ChevronsLeft} size={22} className="text-foreground" />
           </Button>
-          <Button variant="secondary" className="flex-1" onPress={() => go(ply - 1)} accessibilityLabel="Previous move">
+          <Button variant="secondary" className="flex-1" onPress={() => step(-1)} accessibilityLabel="Previous move">
             <Icon as={ChevronLeft} size={26} className="text-foreground" />
           </Button>
-          <Button variant="secondary" className="flex-1" onPress={() => go(ply + 1)} accessibilityLabel="Next move">
+          <Button variant="secondary" className="flex-1" onPress={() => step(1)} accessibilityLabel="Next move">
             <Icon as={ChevronRight} size={26} className="text-foreground" />
           </Button>
           {moments.length > 0 && nextMoment !== undefined ? (
@@ -174,8 +207,12 @@ function GameView({ game }: { game: MyGame }) {
           )}
         </View>
         <Text className="text-center text-xs font-semibold tabular-nums text-muted-foreground">
-          {ply === 0 ? 'Start position' : `Move ${Math.ceil(ply / 2)} · ${ply} of ${total}`}
-          {moments.length ? ` · ${plural(moments.length, 'key moment')}` : ''}
+          {scene
+            ? `Line · move ${scene.step} of ${scene.s.moves.length}`
+            : ply === 0
+              ? 'Start position'
+              : `Move ${Math.ceil(ply / 2)} · ${ply} of ${total}`}
+          {!scene && moments.length ? ` · ${plural(moments.length, 'key moment')}` : ''}
         </Text>
 
         {run && running && (
@@ -231,7 +268,23 @@ function GameView({ game }: { game: MyGame }) {
                 {beginner ? ` (${sanWords(mr.bestSan)})` : ''}
               </Text>
             )}
+            {lines.length > 0 && !scene && (
+              <View className="mt-1 gap-2">
+                {lines.map((l) => (
+                  <ScenarioButton key={l.kind} scenario={l} onPress={() => setScene({ s: l, step: 0, playing: true })} />
+                ))}
+              </View>
+            )}
           </Card>
+        )}
+
+        {scene && (
+          <ScenarioCard
+            scene={scene}
+            onStep={(n) => setScene({ ...scene, step: n, playing: false })}
+            onReplay={() => setScene({ ...scene, step: 0, playing: true })}
+            onClose={() => setScene(null)}
+          />
         )}
 
         {review && !running && (
@@ -346,3 +399,86 @@ function MoveStrip({ moves, ply, onPick }: { moves: MoveReview[]; ply: number; o
 }
 
 const count = (moves: MoveReview[], side: Side, cls: MoveReview['cls']) => moves.filter((m) => m.color === side && m.cls === cls).length;
+
+const SCENE_LOOK: Record<ScenarioKind, { color: string; icon: typeof Zap }> = {
+  played: { color: '#ff4d57', icon: TriangleAlert },
+  better: { color: '#2ed17a', icon: Sparkles },
+  threat: { color: '#ffc83d', icon: Crosshair },
+};
+
+/** A "what if" line to play on the board, as a button under the note. */
+function ScenarioButton({ scenario, onPress }: { scenario: Scenario; onPress: () => void }) {
+  const look = SCENE_LOOK[scenario.kind];
+  return (
+    <Pressable
+      onPress={() => {
+        Haptics.selectionAsync().catch(() => undefined);
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${scenario.title}: ${scenario.text}`}
+      className="flex-row items-center gap-3 rounded-xl bg-secondary px-3 py-2.5 active:opacity-70">
+      <View style={{ backgroundColor: look.color }} className="size-8 items-center justify-center rounded-lg">
+        <Icon as={look.icon} size={16} className="text-[#0b1020]" />
+      </View>
+      <View className="flex-1">
+        <Text className="font-bold">{scenario.title}</Text>
+        <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+          {scenario.text}
+        </Text>
+      </View>
+      <Icon as={Play} size={16} className="text-muted-foreground" />
+    </Pressable>
+  );
+}
+
+/** The line being played on the board: its moves (tap one to jump there), where it ends, and a way back. */
+function ScenarioCard({
+  scene,
+  onStep,
+  onReplay,
+  onClose,
+}: {
+  scene: { s: Scenario; step: number; playing: boolean };
+  onStep: (n: number) => void;
+  onReplay: () => void;
+  onClose: () => void;
+}) {
+  const { s, step } = scene;
+  const look = SCENE_LOOK[s.kind];
+  const done = step >= s.moves.length;
+  return (
+    <Card className="gap-3 px-4 py-4" style={{ borderLeftWidth: 4, borderLeftColor: look.color }}>
+      <View className="flex-row items-center gap-3">
+        <View style={{ backgroundColor: look.color }} className="size-8 items-center justify-center rounded-lg">
+          <Icon as={look.icon} size={16} className="text-[#0b1020]" />
+        </View>
+        <Text className="flex-1 text-lg font-black">{s.title}</Text>
+      </View>
+      <View className="flex-row flex-wrap gap-1.5">
+        {s.moves.map((m, i) => {
+          const ply = s.fromPly + i;
+          const label = i === 0 || ply % 2 === 1 ? plyLabel(ply, m.san) : m.san;
+          const on = step === i + 1;
+          return (
+            <Pressable key={i} onPress={() => onStep(i + 1)} className={cn('rounded-lg px-2 py-1', on ? 'bg-foreground' : i < step ? 'bg-secondary' : 'bg-secondary/40')}>
+              <Text className={cn('font-bold', on ? 'text-background' : i < step ? 'text-foreground' : 'text-muted-foreground')}>{label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text className={cn('font-bold', done ? '' : 'opacity-0')} style={{ color: look.color }}>
+        Then {s.outcome}.
+      </Text>
+      <View className="flex-row gap-2">
+        <Button variant="secondary" size="sm" className="flex-1" onPress={onReplay}>
+          <Icon as={RotateCcw} size={16} className="text-foreground" />
+          <Text>Replay</Text>
+        </Button>
+        <Button variant="outline" size="sm" className="flex-1" onPress={onClose}>
+          <Text>Back to the game</Text>
+        </Button>
+      </View>
+    </Card>
+  );
+}
