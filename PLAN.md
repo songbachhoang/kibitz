@@ -6,6 +6,26 @@ and build a long-term profile that drives what they train.
 
 Product plan with mock-ups: https://claude.ai/artifact/9pjGpCzKEBooqV7WKsQfjU
 Native app plan, screens and style sample: https://claude.ai/artifact/4t523hxetx8Ypqs288cR66
+Review redesign plan, before/after notes and wireframes: https://claude.ai/artifact/6qrnPccmZa2XtXHzwgjjH1
+
+## 2026-12-20: notes that teach, and a review built around key moments (waiting on Bach's sign-off)
+
+Bach: the move notes are "super generic and not helping", and the review flow isn't good. Found on
+the 4 sample games (20 flagged notes) and a live review in the simulator:
+- notes describe where the better move's piece lands ("puts your queen on h4": 6 of 20), lead with
+  the win-% drop the badge already shows (11 of 20), look one move ahead and count only material
+  (losses under 2 pawns ignored; 17.c3 "you lose your pawn" when the pawn goes on to take a rook),
+  never name the threat or what a move allowed (4…g6 misses the Légal mate the Trap school knows),
+  and sometimes praise things that didn't change ("puts your rook on the open c-file")
+- the review opens mid-game on the first mistake with the note below the fold, steps through every
+  half-move, shows the better move as text only (no arrow, can't play the line), and the lesson is a
+  separate screen with 2–3 screens of text before the first puzzle
+- [ ] **Waiting on Bach:** sign-off on slice A (rule-based notes that follow both engine lines to
+      their payoff, a threat search on flagged moves, reasons by what the better move changes,
+      level wording, "say less when unsure"; checked by printing 20 real games' notes for Bach) and
+      slice B (summary with 2–4 moments → try it first → why, with arrows and Play the line; lesson
+      merged into the review). Also his choice: rules only (recommended) or a cloud model writing
+      from checked facts.
 
 ## 2026-12-06: going native
 
