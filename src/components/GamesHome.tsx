@@ -50,6 +50,11 @@ export function GamesHome() {
   const [notice, setNotice] = useState<string | null>(null);
   const [paste, setPaste] = useState("");
   const [pasteError, setPasteError] = useState<string | null>(null);
+  const [pasting, setPasting] = useState(false);
+  // Returning players (games already saved when the page opened) see the list before the forms on a
+  // phone. Decided once, so the list doesn't jump above the form right after a first import.
+  const [listFirst, setListFirst] = useState<boolean | null>(null);
+  if (listFirst === null && games !== null) setListFirst(games.length > 0);
 
   async function importFor(s: Site, u: string) {
     setBusy(true);
@@ -59,7 +64,11 @@ export function GamesHome() {
       const list = await fetchGames(`/api/import/${s}?u=${encodeURIComponent(u)}`);
       saveSettings({ ...getSettings(), [s]: u });
       upsertMany(list);
-      setNotice(`${list.length} games from ${SITE_NAME[s]} are ready to review.`);
+      setNotice(
+        list.length > 0
+          ? `${list.length} ${list.length === 1 ? "game" : "games"} from ${SITE_NAME[s]} ready to review.`
+          : `No finished games for ${u} on ${SITE_NAME[s]} yet. Play one there, then import again.`,
+      );
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -84,8 +93,13 @@ export function GamesHome() {
     try {
       const id = lichessGameId(text);
       if (id) {
-        const [g] = await fetchGames(`/api/import/lichess-game?id=${id}`);
-        router.push(`/review/${upsertImported(g).id}`);
+        setPasting(true);
+        try {
+          const [g] = await fetchGames(`/api/import/lichess-game?id=${id}`);
+          router.push(`/review/${upsertImported(g).id}`);
+        } finally {
+          setPasting(false);
+        }
         return;
       }
       if (/chess\.com\/(game|analysis)/.test(text) && !text.includes("[")) {
@@ -107,7 +121,7 @@ export function GamesHome() {
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <aside className="flex flex-col gap-6">
+        <aside id="import" className="flex scroll-mt-4 flex-col gap-6">
           <form
             className="rounded-xl bg-primary p-5 shadow-xs ring-1 ring-secondary ring-inset"
             onSubmit={(e) => {
@@ -179,13 +193,13 @@ export function GamesHome() {
               isInvalid={!!pasteError}
               hint={pasteError ?? undefined}
             />
-            <Button type="submit" color="secondary" className="mt-4 w-full">
-              Review this game
+            <Button type="submit" color="secondary" className="mt-4 w-full" isLoading={pasting} isDisabled={pasting}>
+              {pasting ? "Fetching the game…" : "Review this game"}
             </Button>
           </form>
         </aside>
 
-        <section className="min-w-0" aria-labelledby="games-h">
+        <section className={cx("min-w-0", listFirst && "order-first lg:order-none")} aria-labelledby="games-h">
           <div className="overflow-hidden rounded-xl bg-primary shadow-xs ring-1 ring-secondary ring-inset">
             <div className="flex items-center gap-2 border-b border-secondary px-5 py-4">
               <h2 id="games-h" className="text-lg font-semibold text-primary">
@@ -195,6 +209,11 @@ export function GamesHome() {
                 <Badge type="pill-color" color="gray" size="sm">
                   {games.length}
                 </Badge>
+              )}
+              {listFirst && (
+                <a href="#import" className="ml-auto text-sm font-semibold text-brand-secondary hover:text-brand-secondary_hover lg:hidden">
+                  Add games
+                </a>
               )}
             </div>
             {games === null ? (
