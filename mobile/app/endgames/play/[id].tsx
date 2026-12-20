@@ -203,7 +203,7 @@ function Play({ e }: { e: Endgame }) {
           <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
             {e.group} · {e.goal === 'win' ? 'win it' : 'hold it'}
           </Text>
-          <Text className="text-2xl font-semibold tracking-tight">
+          <Text className="text-2xl font-black tracking-tight">
             {user === 'w' ? 'White' : 'Black'} to play and {e.goal === 'win' ? 'win' : 'draw'}
           </Text>
           <Text className="text-sm text-muted-foreground">{goalText(e)}</Text>

@@ -168,7 +168,7 @@ export default function EngineCheck() {
               {(['w', 'b'] as const).map((side) => (
                 <View key={side} className="flex-1 gap-0.5 rounded-lg bg-secondary p-3">
                   <Text className="text-sm text-muted-foreground">{side === 'w' ? meta.white : meta.black}</Text>
-                  <Text className="text-2xl font-semibold tabular-nums">{review.accuracy[side] ?? '–'}%</Text>
+                  <Text className="text-2xl font-black tabular-nums">{review.accuracy[side] ?? '–'}%</Text>
                   <Text className="text-xs text-muted-foreground">
                     {plural(count(side, ['mistake']), 'mistake')} · {plural(count(side, ['blunder']), 'blunder')}
                   </Text>

@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import { GradeBadge } from '@/components/game-ui';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -177,7 +178,7 @@ function Story({
         ))}
       </View>
       <View className="gap-1">
-        <Text className="text-2xl font-semibold tracking-tight">{lesson.title}</Text>
+        <Text className="text-2xl font-black tracking-tight">{lesson.title}</Text>
         <Text className="text-sm text-muted-foreground">{lesson.subtitle}</Text>
       </View>
       <EvalGraph evals={evals} side={side} marks={lesson.turningPoints.filter((t) => t.kind === 'mistake').map((t) => t.ply)} beginner={beginner} />
@@ -307,7 +308,7 @@ function TurningPointStep({
         <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
           {tp.kind === 'mistake' ? `Turning point · move ${moveNo}` : `Your best moment · move ${moveNo}`}
         </Text>
-        <Text className="text-2xl font-semibold tracking-tight">
+        <Text className="text-2xl font-black tracking-tight">
           {tp.kind === 'mistake' ? (beginner ? 'Find a better move' : 'Find the move a pro plays') : 'Find the move you played'}
         </Text>
         <Text className="text-sm text-muted-foreground">
@@ -338,9 +339,7 @@ function TurningPointStep({
                 {tp.kind === 'mistake' ? `${answer.san} was the move` : `${answer.san}${tp.mark}`}
                 {beginner && <Text className="text-base font-normal text-muted-foreground"> ({sanWords(answer.san)})</Text>}
               </CardTitle>
-              <Badge className="bg-secondary">
-                <Text className="text-foreground">{OUTCOME[outcome]}</Text>
-              </Badge>
+              <GradeBadge grade={outcome}>{OUTCOME[outcome]}</GradeBadge>
             </View>
             {tp.kind === 'mistake' &&
               (beginner ? (
@@ -385,7 +384,7 @@ function Takeaway({ lesson, outcomes, beginner }: { lesson: Lesson; outcomes: Re
     <View className="gap-4">
       <View className="gap-1">
         <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your takeaway</Text>
-        <Text className="text-2xl font-semibold tracking-tight">{habit?.heading ?? t.heading}</Text>
+        <Text className="text-2xl font-black tracking-tight">{habit?.heading ?? t.heading}</Text>
       </View>
       <Text style={SERIF} className="text-lg leading-7">{habit?.habit ?? t.principle}</Text>
       {t.total > 1 && (

@@ -1,6 +1,6 @@
+import { GradeBadge } from '@/components/game-ui';
 import { Row, Section } from '@/components/list';
 import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
@@ -81,7 +81,7 @@ export default function DrillScreen() {
           <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
             Line {i + 1} of {lines.length} · {line.eco}
           </Text>
-          <Text className="text-2xl font-semibold tracking-tight">{shortName(line)}</Text>
+          <Text className="text-2xl font-black tracking-tight">{shortName(line)}</Text>
           <Text className="text-sm text-muted-foreground">
             Play {sideName}'s moves from memory. A wrong move is shown, and you play the right one to go on.
           </Text>
@@ -94,9 +94,7 @@ export default function DrillScreen() {
             <CardHeader className="px-4">
               <View className="flex-row items-center justify-between">
                 <CardTitle>{outcome === 'first-try' ? 'Clean run' : misses.length ? `${misses.length} to remember` : 'Shown'}</CardTitle>
-                <Badge className="bg-secondary">
-                  <Text className="text-foreground">{outcome === 'first-try' ? 'No wrong moves' : OUTCOME[outcome]}</Text>
-                </Badge>
+                <GradeBadge grade={outcome}>{outcome === 'first-try' ? 'No wrong moves' : OUTCOME[outcome]}</GradeBadge>
               </View>
             </CardHeader>
             <CardContent className="gap-2 px-4">

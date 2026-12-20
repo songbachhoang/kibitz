@@ -1,5 +1,5 @@
+import { GradeBadge } from '@/components/game-ui';
 import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
@@ -57,7 +57,7 @@ export default function ExitDrillScreen() {
       <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-1">
           <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">{group.opening ?? 'Your games'}</Text>
-          <Text className="text-2xl font-semibold tracking-tight">Find the book move</Text>
+          <Text className="text-2xl font-black tracking-tight">Find the book move</Text>
           <Text className="text-sm text-muted-foreground">
             {numbered(exit.moves.join(' '))}. You played {group.played.map((san) => moveLabel(exit.ply, san)).join(' or ')} here in{' '}
             {plural(group.games.length, 'game')}. {side} to move: play a book move, then go on with the main line.
@@ -83,9 +83,7 @@ export default function ExitDrillScreen() {
             <CardHeader className="px-4">
               <View className="flex-row items-center justify-between">
                 <CardTitle>{outcome === 'first-try' ? 'Back in the book' : 'Again tomorrow'}</CardTitle>
-                <Badge className="bg-secondary">
-                  <Text className="text-foreground">{OUTCOME[outcome]}</Text>
-                </Badge>
+                <GradeBadge grade={outcome}>{OUTCOME[outcome]}</GradeBadge>
               </View>
             </CardHeader>
             <CardContent className="gap-2 px-4">

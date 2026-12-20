@@ -30,7 +30,7 @@ export default function StructureScreen() {
     <>
       <Stack.Screen options={{ title: 'Pawn structure' }} />
       <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
-        <Text className="text-2xl font-semibold tracking-tight">{s.name}</Text>
+        <Text className="text-2xl font-black tracking-tight">{s.name}</Text>
         <Text style={SERIF} className="text-base leading-6">
           {s.summary}
         </Text>

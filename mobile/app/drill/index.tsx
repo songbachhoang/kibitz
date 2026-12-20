@@ -62,7 +62,7 @@ export default function TrainerScreen() {
         </Card>
 
         <View className="gap-1">
-          <Text className="text-2xl font-semibold tracking-tight">Drill an opening</Text>
+          <Text className="text-2xl font-black tracking-tight">Drill an opening</Text>
           <Text className="text-sm text-muted-foreground">
             Pick a side and play its moves from memory. The board answers with the other side's.
           </Text>

@@ -20,7 +20,7 @@ export default function AboutScreen() {
       <Stack.Screen options={{ title: `About ${APP_NAME}` }} />
       <ScrollView contentContainerClassName="gap-5 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-1">
-          <Text className="text-2xl font-semibold tracking-tight">{APP_NAME}</Text>
+          <Text className="text-2xl font-black tracking-tight">{APP_NAME}</Text>
           <Text className="text-muted-foreground">{TAGLINE}</Text>
           <Text className="text-sm text-muted-foreground">Version {APP_VERSION}</Text>
         </View>

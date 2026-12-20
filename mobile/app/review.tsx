@@ -1,5 +1,5 @@
+import { GradeBadge } from '@/components/game-ui';
 import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -52,7 +52,7 @@ export default function ReviewScreen() {
     return (
       <View className="flex-1 gap-4 p-6 pt-12">
         <Stack.Screen options={{ title: 'Review' }} />
-        <Text className="text-2xl font-semibold tracking-tight">{queue.length ? 'Review done' : 'Nothing to review'}</Text>
+        <Text className="text-2xl font-black tracking-tight">{queue.length ? 'Review done' : 'Nothing to review'}</Text>
         {queue.length > 0 && <Text className="text-muted-foreground">{summary}</Text>}
         {next && <Text className="text-muted-foreground">Next review {whenDue(next, Date.now())}.</Text>}
         <Button onPress={() => router.back()}>
@@ -74,7 +74,7 @@ export default function ReviewScreen() {
         </View>
         <View className="gap-1">
           <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">{card.game}</Text>
-          <Text className="text-2xl font-semibold tracking-tight">You played {card.label} here</Text>
+          <Text className="text-2xl font-black tracking-tight">You played {card.label} here</Text>
           <Text className="text-sm text-muted-foreground">
             {card.puzzle.fen.split(' ')[1] === 'w' ? 'White' : 'Black'} to move.{' '}
             {card.kind === 'opening' ? 'Play the book move.' : 'Find the better move.'}
@@ -88,9 +88,7 @@ export default function ReviewScreen() {
             <CardHeader className="px-4">
               <View className="flex-row items-center justify-between">
                 <CardTitle>{outcome === 'first-try' ? 'Got it' : 'Again tomorrow'}</CardTitle>
-                <Badge className="bg-secondary">
-                  <Text className="text-foreground">{OUTCOME[outcome]}</Text>
-                </Badge>
+                <GradeBadge grade={outcome}>{OUTCOME[outcome]}</GradeBadge>
               </View>
             </CardHeader>
             {card.note && (

@@ -24,7 +24,7 @@ export default function UnitScreen() {
       <Stack.Screen options={{ title: `Unit ${index + 1}` }} />
       <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-1">
-          <Text className="text-2xl font-semibold tracking-tight">{u.unit.title}</Text>
+          <Text className="text-2xl font-black tracking-tight">{u.unit.title}</Text>
           <Text className="text-muted-foreground">{u.unit.summary}</Text>
         </View>
         <Card className="gap-0 py-1">

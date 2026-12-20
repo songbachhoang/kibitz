@@ -1,5 +1,5 @@
-import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
-import { Badge } from '@/components/ui/badge';
+import { ResultBanner, RunBar } from '@/components/game-ui';
+import { PuzzleBoard } from '@/components/puzzle-board';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { getBasics, recordEasy, useBasics } from '@/lib/store';
@@ -58,23 +58,19 @@ export default function EasySetScreen() {
     <>
       <Stack.Screen options={{ title: info.title }} />
       <ScrollView ref={scroll} contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
-        <View className="gap-1">
+        <View className="gap-2">
+          <RunBar done={solved} total={puzzles.length} />
           <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
             Puzzle {i + 1} of {puzzles.length} · {solved} solved
           </Text>
-          <Text className="text-2xl font-semibold tracking-tight">You're {side}</Text>
+          <Text className="text-2xl font-black tracking-tight">You're {side}</Text>
           <Text className="text-sm text-muted-foreground">{info.goal}</Text>
         </View>
 
         <PuzzleBoard key={p.id} puzzle={p} size={boardSize} outcome={outcome} onDone={done} />
 
         {outcome && (
-          <View className="items-center gap-2">
-            <Badge className="bg-secondary">
-              <Text className="text-foreground">{OUTCOME[outcome]}</Text>
-            </Badge>
-            {outcome === 'revealed' && <Text className="text-center text-sm text-muted-foreground">{info.tip}</Text>}
-          </View>
+          <ResultBanner grade={outcome}>{outcome === 'revealed' && <Text className="text-sm text-muted-foreground">{info.tip}</Text>}</ResultBanner>
         )}
 
         <View className="flex-row gap-2">

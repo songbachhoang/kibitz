@@ -8,6 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { Flame } from 'lucide-react-native';
 import * as React from 'react';
 import { Platform, Pressable, View, type PressableProps } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -211,3 +212,40 @@ export function LevelRow({
 
 /** Colours to cycle through for lists of levels. */
 export const LEVEL_COLORS = ['#2ed17a', '#5b8cff', '#ff8a3d', '#8b5cf6', '#2dd4bf', '#f5c542', '#ff4d57', '#c9a66b'];
+
+/** How a puzzle went, as a banner that pops in: gold for first try, green when found, plain when shown. */
+export function ResultBanner({ grade, children }: { grade: 'first-try' | 'solved' | 'revealed'; children?: React.ReactNode }) {
+  const look = {
+    'first-try': { bg: 'bg-gold/15 border-gold-lip', text: 'text-gold', title: 'First try!', icon: '★' },
+    solved: { bg: 'bg-primary/15 border-primary-lip', text: 'text-primary', title: 'Found it', icon: '✓' },
+    revealed: { bg: 'bg-secondary border-black/30', text: 'text-foreground', title: 'Here’s the answer', icon: '→' },
+  }[grade];
+  return (
+    <Animated.View entering={ZoomIn.springify().damping(14)} className={cn('flex-row items-center gap-3 rounded-2xl border-b-4 px-4 py-3', look.bg)}>
+      <Text className={cn('text-2xl font-black', look.text)}>{look.icon}</Text>
+      <View className="flex-1 gap-0.5">
+        <Text className={cn('text-lg font-black', look.text)}>{look.title}</Text>
+        {children}
+      </View>
+    </Animated.View>
+  );
+}
+
+/** A thick progress bar for a run of puzzles or steps. */
+export function RunBar({ done, total }: { done: number; total: number }) {
+  return (
+    <View className="h-3 overflow-hidden rounded-full bg-secondary" accessibilityLabel={`${done} of ${total} done`}>
+      <View style={{ width: `${total ? Math.min(100, (done / total) * 100) : 0}%` }} className="h-full rounded-full bg-primary" />
+    </View>
+  );
+}
+
+/** A small pill for how a puzzle went, in the grade's colour. */
+export function GradeBadge({ grade, children }: { grade: 'first-try' | 'solved' | 'revealed'; children: React.ReactNode }) {
+  const look = { 'first-try': 'bg-gold text-[#2b1d00]', solved: 'bg-primary text-primary-foreground', revealed: 'bg-secondary text-foreground' }[grade];
+  return (
+    <View className={cn('rounded-full px-2.5 py-1', look.split(' ')[0])}>
+      <Text className={cn('text-xs font-black', look.split(' ')[1])}>{children}</Text>
+    </View>
+  );
+}

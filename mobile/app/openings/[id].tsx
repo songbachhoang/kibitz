@@ -39,7 +39,7 @@ export default function OpeningScreen() {
       <Stack.Screen options={{ title: 'Opening' }} />
       <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-1">
-          <Text className="text-2xl font-semibold tracking-tight">{o.name}</Text>
+          <Text className="text-2xl font-black tracking-tight">{o.name}</Text>
           <Text className="text-sm text-muted-foreground">{numbered(o.moves)}</Text>
         </View>
         <Text style={SERIF} className="text-base leading-6">
