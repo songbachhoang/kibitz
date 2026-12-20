@@ -216,8 +216,10 @@ function pickTurningPoints(mine: MoveReview[], evals: PositionEval[]) {
   // A turning point changes the game: a big loss while the game was still open. Losses in a position
   // that was already lost, or that stays winning, count for less.
   const score = (m: MoveReview) => m.loss * (m.winBefore >= 15 && m.winAfter <= 92 ? 1 : 0.3);
-  let pool = mine.filter((m) => (m.cls === "blunder" || m.cls === "mistake") && m.loss >= 10);
-  if (!pool.length) pool = mine.filter((m) => m.cls === "inaccuracy" && m.loss >= 5);
+  // A slip while you stay clearly winning didn't turn anything: it isn't a moment to replay.
+  const turned = (m: MoveReview) => !(m.winBefore >= 75 && m.winAfter >= 70);
+  let pool = mine.filter((m) => (m.cls === "blunder" || m.cls === "mistake") && m.loss >= 10 && turned(m));
+  if (!pool.length) pool = mine.filter((m) => m.cls === "inaccuracy" && m.loss >= 5 && turned(m));
   // Two moves in a row with the same better move are one idea missed twice: teach it once.
   const picked: MoveReview[] = [];
   for (const m of [...pool].sort((a, b) => score(b) - score(a))) {

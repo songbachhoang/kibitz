@@ -138,7 +138,7 @@ export function features(fen: string, side: Color): Features {
   const undeveloped = mine.filter((p) => (p.type === "n" && starts.n.includes(p.square)) || (p.type === "b" && starts.b.includes(p.square))).length;
 
   let mobility: number | undefined;
-  if (c.turn() === side) mobility = c.moves().length;
+  if (c.turn() === side) mobility = c.inCheck() ? undefined : c.moves().length; // in check, moves say nothing about activity
   else {
     const flipped = passTurn(fen);
     if (flipped) mobility = new Chess(flipped).moves().length;
@@ -192,7 +192,9 @@ export function compareFor(bad: string, good: string, side: Color, opts: { openi
 
   // King safety (not in an endgame, where the king should come out).
   if (!endgame) {
-    if (!B.castled && G.castled) out.push({ theme: "king-safety", text: "gets your king castled", weight: B.canCastle ? 2.5 : 3 });
+    // Only a king still in the middle "gets castled": one that stepped off its castled corner (Kh2) already is.
+    const centred = !!B.king && "def".includes(B.king[0]);
+    if (!B.castled && G.castled && centred) out.push({ theme: "king-safety", text: "gets your king castled", weight: B.canCastle ? 2.5 : 3 });
     else if (!B.castled && !B.canCastle && G.canCastle) out.push({ theme: "king-safety", text: "keeps your right to castle", weight: 3 });
     // Pawn cover only compares like with like: the same king square in both lines.
     const sameKing = !!B.king && B.king === G.king;
@@ -224,7 +226,7 @@ export function compareFor(bad: string, good: string, side: Color, opts: { openi
   const theirOutpost = newOnes(oB.outposts, oG.outposts, (x) => x.square)[0];
   if (theirOutpost)
     out.push({ theme: "activity", text: `stops your opponent's ${NAME[theirOutpost.piece]} settling on ${theirOutpost.square}`, weight: 2 });
-  const rook = newOnes(G.rookFiles, B.rookFiles, (x) => x.square)[0];
+  const rook = newOnes(G.rookFiles, B.rookFiles, (x) => x.file)[0]; // by file: a rook already on that file isn't new there
   if (rook) out.push({ theme: "activity", text: `puts your rook on the ${rook.open ? "open" : "half-open"} ${rook.file}-file`, weight: rook.open ? 2 : 1.5 });
   if (B.bishopPair === false && G.bishopPair && oB.bishopPair === oG.bishopPair)
     out.push({ theme: "activity", text: "keeps your pair of bishops", weight: 1.5 });

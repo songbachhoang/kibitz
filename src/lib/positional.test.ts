@@ -68,4 +68,9 @@ describe("compareFor castling", () => {
     expect(compareFor(kingWalk, castled, "w")[0]).toMatchObject({ text: "gets your king castled" });
     expect(compareFor(kingWalk, start, "w").map((r) => r.text)).toContain("keeps your right to castle");
   });
+  it("doesn't call a castled king that stepped to h2 uncastled", () => {
+    const castled = "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N1P/PPP2PP1/RNBQ1RK1 w - - 0 7";
+    const stepped = "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N1P/PPP2PPK/RNBQ1R2 b - - 1 7";
+    expect(compareFor(stepped, castled, "w").map((r) => r.text)).not.toContain("gets your king castled");
+  });
 });
