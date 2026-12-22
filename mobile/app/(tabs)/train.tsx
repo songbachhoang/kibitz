@@ -6,16 +6,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Text } from '@/components/ui/text';
 import { usePath } from '@/lib/basics-progress';
 import { useLevel } from '@/lib/level';
+import { BASIC_MATES, EASY_LIST, THEME_LIST } from '@/lib/lists';
 import { useBasics, useDeck, useEndgames, useGames, usePractice, useTraps } from '@/lib/store';
 import { CONCEPTS } from '@lib/concepts';
-import { EASY_SETS, type EasySet } from '@lib/easy-sets';
+import { EASY_SETS } from '@lib/easy-sets';
 import { ENDGAMES } from '@lib/endgames';
 import { THEMES } from '@lib/lesson';
 import type { Level } from '@lib/levels';
 import { yourExits } from '@lib/opening-trainer';
-import { LICHESS_THEMES } from '@lib/practice';
-import type { Theme } from '@lib/positional';
-import { puzzlesFor } from '@lib/puzzle-bank';
 import { deckStatus, whenDue } from '@lib/srs';
 import { TRAPS } from '@lib/traps';
 import { router, type Href } from 'expo-router';
@@ -27,14 +25,6 @@ import { Pressable, ScrollView, View } from 'react-native';
 // Start here path, easy puzzles and the basic mates first, every other school folded below. Improving:
 // your pattern, your turning points, puzzles by theme. Club: openings and endgames come up front.
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1] ?? 0;
-// Practice themes easiest first, by the median rating of their bundled puzzles.
-const THEME_LIST = (Object.keys(LICHESS_THEMES) as Theme[])
-  .map((t) => ({ t, r: median(puzzlesFor(t).map((p) => p.rating ?? 0)) }))
-  .sort((a, b) => a.r - b.r)
-  .map((x) => x.t);
-const EASY_LIST = Object.keys(EASY_SETS) as EasySet[];
-const BASIC_MATES = ['queen-mate', 'rook-mate'];
 
 export default function TrainScreen() {
   const level = useLevel();

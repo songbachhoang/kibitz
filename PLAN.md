@@ -8,6 +8,27 @@ Product plan with mock-ups: https://claude.ai/artifact/9pjGpCzKEBooqV7WKsQfjU
 Native app plan, screens and style sample: https://claude.ai/artifact/4t523hxetx8Ypqs288cR66
 Review redesign plan, before/after notes and wireframes: https://claude.ai/artifact/6qrnPccmZa2XtXHzwgjjH1
 
+## 2026-12-21: a proper home, built from the jobs the app does (approved by Bach; PR open)
+
+Plan, jobs to be done and wireframes: https://claude.ai/artifact/NfsQYCA7mycitety727kDe
+
+Bach: "Game review is one thing but I want a proper home page with the features we offer." The old
+first tab was the games list, which served 1 of the 13 jobs and hid the deck, the pattern, the opening
+trainer and the five schools. He said "Build it" with the recommended picks (4 tabs, any activity
+keeps the streak, "Good evening" + level, the library tab stays Train).
+- [x] Tabs: Home · Games · Train · You. Games is the old list (filters, sync, pull to refresh); its
+      "new games" notification now opens it
+- [x] **Today's 3** (`src/lib/today.ts`, tested; `mobile/lib/today-plan.ts`): three small tasks a day
+      by level. Just starting: next Start here step, easy puzzles, a basic mate. Improving: mistakes
+      due, newest unreviewed game, puzzles on your pattern, then a lesson or an endgame. Club: an
+      opening exit first. Kept for the day once a task is under way; ticks itself when the thing
+      happens; gold when all three are done
+- [x] Home below it: latest games carousel, your pattern (Read / Practise), "Pick up where you left
+      off" (last opened theme, easy set, endgame, trap or opening, from `mobile/lib/activity.ts`),
+      every school as tiles, accuracy trend and the week of flames. Beginners get their path card;
+      Club gets "Where you leave the book"
+- [ ] **Waiting on Bach:** try it on TestFlight build 9, then OK the merge (after #23 and #24)
+
 ## 2026-12-20: notes that teach, and a review built around key moments (slice A approved, in progress)
 
 Bach: the move notes are "super generic and not helping", and the review flow isn't good. Found on

@@ -1,0 +1,86 @@
+import { useDoneToday } from '@/lib/activity';
+import { usePath } from '@/lib/basics-progress';
+import { useLevel } from '@/lib/level';
+import { BASIC_MATES, EASY_LIST, THEME_LIST, THEME_SIZE } from '@/lib/lists';
+import { hasUsername, useAccount, useMyGames, type MyGame } from '@/lib/my-games';
+import { useBasics, useDeck, useEndgames, useGames, usePractice } from '@/lib/store';
+import { EASY_SETS, easyPuzzles } from '@lib/easy-sets';
+import { ENDGAMES } from '@lib/endgames';
+import { THEMES } from '@lib/lesson';
+import { yourExits } from '@lib/opening-trainer';
+import { findPattern } from '@lib/pattern';
+import { deckStatus } from '@lib/srs';
+import { hasProgress, isDone, planToday, type TodayInput, type TodayTask } from '@lib/today';
+import Storage from 'expo-sqlite/kv-store';
+import * as React from 'react';
+import { dayOf } from './streak-math';
+
+// Today's 3 on the phone: gathers what the stores know, plans the day, and keeps the plan once you
+// start it. Until a task is done the plan follows the latest state (games that just synced, cards
+// that just fell due); once one is under way it stays put, so a half-done task keeps its progress.
+
+const KEY = 'matewise:today';
+type Saved = { day: string; level: string; tasks: TodayTask[] };
+
+const opponent = (g: MyGame) => (g.side === 'w' ? g.black : g.side === 'b' ? g.white : `${g.white} and ${g.black}`);
+
+export type TodayView = { tasks: (TodayTask & { done: boolean })[]; done: number; next?: TodayTask };
+
+export function useToday(): TodayView {
+  const level = useLevel();
+  const account = useAccount();
+  const games = useMyGames();
+  const lessons = useGames();
+  const deck = useDeck();
+  const practice = usePractice();
+  const basics = useBasics();
+  const endgames = useEndgames();
+  const path = usePath();
+  const doneToday = useDoneToday();
+  const day = dayOf(Date.now());
+
+  return React.useMemo(() => {
+    const mine = hasUsername(account) ? games : [];
+    const withLesson = new Set(lessons.map((l) => l.gameId));
+    const counts: Record<string, number> = {};
+    for (const t of THEME_LIST) counts[`theme:${t}`] = practice[t]?.solved.length ?? 0;
+    for (const s of EASY_LIST) counts[`easy:${s}`] = basics.puzzles[s]?.solved.length ?? 0;
+    const flags = new Set<string>(doneToday);
+    for (const u of path.units) for (const i of u.items) if (i.done) flags.add(i.key);
+    for (const [id, e] of Object.entries(endgames)) if (e.doneAt) flags.add(`endgame:${id}`);
+    for (const id of withLesson) flags.add(`lesson:${id}`);
+    const due = deckStatus(deck, Date.now()).due.length;
+    const state = { due, reviewed: new Set(mine.filter((g) => g.summary).map((g) => g.id)), counts, flags };
+
+    const pattern = findPattern(lessons);
+    const nextTheme = THEME_LIST.find((t) => (practice[t]?.solved.length ?? 0) < THEME_SIZE);
+    const easySet = EASY_LIST.find((s) => (basics.puzzles[s]?.solved.length ?? 0) < easyPuzzles(s).length);
+    const endgameIds = level === 'beginner' ? BASIC_MATES : ENDGAMES.map((e) => e.id).filter((id) => !BASIC_MATES.includes(id));
+    const nextEndgame = ENDGAMES.find((e) => endgameIds.includes(e.id) && !endgames[e.id]?.doneAt);
+    const input: TodayInput = {
+      level,
+      due,
+      unreviewed: mine.filter((g) => !g.summary).map((g) => ({ id: g.id, opponent: opponent(g) })),
+      noLesson: mine.filter((g) => g.summary && !withLesson.has(g.id)).map((g) => ({ id: g.id, opponent: opponent(g) })),
+      pattern: pattern.ready && pattern.theme ? { theme: pattern.theme, topic: THEMES[pattern.theme].topic, left: THEME_SIZE - (practice[pattern.theme]?.solved.length ?? 0) } : undefined,
+      nextTheme: nextTheme && { theme: nextTheme, topic: THEMES[nextTheme].topic, left: THEME_SIZE - (practice[nextTheme]?.solved.length ?? 0) },
+      counts,
+      nextStep: path.next && { key: path.next.item.key, title: path.next.item.title, href: String(path.next.item.href) },
+      nextEasy: easySet && { set: easySet, title: EASY_SETS[easySet].title, left: easyPuzzles(easySet).length - (basics.puzzles[easySet]?.solved.length ?? 0) },
+      nextEndgame: nextEndgame && { id: nextEndgame.id, title: nextEndgame.title },
+      exits: yourExits(lessons).groups.map((g) => ({ key: g.key, label: `${g.opening ?? 'your games'}, move ${Math.floor(g.exit.ply / 2) + 1}` })),
+    };
+
+    let saved: Saved | undefined;
+    try {
+      saved = JSON.parse(Storage.getItemSync(KEY) ?? 'null') ?? undefined;
+    } catch {
+      saved = undefined;
+    }
+    const started = saved && saved.day === day && saved.level === level && saved.tasks.some((t) => hasProgress(t, state));
+    const tasks = started ? saved!.tasks : planToday(input);
+    if (!started) Storage.setItemSync(KEY, JSON.stringify({ day, level, tasks } satisfies Saved));
+    const view = tasks.map((t) => ({ ...t, done: isDone(t, state) }));
+    return { tasks: view, done: view.filter((t) => t.done).length, next: view.find((t) => !t.done) };
+  }, [level, account, games, lessons, deck, practice, basics, endgames, path, doneToday, day]);
+}

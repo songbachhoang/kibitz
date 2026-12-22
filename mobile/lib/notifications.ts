@@ -76,7 +76,7 @@ export async function notifyNewGames(count: number) {
   const a = getAccount();
   if (!count || a.newGames === false || !(await notificationsAllowed())) return;
   const t = newGamesText(count);
-  await Notifications.scheduleNotificationAsync({ content: { ...t, data: { url: '/' } }, trigger: null });
+  await Notifications.scheduleNotificationAsync({ content: { ...t, data: { url: '/games' } }, trigger: null });
 }
 
 // The task must be defined when the JS bundle loads (also when iOS wakes the app in the background),
