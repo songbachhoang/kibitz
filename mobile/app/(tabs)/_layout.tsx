@@ -3,6 +3,13 @@ import { hasUsername, useAccount } from '@/lib/my-games';
 import { useDeck } from '@/lib/store';
 import { deckStatus } from '@lib/srs';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { Platform } from 'react-native';
+
+const night = THEME.dark;
+
+// Android's own bar is grey and names only the tab you're on.
+const ANDROID_BAR =
+  Platform.OS === 'android' ? ({ backgroundColor: night.card, indicatorColor: night.secondary, labelVisibilityMode: 'labeled' } as const) : {};
 
 // The five places the app lives, as a native tab bar: today's plan, your games, playing, training, and you.
 export default function TabsLayout() {
@@ -10,9 +17,13 @@ export default function TabsLayout() {
   const account = useAccount();
   // No tab bar until the first-run question (your username) is answered.
   const onboarding = !hasUsername(account) && !account.noAccount;
-  const night = THEME.dark;
   return (
-    <NativeTabs hidden={onboarding} tintColor={night.primary} iconColor={{ default: night.mutedForeground, selected: night.primary }} badgeBackgroundColor={night.gold}>
+    <NativeTabs
+      hidden={onboarding}
+      tintColor={night.primary}
+      iconColor={{ default: night.mutedForeground, selected: night.primary }}
+      badgeBackgroundColor={night.gold}
+      {...ANDROID_BAR}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />

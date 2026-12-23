@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/text';
 import { createNativeEngine } from '@/engine/native-engine';
 import { finishPlay, getPlay, reopenPlay, savePlay, setPrefs, startPlay } from '@/lib/play';
 import { BOARD_COLORS } from '@/lib/theme';
-import { cn } from '@/lib/utils';
+import { CANCELABLE, cn } from '@/lib/utils';
 import { botMove, getBot } from '@lib/bots';
 import { boardOf, ending, helpUsed, takeBack, toMove, worthKeeping, yourMoves, type Ending, type PlayGame } from '@lib/play';
 import { pliesBefore } from '@lib/pgn';
@@ -215,19 +215,24 @@ function Play({ initial }: { initial: PlayGame }) {
   }
 
   function resign() {
-    Alert.alert('Resign this game?', worthKeeping(g) ? 'It ends here, and you can review it.' : 'It’s too short to review, so it won’t be saved.', [
-      { text: 'Keep playing', style: 'cancel' },
-      {
-        text: 'Resign',
-        style: 'destructive',
-        onPress: () => {
-          const next = { ...now.current.g, resigned: true };
-          if (now.current.over) return;
-          change(next);
-          finishPlay(next);
+    Alert.alert(
+      'Resign this game?',
+      worthKeeping(g) ? 'It ends here, and you can review it.' : 'It’s too short to review, so it won’t be saved.',
+      [
+        { text: 'Keep playing', style: 'cancel' },
+        {
+          text: 'Resign',
+          style: 'destructive',
+          onPress: () => {
+            const next = { ...now.current.g, resigned: true };
+            if (now.current.over) return;
+            change(next);
+            finishPlay(next);
+          },
         },
-      },
-    ]);
+      ],
+      CANCELABLE
+    );
   }
 
   const again = () => startPlay({ bot: g.bot, side: g.side, start: g.start, moves: g.moves.slice(0, g.given), from: g.from }, true);
