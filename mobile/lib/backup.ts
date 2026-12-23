@@ -6,6 +6,7 @@ import { dayOf, getDays, setDays } from '@/lib/streak';
 import { joinDays, joinPlaying, joinProgress, joinRecent, readBackup, writeBackup, type Backup } from '@lib/backup';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
 
 // Your progress in one file: saved through the phone's own share sheet (iCloud Drive, Google Drive, a
 // message to your other phone) and read back with its file picker. Nothing goes to us. What's in the
@@ -36,7 +37,10 @@ export async function shareBackup(now = Date.now()) {
 export async function pickBackup(): Promise<Backup | undefined> {
   // Any type: Google Drive and mail apps don't always call it JSON.
   const picked = await File.pickFileAsync();
-  return picked.canceled ? undefined : readBackup(await picked.result.text());
+  if (picked.canceled) return undefined;
+  // The iPhone's picker answers before it has closed, and a question asked over it can ignore every tap.
+  if (Platform.OS === 'ios') await new Promise((r) => setTimeout(r, 800));
+  return readBackup(await picked.result.text());
 }
 
 /** Joins a backup with what's on the phone. What only adds goes first: if it stops halfway, restoring again finishes it. */
