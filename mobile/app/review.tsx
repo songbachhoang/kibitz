@@ -1,4 +1,5 @@
 import { GradeBadge } from '@/components/game-ui';
+import { PlayItOut } from '@/components/play-it-out';
 import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -98,6 +99,8 @@ export default function ReviewScreen() {
             )}
           </Card>
         )}
+
+        {outcome && <PlayItOut start={card.puzzle.fen} from={{ title: 'From your review', plan: card.note }} />}
 
         <Button variant={outcome ? 'default' : 'outline'} onPress={() => setI((n) => n + 1)}>
           <Text>{outcome ? 'Next' : 'Skip'}</Text>

@@ -1,15 +1,17 @@
 import { noteOpened } from '@/lib/activity';
 import { ResultBanner, RunBar } from '@/components/game-ui';
+import { PlayItOut } from '@/components/play-it-out';
 import { PuzzleBoard } from '@/components/puzzle-board';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { getPractice, recordPractice, usePractice } from '@/lib/store';
 import { conceptFor } from '@lib/concepts';
 import { THEMES } from '@lib/lesson';
-import { LICHESS_THEMES } from '@lib/practice';
+import { LICHESS_THEMES, solution } from '@lib/practice';
 import type { Theme } from '@lib/positional';
 import { puzzlesFor } from '@lib/puzzle-bank';
 import type { Grade } from '@lib/srs';
+import type { Side } from '@lib/types';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
@@ -68,9 +70,7 @@ export default function PracticeScreen() {
           <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
             Puzzle {i + 1} of {puzzles.length} · rated {p.rating}
           </Text>
-          <Text className="text-2xl font-black tracking-tight">
-            {p.fen.split(' ')[1] === 'w' ? 'White' : 'Black'} to play and win
-          </Text>
+          <Text className="text-2xl font-black tracking-tight">{p.fen.split(' ')[1] === 'w' ? 'White' : 'Black'} to play and win</Text>
           <Text className="text-sm text-muted-foreground">
             {solved} of {puzzles.length} done · {stats?.firstTry ?? 0} first try
           </Text>
@@ -79,7 +79,14 @@ export default function PracticeScreen() {
         <PuzzleBoard key={p.id} puzzle={p} size={boardSize} outcome={outcome} onDone={done} />
 
         {outcome && (
-          <ResultBanner grade={outcome} />
+          <>
+            <ResultBanner grade={outcome} />
+            <PlayItOut
+              start={solution(p).at(-1)!.after}
+              side={p.fen.split(' ')[1] as Side}
+              from={{ title: 'From a puzzle', plan: 'You found the tactic. Now win the game with it.' }}
+            />
+          </>
         )}
 
         <View className="flex-row gap-2">
@@ -90,9 +97,7 @@ export default function PracticeScreen() {
             <Text>{outcome ? 'Next puzzle' : 'Skip'}</Text>
           </Button>
         </View>
-        <Text className="text-center text-xs text-muted-foreground">
-          Puzzle {p.id.replace('lichess:', '')} from the Lichess puzzle database (CC0).
-        </Text>
+        <Text className="text-center text-xs text-muted-foreground">Puzzle {p.id.replace('lichess:', '')} from the Lichess puzzle database (CC0).</Text>
       </ScrollView>
     </>
   );

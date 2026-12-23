@@ -1,5 +1,6 @@
 import type { Move } from "chess.js";
 import { forSide, playLine } from "./analysis";
+import { pliesBefore } from "./pgn";
 import { numberedFrom } from "./traps";
 import type { MoveReview, Review, Side } from "./types";
 
@@ -65,13 +66,14 @@ export function scenarios(review: Review, mr: MoveReview, you?: Side): Scenario[
   if (!before || !after) return [];
   const out: (Scenario | undefined)[] = [];
   const mover = mr.color;
+  const from = pliesBefore(before.fen) + 1;
 
   // 1. What the move runs into: the move, then the engine's best play for both sides.
-  out.push(line("played", `What ${mr.san} runs into`, before.fen, mr.ply, [mr.uci, ...after.pv], LONG, standing(mr.winAfter, mover, you)));
+  out.push(line("played", `What ${mr.san} runs into`, before.fen, from, [mr.uci, ...after.pv], LONG, standing(mr.winAfter, mover, you)));
 
   // 2. What the better move does.
   if (mr.bestSan && mr.bestSan !== mr.san && before.pv.length)
-    out.push(line("better", `What ${mr.bestSan} does`, before.fen, mr.ply, before.pv, LONG, standing(mr.winBefore, mover, you)));
+    out.push(line("better", `What ${mr.bestSan} does`, before.fen, from, before.pv, LONG, standing(mr.winBefore, mover, you)));
 
   // 3. The threat it missed: the other side's best move if it were their turn, when that move would
   // have cost the mover a lot. Only worth showing when it's a real threat, not just any good move.
@@ -86,7 +88,7 @@ export function scenarios(review: Review, mr: MoveReview, you?: Side): Scenario[
           "threat",
           you === mover ? "What they were threatening" : `What ${colorName(other)} was threatening`,
           threat.fen,
-          mr.ply + 1,
+          from + 1,
           threat.pv,
           SHORT,
           standing(theirs, other, you),

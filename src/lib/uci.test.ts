@@ -35,4 +35,20 @@ describe("Engine.analyse", () => {
     await engine.analyse(START, 14, 80);
     expect(sent.at(-1)).toBe("go depth 14 movetime 80");
   });
+
+  it("plays at a rating for one search, then goes back to normal", async () => {
+    const { engine, sent } = fake();
+    await engine.analyse(START, 14, 80, { elo: 1500, multiPv: 1, moves: ["e2e4"] });
+    expect(sent).toContain("setoption name UCI_Elo value 1500");
+    expect(sent).toContain(`position fen ${START} moves e2e4`);
+    const from = sent.length;
+    await engine.analyse(START, 14);
+    expect(sent.slice(from)).toEqual(expect.arrayContaining(["setoption name MultiPV value 2", "setoption name UCI_LimitStrength value false"]));
+  });
+
+  it("always starts a session at full strength", async () => {
+    const { engine, sent } = fake();
+    await engine.analyse(START, 14);
+    expect(sent.indexOf("setoption name UCI_LimitStrength value false")).toBeLessThan(sent.indexOf("isready"));
+  });
 });

@@ -15,7 +15,7 @@ import type { GameMeta, Source } from "@/lib/types";
 import { formatDate, useGames, userResult } from "@/lib/useGames";
 import { cx } from "@/utils/cx";
 
-type Site = Exclude<Source, "pgn">;
+type Site = Exclude<Source, "pgn" | "matewise">;
 const SITE_NAME: Record<Site, string> = { chesscom: "Chess.com", lichess: "Lichess" };
 
 async function fetchGames(path: string): Promise<GameMeta[]> {

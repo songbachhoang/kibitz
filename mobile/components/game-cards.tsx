@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
 
-// A game from your Chess.com or Lichess history: a row for the Games list, a card for Home.
+// One of your games (Chess.com, Lichess, or against a bot): a row for the Games list, a card for Home.
 
 const OUTCOME_STYLE = {
   win: { letter: 'W', className: 'bg-primary/20', text: 'text-primary' },
@@ -27,10 +27,10 @@ export function ago(t: number) {
   return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-/** Your accuracy in your last ten reviewed games, oldest first. */
+/** Your accuracy in your last ten reviewed games, oldest first. Bot games don't count: hints and take-backs help there. */
 export const lastAccuracies = (games: MyGame[]) =>
   games
-    .filter((g) => g.side && g.summary?.accuracy[g.side] != null)
+    .filter((g) => g.source !== 'matewise' && g.side && g.summary?.accuracy[g.side] != null)
     .slice(0, 10)
     .map((g) => g.summary!.accuracy[g.side!] as number)
     .reverse();
@@ -48,7 +48,7 @@ function Result({ game, size }: { game: MyGame; size: 'sm' | 'lg' }) {
 
 export function GameRow({ game }: { game: MyGame }) {
   const accuracy = game.side && game.summary?.accuracy[game.side];
-  const detail = [capitalize(game.timeClass), game.opening, ago(game.endTime)].filter(Boolean).join(' · ');
+  const detail = [capitalize(game.timeClass), game.opening, game.source === 'matewise' && (game.from ?? 'Practice game'), ago(game.endTime)].filter(Boolean).join(' · ');
   return (
     <Pressable
       onPress={() => open(game)}
@@ -92,7 +92,7 @@ export function GameCard({ game }: { game: MyGame }) {
           {matchup(game)}
         </Text>
         <Text className="text-xs text-muted-foreground" numberOfLines={1}>
-          {[capitalize(game.timeClass), ago(game.endTime)].filter(Boolean).join(' · ')}
+          {[capitalize(game.timeClass) ?? (game.source === 'matewise' ? 'Practice' : undefined), ago(game.endTime)].filter(Boolean).join(' · ')}
         </Text>
       </View>
       {accuracy == null ? <Text className="text-sm font-extrabold text-primary">Review ›</Text> : null}

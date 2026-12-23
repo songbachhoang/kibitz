@@ -1,3 +1,4 @@
+import { PlayItOut } from '@/components/play-it-out';
 import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
 import { StaticBoard } from '@/components/static-board';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,9 @@ import { recordLesson } from '@/lib/store';
 import { getConcept } from '@lib/concepts';
 import { THEMES } from '@lib/lesson';
 import { exampleFor } from '@lib/puzzle-bank';
+import { solution } from '@lib/practice';
 import type { Grade } from '@lib/srs';
+import type { Side } from '@lib/types';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
@@ -73,6 +76,9 @@ export default function ConceptScreen() {
             </Text>
             <PuzzleBoard key={puzzle.id} puzzle={puzzle} size={boardSize} outcome={outcome} onDone={setOutcome} />
             {outcome && <Text className="text-center text-sm text-muted-foreground">{OUTCOME[outcome]}</Text>}
+            {outcome && (
+              <PlayItOut start={solution(puzzle).at(-1)!.after} side={puzzle.fen.split(' ')[1] as Side} from={{ title: c.title, plan: c.summary }} />
+            )}
           </View>
         )}
 

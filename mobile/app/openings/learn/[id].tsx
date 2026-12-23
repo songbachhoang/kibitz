@@ -1,5 +1,6 @@
 import { LessonGame } from '@/components/lesson-game';
 import { LessonLine } from '@/components/lesson-line';
+import { PlayItOut } from '@/components/play-it-out';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { noteOpened } from '@/lib/activity';
@@ -44,6 +45,8 @@ export default function LearnScreen() {
     );
   }
 
+  const goal = step.branch?.goal ?? lesson.learned;
+  const moves = [...(step.branch ? learnLine(lesson) : []), ...line].map((m) => m.uci);
   const leave = () => (router.canGoBack() ? router.back() : router.replace(`/openings/${id}`));
   // What follows this step, skipping what you've done already.
   const after = next && next.key !== key ? next : undefined;
@@ -59,13 +62,14 @@ export default function LearnScreen() {
           line={line}
           side={lesson.side}
           opening={opening.name}
-          goal={step.branch?.goal ?? lesson.learned}
+          goal={goal}
           beginner={beginner}
           memory={!!memory && key === wanted}
           onLearned={finish}
           next={
             after ? { label: after.kind === 'game' ? 'The famous game' : 'Next reply', onPress: () => setKey(after.key) } : { label: 'Done', onPress: leave }
           }
+          after={<PlayItOut moves={moves} side={lesson.side} from={{ title: `From your ${opening.name} lesson`, plan: goal }} />}
         />
       )}
     </View>

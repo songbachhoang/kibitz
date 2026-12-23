@@ -8,11 +8,15 @@ Product plan with mock-ups: https://claude.ai/artifact/9pjGpCzKEBooqV7WKsQfjU
 Native app plan, screens and style sample: https://claude.ai/artifact/4t523hxetx8Ypqs288cR66
 Review redesign plan, before/after notes and wireframes: https://claude.ai/artifact/6qrnPccmZa2XtXHzwgjjH1
 
-## 2026-12-23: play a bot, both sides, Chess960 (asked for by Bach; plan waiting on his OK)
+## 2026-12-23: play a bot, both sides, Chess960 (approved by Bach, "Build it", with the green options; stacks on #29)
 
 Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc45oQC1gaVfM2
 
-- [ ] Play a bot: Play tab, bots set from your rating, "Play it out" from lessons, reviews, traps and the deck, then a review
+- [x] **Play a bot** (branch `play-bot`): a Play tab in the middle; eight bots from 400 to full Stockfish, the first one
+      set from your rating; Undo, Hint, Resign; "Play it out" from opening lessons, review moments, puzzles, traps,
+      endgames, concepts and the deck; finished games join Games and get the same review; unfinished ones wait in
+      Play and on Home. Bot games never change your level
+- [x] Bot strength is measured, not guessed: `npm run bot-match -- 400 800` plays them against each other
 - [ ] Both sides: analysis board with live lines and side lines, save and review
 - [ ] Chess960: play, analyse, review, and import from Chess.com and Lichess (skipped today)
 - Known: Stockfish's rating setting starts at 1320, so easier bots choose among its candidate moves; chess.js 1.4 has

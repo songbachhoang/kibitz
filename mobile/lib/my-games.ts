@@ -102,7 +102,7 @@ export type GameSummary = {
 };
 
 export type MyGame = GameMeta & {
-  /** Your side, from the username saved for the game's site. */
+  /** Your side: from the username saved for the game's site, or the side you played in the app. */
   side?: Side;
   outcome?: 'win' | 'loss' | 'draw';
   summary?: GameSummary;
@@ -113,7 +113,7 @@ type Row = { meta: string; summary: string | null; reviewed: number };
 
 function toGame(r: Row, a: Account): MyGame {
   const meta = JSON.parse(r.meta) as GameMeta;
-  const side = userSide(meta, a);
+  const side = meta.you ?? userSide(meta, a);
   return {
     ...meta,
     side,
@@ -186,6 +186,12 @@ export function addGames(list: GameMeta[]): GameMeta[] {
   });
   if (added.length) changed();
   return added;
+}
+
+/** Takes a game out again (one played in the app that you went on with after its end). */
+export function removeGame(id: string) {
+  db.runSync('DELETE FROM games WHERE id = ?', id);
+  changed();
 }
 
 function summarize(review: Review): GameSummary {

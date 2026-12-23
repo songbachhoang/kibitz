@@ -19,7 +19,8 @@
     "opening-book": "node scripts/build-opening-book.mjs",
     "opening-lines": "node scripts/build-opening-lines.mjs",
     "traps": "tsx scripts/check-traps.mts",
-    "lessons": "tsx scripts/check-lessons.mts"
+    "lessons": "tsx scripts/check-lessons.mts",
+    "bot-match": "tsx scripts/bot-match.mts"
   },
   "dependencies": {
     "@tailwindcss/typography": "^0.5.20",

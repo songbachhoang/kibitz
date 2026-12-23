@@ -1,6 +1,7 @@
 import type { Theme } from "./positional";
 
-export type Source = "chesscom" | "lichess" | "pgn";
+/** "matewise": played in the app, against a bot or on your own. */
+export type Source = "chesscom" | "lichess" | "pgn" | "matewise";
 export type Side = "w" | "b";
 
 /** A game as it arrives from an import, before any review. */
@@ -17,6 +18,12 @@ export type GameMeta = {
   endTime: number; // ms epoch
   timeClass?: string; // bullet | blitz | rapid | classical | daily
   opening?: string;
+  /** Your side, for a game played in the app. Elsewhere it comes from your username. */
+  you?: Side;
+  /** What a game played in the app was started from ("Italian Game"). */
+  from?: string;
+  /** Help you had in a game played in the app ("1 hint"). */
+  help?: string;
 };
 
 /** Engine view of one position, always from White's point of view. */

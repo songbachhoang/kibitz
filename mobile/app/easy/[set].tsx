@@ -1,12 +1,15 @@
 import { noteOpened } from '@/lib/activity';
 import { ResultBanner, RunBar } from '@/components/game-ui';
+import { PlayItOut } from '@/components/play-it-out';
 import { PuzzleBoard } from '@/components/puzzle-board';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { getBasics, recordEasy, useBasics } from '@/lib/store';
 import { getConcept } from '@lib/concepts';
 import { EASY_SETS, easyPuzzles, isEasySet } from '@lib/easy-sets';
+import { solution } from '@lib/practice';
 import type { Grade } from '@lib/srs';
+import type { Side } from '@lib/types';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
@@ -73,8 +76,14 @@ export default function EasySetScreen() {
 
         <PuzzleBoard key={p.id} puzzle={p} size={boardSize} outcome={outcome} onDone={done} />
 
+        {outcome && <ResultBanner grade={outcome}>{outcome === 'revealed' && <Text className="text-sm text-muted-foreground">{info.tip}</Text>}</ResultBanner>}
+
         {outcome && (
-          <ResultBanner grade={outcome}>{outcome === 'revealed' && <Text className="text-sm text-muted-foreground">{info.tip}</Text>}</ResultBanner>
+          <PlayItOut
+            start={solution(p).at(-1)!.after}
+            side={p.fen.split(' ')[1] as Side}
+            from={{ title: 'From a puzzle', plan: 'You’re ahead. Trade pieces, keep yours safe, and win it.' }}
+          />
         )}
 
         <View className="flex-row gap-2">
@@ -87,9 +96,7 @@ export default function EasySetScreen() {
             <Text>{outcome ? 'Next puzzle' : 'Skip'}</Text>
           </Button>
         </View>
-        <Text className="text-center text-xs text-muted-foreground">
-          Puzzle {p.id.replace('lichess:', '')} from the Lichess puzzle database (CC0).
-        </Text>
+        <Text className="text-center text-xs text-muted-foreground">Puzzle {p.id.replace('lichess:', '')} from the Lichess puzzle database (CC0).</Text>
       </ScrollView>
     </>
   );

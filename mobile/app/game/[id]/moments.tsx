@@ -1,6 +1,7 @@
 import { BoardArrows, type Arrow } from '@/components/board-arrows';
 import { Footer, GradeBadge, MoveIcon, RunBar } from '@/components/game-ui';
 import { OUTCOME } from '@/components/puzzle-board';
+import { PlayItOut } from '@/components/play-it-out';
 import { ScenarioButton, ScenarioCard, useScene } from '@/components/scenario';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -263,7 +264,7 @@ function MomentStep({
   const arrows: Arrow[] =
     !grade || scene ? [] : [...(m.kind === 'mistake' ? [{ ...sq(m.played.uci), color: RED }] : []), { from: answer.from, to: answer.to, color: GREEN }];
   const piece = new Chess(m.fen).get(answer.from as Square);
-  const toMove = `Move ${Math.ceil(m.ply / 2)} · ${side === 'w' ? 'White' : 'Black'} to play`;
+  const toMove = `Move ${m.fen.split(' ')[5]} · ${side === 'w' ? 'White' : 'Black'} to play`;
 
   return (
     <>
@@ -401,6 +402,13 @@ function Why({ replay, moment: m, habit, children }: { replay: Replay; moment: M
         <Text className="text-sm font-semibold leading-5 text-gold">{beginner ? beginnerHabit(m.theme).habit : THEMES[m.theme].principle}</Text>
       )}
       {React.Children.count(children) > 0 && <View className="gap-2">{children}</View>}
+      {m.kind === 'mistake' && (
+        <PlayItOut
+          start={m.fen}
+          side={side}
+          from={{ title: `From your game, move ${m.fen.split(' ')[5]}`, plan: `Better than ${m.played.san} was ${answer.san}.` }}
+        />
+      )}
       {concept && (
         <Button variant="link" className="h-auto justify-start px-0 py-1" onPress={() => router.push(`/concepts/${concept.id}`)}>
           <Text>Learn: {concept.title} →</Text>

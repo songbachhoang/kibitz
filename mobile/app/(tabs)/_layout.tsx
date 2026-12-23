@@ -4,7 +4,7 @@ import { useDeck } from '@/lib/store';
 import { deckStatus } from '@lib/srs';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 
-// The four places the app lives, as a native tab bar: today's plan, your games, training, and you.
+// The five places the app lives, as a native tab bar: today's plan, your games, playing, training, and you.
 export default function TabsLayout() {
   const due = deckStatus(useDeck(), Date.now()).due.length;
   const account = useAccount();
@@ -20,6 +20,10 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="games">
         <NativeTabs.Trigger.Label>Games</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'rectangle.stack', selected: 'rectangle.stack.fill' }} md="sports_esports" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="play">
+        <NativeTabs.Trigger.Label>Play</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'play.circle', selected: 'play.circle.fill' }} md="play_circle" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="train">
         <NativeTabs.Trigger.Label>Train</NativeTabs.Trigger.Label>

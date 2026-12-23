@@ -1,4 +1,5 @@
 import { noteOpened } from '@/lib/activity';
+import { PlayItOut } from '@/components/play-it-out';
 import { StaticBoard } from '@/components/static-board';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -63,6 +64,7 @@ export default function EndgameScreen() {
         <Button onPress={() => router.push(`/endgames/play/${e.id}`)}>
           <Text>Play it out against Stockfish</Text>
         </Button>
+        <PlayItOut start={e.start} from={{ title: e.title, plan: e.summary }} label="Play it against a bot" />
       </ScrollView>
     </>
   );

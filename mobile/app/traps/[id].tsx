@@ -1,5 +1,6 @@
 import { noteOpened } from '@/lib/activity';
 import { GradeBadge } from '@/components/game-ui';
+import { PlayItOut } from '@/components/play-it-out';
 import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -114,6 +115,11 @@ export default function TrapScreen() {
               </Text>
               <Text className="text-sm">{t.avoid}</Text>
             </View>
+            <PlayItOut
+              moves={[...l.ucis, ...l.punish.map((m) => m.uci), ...l.then.map((m) => m.uci)]}
+              side={l.trapper}
+              from={{ title: `From the ${t.name}`, plan: t.point }}
+            />
           </>
         )}
 

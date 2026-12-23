@@ -33,6 +33,7 @@ export function LessonLine({
   memory: startFromMemory,
   onLearned,
   next,
+  after,
 }: {
   title: string;
   line: LineMove[];
@@ -47,6 +48,8 @@ export function LessonLine({
   onLearned: () => void;
   /** Where to go once it's learned. */
   next: { label: string; onPress: () => void };
+  /** Shown under the goal, at the end of the line. */
+  after?: React.ReactNode;
 }) {
   const [memory, setMemory] = React.useState(!!startFromMemory);
   const [run, setRun] = React.useState(0);
@@ -54,7 +57,7 @@ export function LessonLine({
     setMemory(m);
     setRun((r) => r + 1);
   };
-  return <Run key={`${memory}:${run}`} {...{ title, line, side, opening, goal, beginner, memory, onLearned, next }} onStart={start} />;
+  return <Run key={`${memory}:${run}`} {...{ title, line, side, opening, goal, beginner, memory, onLearned, next, after }} onStart={start} />;
 }
 
 function Run({
@@ -67,6 +70,7 @@ function Run({
   memory,
   onLearned,
   next,
+  after,
   onStart,
 }: Omit<Parameters<typeof LessonLine>[0], 'memory'> & { memory: boolean; onStart: (memory: boolean) => void }) {
   const { width } = useWindowDimensions();
@@ -226,6 +230,7 @@ function Run({
             <Card className="px-4 py-4">
               <Text className="leading-6">{goal}</Text>
             </Card>
+            {after}
           </>
         ) : (
           <Card className="min-h-[112px] gap-2 px-4 py-3">

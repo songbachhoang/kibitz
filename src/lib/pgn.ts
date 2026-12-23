@@ -15,6 +15,15 @@ export function parseGame(pgn: string): ParsedGame {
   return { moves, fens, headers: chess.getHeaders() };
 }
 
+/**
+ * How many plies came before this position in its game, by its own move number. A game started from a
+ * position in a lesson or puzzle counts its plies from there; its moves are numbered from this.
+ */
+export function pliesBefore(fen: string) {
+  const [, turn, , , , n] = fen.split(" ");
+  return (Math.max(1, Number(n) || 1) - 1) * 2 + (turn === "b" ? 1 : 0);
+}
+
 function hash(s: string) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);

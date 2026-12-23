@@ -2,7 +2,7 @@ import { useDoneToday } from '@/lib/activity';
 import { usePath } from '@/lib/basics-progress';
 import { useLevel } from '@/lib/level';
 import { BASIC_MATES, EASY_LIST, THEME_LIST, THEME_SIZE } from '@/lib/lists';
-import { hasUsername, useAccount, useMyGames, type MyGame } from '@/lib/my-games';
+import { useMyGames, type MyGame } from '@/lib/my-games';
 import { useNextOpening } from '@/lib/opening-progress';
 import { useBasics, useDeck, useEndgames, useGames, useOpeningProgress, usePractice } from '@/lib/store';
 import { EASY_SETS, easyPuzzles } from '@lib/easy-sets';
@@ -29,8 +29,7 @@ export type TodayView = { tasks: (TodayTask & { done: boolean })[]; done: number
 
 export function useToday(): TodayView {
   const level = useLevel();
-  const account = useAccount();
-  const games = useMyGames();
+  const mine = useMyGames();
   const lessons = useGames();
   const deck = useDeck();
   const practice = usePractice();
@@ -43,7 +42,6 @@ export function useToday(): TodayView {
   const day = dayOf(Date.now());
 
   return React.useMemo(() => {
-    const mine = hasUsername(account) ? games : [];
     const replayed = new Set(lessons.filter(isReplayed).map((l) => l.gameId));
     const counts: Record<string, number> = {};
     for (const t of THEME_LIST) counts[`theme:${t}`] = practice[t]?.solved.length ?? 0;
@@ -87,5 +85,5 @@ export function useToday(): TodayView {
     if (!started) Storage.setItemSync(KEY, JSON.stringify({ day, level, tasks } satisfies Saved));
     const view = tasks.map((t) => ({ ...t, done: isDone(t, state) }));
     return { tasks: view, done: view.filter((t) => t.done).length, next: view.find((t) => !t.done) };
-  }, [level, account, games, lessons, deck, practice, basics, endgames, path, doneToday, day, openings, nextOpening]);
+  }, [level, mine, lessons, deck, practice, basics, endgames, path, doneToday, day, openings, nextOpening]);
 }
