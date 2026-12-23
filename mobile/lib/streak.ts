@@ -33,6 +33,15 @@ export function recordActivity(now = Date.now()) {
   listeners.forEach((l) => l());
 }
 
+export const getDays = load;
+/** The days of a restored backup, joined with this phone's. */
+export function setDays(list: string[]) {
+  days = list.slice(-KEEP);
+  cached = null;
+  Storage.setItemSync(KEY, JSON.stringify(days));
+  listeners.forEach((l) => l());
+}
+
 function subscribe(l: () => void) {
   listeners.add(l);
   return () => listeners.delete(l);

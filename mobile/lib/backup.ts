@@ -1,0 +1,55 @@
+import { getRecent, setRecent } from '@/lib/activity';
+import { getAccount, listGames, restoreGames, storedGames, syncGames } from '@/lib/my-games';
+import { getPrefs, getUnfinished, setPrefs, setUnfinished } from '@/lib/play';
+import { getProgress, setProgress } from '@/lib/store';
+import { dayOf, getDays, setDays } from '@/lib/streak';
+import { joinDays, joinPlaying, joinProgress, joinRecent, readBackup, writeBackup, type Backup } from '@lib/backup';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+
+// Your progress in one file: saved through the phone's own share sheet (iCloud Drive, Google Drive, a
+// message to your other phone) and read back with its file picker. Nothing goes to us. What's in the
+// file and how it joins what's here is `src/lib/backup.ts`. Left out: engine evals (they come back on
+// their own), today's plan, and moves on Both sides you didn't save.
+
+const NAME = 'matewise-backup-';
+
+/** Writes the file and opens the share sheet with it. */
+export async function shareBackup(now = Date.now()) {
+  for (const f of Paths.cache.list()) if (f instanceof File && f.name.startsWith(NAME)) f.delete();
+  const { chesscom, lichess, ratedLevel, levelPick, level, noAccount } = getAccount();
+  const saved = {
+    identity: { chesscom, lichess, ratedLevel, levelPick, level, noAccount },
+    progress: getProgress(),
+    days: getDays(),
+    recent: getRecent(),
+    playing: getUnfinished(),
+    prefs: getPrefs(),
+  };
+  const file = new File(Paths.cache, `${NAME}${dayOf(now)}.json`);
+  file.create({ overwrite: true });
+  file.write(writeBackup(saved, storedGames(), now));
+  await Sharing.shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json', dialogTitle: 'Save your backup' });
+}
+
+/** Asks for a file and reads it. Undefined when nothing was picked; throws with a readable message when it isn't a backup. */
+export async function pickBackup(): Promise<Backup | undefined> {
+  // Any type: Google Drive and mail apps don't always call it JSON.
+  const picked = await File.pickFileAsync();
+  return picked.canceled ? undefined : readBackup(await picked.result.text());
+}
+
+/** Joins a backup with what's on the phone. */
+export function restoreBackup(b: Backup, now = Date.now()) {
+  const playing = new Set(getUnfinished().map((g) => g.id)); // ended in the file, but taken back up here
+  restoreGames(
+    b.identity,
+    b.games.filter((g) => !playing.has(g.meta.id))
+  );
+  setProgress(joinProgress(getProgress(), b.progress));
+  setDays(joinDays(getDays(), b.days, dayOf(now)));
+  setRecent(joinRecent(getRecent(), b.recent));
+  setUnfinished(joinPlaying(getUnfinished(), b.playing, new Set(listGames().map((g) => g.id))));
+  setPrefs({ ...b.prefs, ...getPrefs() });
+  syncGames({ force: true }).catch(() => undefined);
+}

@@ -1,5 +1,6 @@
 import { createNativeEngine, engineKind } from '@/engine/native-engine';
 import { refreshNotes, reviewGame } from '@lib/analysis';
+import { joinIdentity, switches, type Identity, type SavedGame } from '@lib/backup';
 import { fetchGames, resultFor, SITE_NAME, userSide, type Site, type Usernames } from '@lib/importers';
 import { levelFromGames, settleLevel, type Level } from '@lib/levels';
 import { sameMainLine } from '@lib/tree';
@@ -128,9 +129,7 @@ function toGame(r: Row, a: Account): MyGame {
 export function listGames(): MyGame[] {
   if (!games) {
     const a = getAccount();
-    games = db
-      .getAllSync<Row>('SELECT meta, summary, review IS NOT NULL AS reviewed FROM games ORDER BY end_time DESC')
-      .map((r) => toGame(r, a));
+    games = db.getAllSync<Row>('SELECT meta, summary, review IS NOT NULL AS reviewed FROM games ORDER BY end_time DESC').map((r) => toGame(r, a));
   }
   return games;
 }
@@ -208,6 +207,43 @@ export function putGame(g: GameMeta) {
 export function removeGame(id: string) {
   db.runSync('DELETE FROM games WHERE id = ?', id);
   changed();
+}
+
+/** Every game and review as stored, for a backup. */
+export const storedGames = () => db.getAllSync<{ meta: string; review: string | null }>('SELECT meta, review FROM games ORDER BY end_time DESC');
+
+/**
+ * Adds a backup's usernames, games and reviews. A site where the backup has another username than the
+ * phone changes to it, and the phone's games from there go, as when you change it in Settings. A game
+ * that's here already only gets a review it doesn't have.
+ */
+export function restoreGames(identity: Identity, list: SavedGame[]) {
+  const a = getAccount();
+  const next = joinIdentity(a, identity);
+  const lastSync = { ...a.lastSync };
+  for (const site of SITES) if (next[site]?.toLowerCase() !== a[site]?.toLowerCase()) delete lastSync[site];
+  db.withTransactionSync(() => {
+    for (const site of switches(a, identity)) db.runSync('DELETE FROM games WHERE source = ?', site);
+    for (const { meta, review } of list) {
+      const saved = review && JSON.stringify(review);
+      const summary = review && JSON.stringify(summarize(review));
+      const added = db.runSync(
+        'INSERT OR IGNORE INTO games (id, source, end_time, meta, review, summary, added) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        meta.id,
+        meta.source,
+        meta.endTime,
+        JSON.stringify(meta),
+        saved ?? null,
+        summary ?? null,
+        Date.now()
+      );
+      if (added.changes || !saved || !summary) continue;
+      const here = db.getFirstSync<{ meta: string }>('SELECT meta FROM games WHERE id = ? AND review IS NULL', meta.id);
+      if (here && sameMainLine((JSON.parse(here.meta) as GameMeta).pgn, meta.pgn))
+        db.runSync('UPDATE games SET review = ?, summary = ? WHERE id = ?', saved, summary, meta.id);
+    }
+  });
+  updateAccount({ ...next, lastSync });
 }
 
 function summarize(review: Review): GameSummary {

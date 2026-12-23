@@ -1,3 +1,4 @@
+import { BackupSection } from '@/components/backup';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
@@ -15,7 +16,7 @@ import { router } from 'expo-router';
 import * as React from 'react';
 import { Linking, ScrollView, Switch, View } from 'react-native';
 
-// Your level, usernames, notifications and the development screen. Shown as a sheet over the home screen.
+// Your level, usernames, notifications, backup and the development screen. Shown as a sheet over the home screen.
 export default function SettingsScreen() {
   const account = useAccount();
   const { level, rated, picked } = useLevelInfo();
@@ -63,7 +64,8 @@ export default function SettingsScreen() {
 
       <View className="gap-3">
         <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your accounts</Text>
-        <UsernameForm submitLabel="Save" onSaved={() => router.back()} />
+        {/* A fresh form when a restored backup changes the names. */}
+        <UsernameForm key={`${account.chesscom} ${account.lichess}`} submitLabel="Save" onSaved={() => router.back()} />
       </View>
 
       <View className="gap-3">
@@ -87,6 +89,8 @@ export default function SettingsScreen() {
           <Text className="text-sm text-muted-foreground">Notifications are off for {APP_NAME} in the phone's Settings.</Text>
         )}
       </View>
+
+      <BackupSection />
 
       <View className="gap-2">
         <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">On this phone</Text>
