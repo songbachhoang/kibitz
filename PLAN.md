@@ -12,20 +12,20 @@ Review redesign plan, before/after notes and wireframes: https://claude.ai/artif
 
 Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc45oQC1gaVfM2
 
-- [x] **Play a bot** (branch `play-bot`): a Play tab in the middle; eight bots from 400 to full Stockfish, the first one
+- [x] **Play a bot** (PR #30): a Play tab in the middle; eight bots from 400 to full Stockfish, the first one
       set from your rating; Undo, Hint, Resign; "Play it out" from opening lessons, review moments, puzzles, traps,
       endgames, concepts and the deck; finished games join Games and get the same review; unfinished ones wait in
       Play and on Home. Bot games never change your level
 - [x] Bot strength is measured, not guessed: `npm run bot-match -- 400 800` plays them against each other
-- [x] **Both sides** (branch `both-sides`, `mobile/app/board.tsx`): move either side with Stockfish live beside it, side lines, paste a PGN or FEN,
+- [x] **Both sides** (PR #31, `mobile/app/board.tsx`): move either side with Stockfish live beside it, side lines, paste a PGN or FEN,
   save and review; also from All moves and from an answered moment. Side lines are kept in the game's PGN (`src/lib/tree.ts`)
 - [x] TestFlight build 12 (bots) uploaded 2026-12-23. Checked on the iPhone simulator; not on Android
 - [x] TestFlight build 13 (both sides) uploaded 2026-12-23
-- [x] **Chess960** (branch `chess960`): any of the 960 starting positions against a bot or both sides, review without opening
+- [x] **Chess960** (PR #32): any of the 960 starting positions against a bot or both sides, review without opening
       names, and import from Chess.com and Lichess. The rules are `src/lib/chess960.ts`, checked against Stockfish's move
       counts for the starting positions; ordinary chess runs chess.js unchanged
 - [x] TestFlight build 14 (Chess960) uploaded 2026-12-23. Checked on the iPhone simulator
-- [x] **Checked on Android** 2026-12-23 (branch `android-fixes`; Android 14 emulator, normal and small screen with larger text): reviews,
+- [x] **Checked on Android** 2026-12-23 (PR #33; Android 14 emulator, normal and small screen with larger text): reviews,
       bots, both sides, Chess960, lessons, a puzzle, an endgame, import from Chess.com and Lichess, reminders. Fixed: names under every tab, back closes questions, paste sheet clear of
       the clock and with its keyboard, buttons no longer read as disabled, reminder icon and categories, "iOS" in Settings, cut-off
       greeting. A 60-position review took about 10 s there. Still open: a real mid-range phone
