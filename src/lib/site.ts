@@ -12,3 +12,7 @@ export const ISSUES_URL = `${SOURCE_URL}/issues`;
 
 /** Last change to the privacy policy's substance. */
 export const PRIVACY_UPDATED = "December 8, 2026";
+
+/** The web demo's public address, used for absolute links in share cards, robots.txt and the
+ * sitemap. Same as WEB_URL in mobile/lib/brand.ts; change both if matewise.app is registered. */
+export const SITE_URL = "https://matewise-app.vercel.app";
