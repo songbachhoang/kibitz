@@ -26,9 +26,10 @@ Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc4
       counts for the starting positions; ordinary chess runs chess.js unchanged
 - [x] TestFlight build 14 (Chess960) uploaded 2026-12-23. Checked on the iPhone simulator
 - [x] **Checked on Android** 2026-12-23 (branch `android-fixes`; Android 14 emulator, normal and small screen with larger text): reviews,
-      bots, both sides, Chess960, lessons, import, reminders. Fixed: names under every tab, back closes questions, paste sheet clear of
+      bots, both sides, Chess960, lessons, a puzzle, an endgame, import from Chess.com and Lichess, reminders. Fixed: names under every tab, back closes questions, paste sheet clear of
       the clock and with its keyboard, buttons no longer read as disabled, reminder icon and categories, "iOS" in Settings, cut-off
       greeting. A 60-position review took about 10 s there. Still open: a real mid-range phone
+- [x] TestFlight build 15 (the Android fixes; iPhone looks the same) uploaded 2026-12-23
 - Known: a phone that already has games only brings in Chess960 games newer than its last import
 - Known: Stockfish's rating setting starts at 1320, so easier bots choose among its candidate moves; chess.js 1.4 has
   no Chess960 castling, so that part is ours
@@ -339,8 +340,8 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
   reminder showing on the home screen (fired early by a temporary test trigger, since removed).
 - Still to do:
   - a real-device check of the background task (the simulator can only trigger it by hand);
-  - opening the app from a tapped notification (simulator lock-screen taps didn't register);
-  - Android notification channel and background check (no emulator here);
+  - opening the app from a tapped notification on iPhone (simulator lock-screen taps didn't register; works on Android);
+  - the background check for new games on Android: registered there, but not yet seen finding a game;
   - typing in the username boxes lags while the engine loads at launch;
   - the tab bar from the native plan comes with a phone Progress screen;
   - share-in (expo-share-intent).
