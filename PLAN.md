@@ -8,7 +8,7 @@ Product plan with mock-ups: https://claude.ai/artifact/9pjGpCzKEBooqV7WKsQfjU
 Native app plan, screens and style sample: https://claude.ai/artifact/4t523hxetx8Ypqs288cR66
 Review redesign plan, before/after notes and wireframes: https://claude.ai/artifact/6qrnPccmZa2XtXHzwgjjH1
 
-## 2026-12-21: a proper home, built from the jobs the app does (approved by Bach; PR open)
+## 2026-12-21: a proper home, built from the jobs the app does (approved by Bach; merged 2026-12-23, PR #27)
 
 Plan, jobs to be done and wireframes: https://claude.ai/artifact/NfsQYCA7mycitety727kDe
 
@@ -27,9 +27,17 @@ keeps the streak, "Good evening" + level, the library tab stays Train).
       off" (last opened theme, easy set, endgame, trap or opening, from `mobile/lib/activity.ts`),
       every school as tiles, accuracy trend and the week of flames. Beginners get their path card;
       Club gets "Where you leave the book"
-- [ ] **Waiting on Bach:** try it on TestFlight build 9, then OK the merge (after #23 and #24)
+- [x] On TestFlight as build 9 (2026-12-21); Bach OK'd the merge of #23, #24 and #27 on 2026-12-23
 
-## 2026-12-20: notes that teach, and a review built around key moments (slice A approved, in progress)
+## 2026-12-21: a game-like native look (merged 2026-12-23, PR #24)
+
+Bach: "current design is very webapp like, I want something more game/native app like."
+- [x] Dark "night board" theme, native tab bar, chunky buttons with haptics, day streak, accuracy
+      rings, a You tab, result banners in every puzzle and drill
+- [x] "What if" lines on key moments (`src/lib/scenarios.ts`): what your move led to, the better line,
+      and the threat you missed, played out on the board
+
+## 2026-12-20: notes that teach, and a review built around key moments (slice A merged 2026-12-23, PR #23)
 
 Bach: the move notes are "super generic and not helping", and the review flow isn't good. Found on
 the 4 sample games (20 flagged notes) and a live review in the simulator:
@@ -42,7 +50,7 @@ the 4 sample games (20 flagged notes) and a live review in the simulator:
   half-move, shows the better move as text only (no arrow, can't play the line), and the lesson is a
   separate screen with 2–3 screens of text before the first puzzle
 - [x] Bach signed off 2026-12-20 on slice A, rules only ("Build slice A"); slice B waits for slice A.
-- [ ] **Slice A: notes that teach (PR open)**
+- [x] **Slice A: notes that teach (merged 2026-12-23, PR #23)**
   - `src/lib/explain.ts` replaces the old `explainMove`: plays the line after the move and the
     engine's line out to their payoff (the first settled point that gets most of the way to the
     line's extreme within 8 plies, and holds to the end of it), and names what was lost or won
@@ -60,12 +68,8 @@ the 4 sample games (20 flagged notes) and a live review in the simulator:
   - tests: `src/lib/explain.test.ts`; `npm run fixtures -- --threats` adds threat searches to the
     saved sample reviews without changing their evals; `scripts/print-notes.mts` writes
     `docs/notes-sample.md` (every note on 20 rated ≤1700 rapid games, beside its engine lines)
-- [ ] **Waiting on Bach:** read `docs/notes-sample.md` before merge. Was: sign-off on slice A (rule-based notes that follow both engine lines to
-      their payoff, a threat search on flagged moves, reasons by what the better move changes,
-      level wording, "say less when unsure"; checked by printing 20 real games' notes for Bach) and
-      slice B (summary with 2–4 moments → try it first → why, with arrows and Play the line; lesson
-      merged into the review). Also his choice: rules only (recommended) or a cloud model writing
-      from checked facts.
+- [ ] **Slice B, next:** summary with 2–4 moments → try it first → why, with arrows; the lesson merged
+      into the review. Playing the lines out is already in (#24)
 
 ## 2026-12-06: going native
 
@@ -176,7 +180,7 @@ Bach also asked for the strongest engine possible.
   `https://matewise-app.vercel.app/privacy` and `/support` (2026-12-08). Full list in
   [docs/store-readiness.md](docs/store-readiness.md).
 
-### 2026-12-08: levels, and a path for absolute beginners (plan approved by Bach; PR open)
+### 2026-12-08: levels, and a path for absolute beginners (plan approved by Bach; merged, PR #21)
 
 Bach: the app fit a ~60th-percentile player; it should fit absolute beginners too. Plan, wireframes
 and style sample: https://claude.ai/artifact/98LhrqzKEiwgFVFa8gdQ12
