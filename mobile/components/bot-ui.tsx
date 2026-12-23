@@ -1,4 +1,5 @@
 import { Text } from '@/components/ui/text';
+import { setPrefs, usePlayPrefs, type PlaySide } from '@/lib/play';
 import { cn } from '@/lib/utils';
 import { BOTS, type Bot } from '@lib/bots';
 import * as Haptics from 'expo-haptics';
@@ -57,5 +58,33 @@ export function BotChips({ value, onChange }: { value: string; onChange: (id: st
         </Pressable>
       ))}
     </ScrollView>
+  );
+}
+
+const SIDES: { side: PlaySide; label: string }[] = [
+  { side: 'w', label: 'White' },
+  { side: 'random', label: 'Random' },
+  { side: 'b', label: 'Black' },
+];
+
+/** Your side in the next game: White, Black or either. Remembered. */
+export function SidePicker() {
+  const { side } = usePlayPrefs();
+  return (
+    <View className="flex-row rounded-xl bg-secondary p-1" accessibilityRole="radiogroup">
+      {SIDES.map((s) => (
+        <Pressable
+          key={s.side}
+          onPress={() => {
+            Haptics.selectionAsync().catch(() => undefined);
+            setPrefs({ side: s.side });
+          }}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: side === s.side }}
+          className={cn('flex-1 items-center rounded-lg py-2.5', side === s.side ? 'bg-card' : 'bg-transparent')}>
+          <Text className={cn('font-bold', side !== s.side && 'text-muted-foreground')}>{s.label}</Text>
+        </Pressable>
+      ))}
+    </View>
   );
 }

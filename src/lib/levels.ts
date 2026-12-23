@@ -38,7 +38,7 @@ export function levelForRating(site: RatedSite, rating: number): Level {
   return rating < a ? "beginner" : rating < b ? "improving" : "club";
 }
 
-type RatedGame = Pick<GameMeta, "source" | "whiteElo" | "blackElo" | "timeClass" | "endTime"> & { side?: Side };
+type RatedGame = Pick<GameMeta, "source" | "whiteElo" | "blackElo" | "timeClass" | "endTime" | "variant"> & { side?: Side };
 
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -55,7 +55,7 @@ export type RatedLevel = { level: Level; site: RatedSite; rating: number };
  */
 export function levelFromGames(games: RatedGame[]): RatedLevel | undefined {
   const rated = games
-    .filter((g) => (g.source === "chesscom" || g.source === "lichess") && g.side)
+    .filter((g) => (g.source === "chesscom" || g.source === "lichess") && g.side && !g.variant) // Chess960 has a rating of its own
     .map((g) => ({ site: g.source as RatedSite, endTime: g.endTime, rating: g.side === "w" ? g.whiteElo : g.blackElo, main: g.timeClass === "rapid" || g.timeClass === "blitz" }))
     .filter((g): g is { site: RatedSite; endTime: number; rating: number; main: boolean } => typeof g.rating === "number" && g.rating > 0)
     .sort((a, b) => b.endTime - a.endTime);

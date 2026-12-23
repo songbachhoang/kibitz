@@ -19,6 +19,9 @@ export type PlaySide = Side | 'random';
 /** What you chose last. No bot until you pick one: the first follows your rating. */
 type Prefs = { bot?: string; side?: PlaySide };
 
+/** The side you get: drawn now when you chose random. */
+export const drawSide = (s: PlaySide): Side => (s === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : s);
+
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => {
   listeners.add(l);

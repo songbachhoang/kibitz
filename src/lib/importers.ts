@@ -75,6 +75,9 @@ export function resetRateLimits() {
   pausedUntil.lichess = 0;
 }
 
+/** Lost on time or left before the first move: nothing to look at. */
+const hasMoves = (pgn: string) => /(^|\n)\s*\d+\.\s*[^\s]/.test(pgn);
+
 // ---- Chess.com ---------------------------------------------------------------------------------
 
 type ChesscomPlayer = { username: string; rating?: number; result: string };
@@ -108,10 +111,10 @@ function openingFromEcoUrl(eco?: string) {
   return slug.replace(/-with-.*$/, "").replace(/-\d.*$/, "").replace(/-/g, " ");
 }
 
-/** One month's archive (oldest first, as served) → standard-chess games, newest first. */
+/** One month's archive (oldest first, as served) → its games of chess and Chess960, newest first. */
 export function parseChesscomMonth(month: { games?: ChesscomGame[] }): GameMeta[] {
   return (month.games ?? [])
-    .filter((g) => g.pgn && (g.rules ?? "chess") === "chess")
+    .filter((g) => g.pgn && hasMoves(g.pgn) && ["chess", "chess960"].includes(g.rules ?? "chess"))
     .reverse()
     .map((g) => ({
       id: chesscomId(g.url),
@@ -125,7 +128,7 @@ export function parseChesscomMonth(month: { games?: ChesscomGame[] }): GameMeta[
       result: chesscomResult(g),
       endTime: g.end_time * 1000,
       timeClass: g.time_class,
-      opening: openingFromEcoUrl(g.eco),
+      ...(g.rules === "chess960" ? { variant: "chess960" as const } : { opening: openingFromEcoUrl(g.eco) }),
     }));
 }
 
@@ -190,11 +193,11 @@ export function lichessMeta(g: LichessGame): GameMeta {
     result: g.winner === "white" ? "1-0" : g.winner === "black" ? "0-1" : g.status === "started" ? "*" : "1/2-1/2",
     endTime: g.lastMoveAt ?? g.createdAt,
     timeClass: g.speed,
-    opening: g.opening?.name,
+    ...(g.variant === "chess960" ? { variant: "chess960" as const } : { opening: g.opening?.name }),
   };
 }
 
-/** The user-games export (one JSON game per line) → standard-chess games, newest first as served. */
+/** The user-games export (one JSON game per line) → its games of chess and Chess960, newest first as served. */
 export function parseLichessNdjson(text: string): GameMeta[] {
   return text
     .split("\n")
@@ -208,7 +211,7 @@ export function parseLichessNdjson(text: string): GameMeta[] {
         throw new ImportError(502, "Lichess's answer was cut off. Try again in a minute.");
       }
     })
-    .filter((g) => (g.variant ?? "standard") === "standard" && g.pgn && g.status !== "started")
+    .filter((g) => ["standard", "chess960"].includes(g.variant ?? "standard") && g.pgn && hasMoves(g.pgn) && g.status !== "started")
     .map(lichessMeta);
 }
 
@@ -216,7 +219,7 @@ export async function fetchLichess(username: string, opts: FetchOptions = {}): P
   checkUsername(username);
   const max = opts.max ?? MAX_GAMES;
   const since = opts.since ? `&since=${opts.since + 1}` : "";
-  const url = `https://lichess.org/api/games/user/${username}?max=${max}${since}&pgnInJson=true&opening=true&perfType=bullet,blitz,rapid,classical,correspondence`;
+  const url = `https://lichess.org/api/games/user/${username}?max=${max}${since}&pgnInJson=true&opening=true&perfType=bullet,blitz,rapid,classical,correspondence,chess960`;
   const res = await get("lichess", url, "application/x-ndjson", opts);
   if (res.status === 404) throw new ImportError(404, `No Lichess player called "${username}".`);
   if (!res.ok) throw new ImportError(502, `Lichess answered ${res.status}. Try again in a minute.`);

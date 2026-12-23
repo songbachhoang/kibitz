@@ -10,7 +10,7 @@ import * as Haptics from 'expo-haptics';
 import { Crosshair, Play, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
-import type { ChessboardRef } from 'react-native-chessboard';
+import type { ChessboardRef } from '@/components/chess-board';
 
 // "If you play this, then that": a line from the engine played out on the review's board.
 

@@ -21,7 +21,7 @@ import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, GitBranch, Zap } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
+import Chessboard, { type ChessboardRef } from '@/components/chess-board';
 
 // Every move of a reviewed game on the board: its label, the note, and the lines behind the flagged
 // ones to play out. The review itself opens on its moments (index.tsx); this is the rest of the game.

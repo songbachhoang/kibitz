@@ -6,7 +6,7 @@ import { collectMoves, goalMove, judgeGoal, pawnsLeft, shortestCollect, whiteAga
 import * as Haptics from 'expo-haptics';
 import * as React from 'react';
 import { View } from 'react-native';
-import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-chessboard';
+import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
 
 // One task of a Start here lesson on the board: take all the pawns, play a move that does what the
 // prompt asks, or answer a question about a position. Judged by the rules, no engine. Key it by task.

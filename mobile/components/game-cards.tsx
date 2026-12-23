@@ -2,6 +2,7 @@ import { AccuracyRing } from '@/components/game-ui';
 import { Text } from '@/components/ui/text';
 import type { MyGame } from '@/lib/my-games';
 import { cn } from '@/lib/utils';
+import { TITLE, variantName } from '@lib/chess960';
 import { router } from 'expo-router';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
@@ -48,7 +49,9 @@ function Result({ game, size }: { game: MyGame; size: 'sm' | 'lg' }) {
 
 export function GameRow({ game }: { game: MyGame }) {
   const accuracy = game.side && game.summary?.accuracy[game.side];
-  const detail = [capitalize(game.timeClass), game.opening, game.source === 'matewise' && (game.from ?? 'Practice game'), ago(game.endTime)].filter(Boolean).join(' · ');
+  const detail = [capitalize(game.timeClass), game.opening, variantName(game), game.source === 'matewise' && (game.from ?? 'Practice game'), ago(game.endTime)]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <Pressable
       onPress={() => open(game)}
@@ -92,7 +95,9 @@ export function GameCard({ game }: { game: MyGame }) {
           {matchup(game)}
         </Text>
         <Text className="text-xs text-muted-foreground" numberOfLines={1}>
-          {[capitalize(game.timeClass) ?? (game.source === 'matewise' ? 'Practice' : undefined), ago(game.endTime)].filter(Boolean).join(' · ')}
+          {[game.variant ? TITLE : (capitalize(game.timeClass) ?? (game.source === 'matewise' ? 'Practice' : undefined)), ago(game.endTime)]
+            .filter(Boolean)
+            .join(' · ')}
         </Text>
       </View>
       {accuracy == null ? <Text className="text-sm font-extrabold text-primary">{game.summary ? 'Open' : 'Review'} ›</Text> : null}

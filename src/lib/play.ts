@@ -3,6 +3,7 @@
 // finished one becomes a game like any other, so it gets the same review.
 import { Chess } from "chess.js";
 import { getBot, type Bot } from "./bots";
+import { is960 } from "./chess960";
 import { START_FEN } from "./openings";
 import { pliesBefore } from "./pgn";
 import type { GameMeta, Side } from "./types";
@@ -123,6 +124,7 @@ export function toMeta(g: PlayGame, end = ending(g)): GameMeta {
   const black = g.side === "b" ? "You" : b.name;
   const result = end?.result ?? "*";
   for (const [k, v] of [["Event", "Matewise practice"], ["Site", "Matewise"], ["Date", pgnDate(g.startedAt)], ["White", white], ["Black", black], ["Result", result]]) c.setHeader(k, v);
+  if (is960(g.start)) c.setHeader("Variant", "Chess960");
   for (const u of g.moves) c.move(u);
-  return { id: g.id, source: "matewise", pgn: c.pgn(), white, black, result, endTime: g.playedAt, you: g.side, from: g.from?.title, help: helpUsed(g) };
+  return { id: g.id, source: "matewise", pgn: c.pgn(), white, black, result, endTime: g.playedAt, you: g.side, from: g.from?.title, help: helpUsed(g), ...(is960(g.start) && { variant: "chess960" as const }) };
 }

@@ -10,7 +10,7 @@ import { getBot } from '@lib/bots';
 import { LESSONS } from '@lib/opening-lessons';
 import { moveNumber, type PlayGame } from '@lib/play';
 import { router } from 'expo-router';
-import { BookOpen, Crown, GitBranch, Settings, Swords, X } from 'lucide-react-native';
+import { BookOpen, Crown, GitBranch, Settings, Shuffle, Swords, X } from 'lucide-react-native';
 import * as React from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
@@ -60,6 +60,13 @@ export default function PlayTab() {
           color="#5b8cff"
           icon={<GitBranch size={22} color="#0b1020" />}
           onPress={() => router.push('/board')}
+        />
+        <Tile
+          title="Chess960"
+          detail="A new starting position every game"
+          color="#c084fc"
+          icon={<Shuffle size={22} color="#0b1020" />}
+          onPress={() => router.push('/play/chess960')}
         />
       </View>
 

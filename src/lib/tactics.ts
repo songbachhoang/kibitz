@@ -1,6 +1,7 @@
 // Small, rule-based tactic detectors used to explain moves in plain language. They look at one move
 // and the position it leaves; the engine has already decided whether the move was good or bad.
 import { Chess, type Move, type PieceSymbol, type Square } from "chess.js";
+import { landed } from "./chess960";
 
 export const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 export const NAME: Record<PieceSymbol, string> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
@@ -68,6 +69,7 @@ export function motifOf(move: Move): Motif | null {
   const c = new Chess(move.after);
   const me = move.color as Color;
   const them = other(me);
+  const to = landed(move);
   const piece = (move.promotion ?? move.piece) as PieceSymbol;
 
   // Fork: the moved piece attacks two or more things that can't all be saved — the king, or pieces
@@ -76,15 +78,15 @@ export function motifOf(move: Move): Motif | null {
   for (const row of c.board()) {
     for (const sq of row) {
       if (!sq || sq.color !== them) continue;
-      if (!c.attackers(sq.square, me).includes(move.to)) continue;
+      if (!c.attackers(sq.square, me).includes(to)) continue;
       const worth = sq.type === "k" || rank(sq.type) > VALUE[piece] || (VALUE[sq.type] >= 3 && !c.isAttacked(sq.square, them));
       if (worth) targets.push({ piece: sq.type, square: sq.square });
     }
   }
   // A forking piece that can be taken at a profit isn't forking anything: every attacker must be the
   // king facing a defended piece, or worth at least as much as the forker it would trade for.
-  const defended = c.isAttacked(move.to, me);
-  const safe = c.attackers(move.to, them).every((s) => {
+  const defended = c.isAttacked(to, me);
+  const safe = c.attackers(to, them).every((s) => {
     const t = c.get(s)!.type;
     return defended && (t === "k" || VALUE[t] >= VALUE[piece]);
   });
@@ -93,8 +95,8 @@ export function motifOf(move: Move): Motif | null {
   // Pin / skewer: only for pieces that slide.
   if (piece === "b" || piece === "r" || piece === "q") {
     const dirs = piece === "q" ? [...DIRS.r, ...DIRS.b] : DIRS[piece];
-    const f0 = FILES.indexOf(move.to[0]);
-    const r0 = Number(move.to[1]);
+    const f0 = FILES.indexOf(to[0]);
+    const r0 = Number(to[1]);
     for (const [df, dr] of dirs) {
       const seen: { piece: PieceSymbol; square: Square; color: Color }[] = [];
       for (let f = f0 + df, r = r0 + dr; f >= 0 && f < 8 && r >= 1 && r <= 8 && seen.length < 2; f += df, r += dr) {

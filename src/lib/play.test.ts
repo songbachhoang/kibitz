@@ -64,6 +64,13 @@ describe("toMeta", () => {
     expect(p.fens[0]).toBe(start);
     expect(p.moves).toHaveLength(2);
   });
+  it("saves a Chess960 game as one", () => {
+    const start = "bbrqnkr1/ppppp2p/5p1n/8/2P1P1pP/3N4/PPQP1PP1/BBR2KRN w GCgc - 0 6";
+    const m = toMeta(game({ start, moves: ["f1c1", "f8g8"] }));
+    expect(m.variant).toBe("chess960");
+    expect(m.pgn).toContain('[Variant "Chess960"]');
+    expect(parseGame(m.pgn).moves.map((x) => x.san)).toEqual(["O-O-O", "O-O"]);
+  });
 });
 
 it("says what help you had", () => {

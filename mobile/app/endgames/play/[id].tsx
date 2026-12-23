@@ -27,7 +27,7 @@ import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
-import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-chessboard';
+import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
 
 // Play an endgame out against Stockfish from its start position. After each of your moves the engine
 // scores the position and replies with its best move; the game ends when the goal is reached or lost

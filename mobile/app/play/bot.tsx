@@ -1,10 +1,10 @@
-import { BotTile } from '@/components/bot-ui';
+import { BotTile, SidePicker } from '@/components/bot-ui';
 import { Footer, SectionTitle } from '@/components/game-ui';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { setPrefs, startPlay, usePlayPrefs, type PlaySide } from '@/lib/play';
+import { drawSide, setPrefs, startPlay, usePlayPrefs } from '@/lib/play';
 import { cn } from '@/lib/utils';
 import { BOTS } from '@lib/bots';
 import * as Haptics from 'expo-haptics';
@@ -15,35 +15,15 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 // Set up a game against a bot: which one, and your side.
 
-const SIDES: { side: PlaySide; label: string }[] = [
-  { side: 'w', label: 'White' },
-  { side: 'random', label: 'Random' },
-  { side: 'b', label: 'Black' },
-];
-
 export default function PlayBotScreen() {
   const { bot, suggested, side } = usePlayPrefs();
-  const start = () => startPlay({ bot: bot.id, side: side === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : side });
+  const start = () => startPlay({ bot: bot.id, side: drawSide(side) });
   return (
     <>
       <Stack.Screen options={{ title: 'Play a bot' }} />
       <ScrollView contentContainerClassName="gap-3 p-4 pb-8" contentInsetAdjustmentBehavior="automatic">
         <SectionTitle className="mt-0">You play</SectionTitle>
-        <View className="flex-row rounded-xl bg-secondary p-1" accessibilityRole="radiogroup">
-          {SIDES.map((s) => (
-            <Pressable
-              key={s.side}
-              onPress={() => {
-                Haptics.selectionAsync().catch(() => undefined);
-                setPrefs({ side: s.side });
-              }}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: side === s.side }}
-              className={cn('flex-1 items-center rounded-lg py-2.5', side === s.side ? 'bg-card' : 'bg-transparent')}>
-              <Text className={cn('font-bold', side !== s.side && 'text-muted-foreground')}>{s.label}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <SidePicker />
 
         <SectionTitle>Against</SectionTitle>
         <Card className="gap-0 overflow-hidden py-0">

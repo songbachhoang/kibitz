@@ -1,6 +1,8 @@
 // UCI protocol for Stockfish, shared by the web app (Web Worker) and the phone app (hidden WebView).
 // It only needs a transport that can send a command line and report output lines and failures.
 
+import { is960 } from "./chess960";
+
 type Score = { cp?: number; mate?: number };
 export type EngineLine = Score & { pv: string[]; depth: number };
 export type EngineResult = { lines: EngineLine[]; best?: string };
@@ -50,6 +52,7 @@ export class Engine {
       this.set("Hash", 32);
       // The phone's engine outlives a session: one that played a weaker bot must not weaken the next.
       this.set("UCI_LimitStrength", false);
+      this.set("UCI_Chess960", false);
       await this.waitFor("readyok", () => this.send("isready"));
       clearTimeout(timeout);
     });
@@ -108,6 +111,7 @@ export class Engine {
     this.set("MultiPV", opts.multiPv ?? this.multiPv);
     this.set("UCI_LimitStrength", !!opts.elo);
     if (opts.elo) this.set("UCI_Elo", opts.elo);
+    this.set("UCI_Chess960", is960(fen)); // castling is written as the king taking his rook, both ways
     const lines = new Map<number, EngineLine>();
     const sorted = () => [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l);
     let best: string | undefined;

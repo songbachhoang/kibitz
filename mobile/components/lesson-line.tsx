@@ -12,7 +12,7 @@ import type { Square } from 'chess.js';
 import * as Haptics from 'expo-haptics';
 import * as React from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
-import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-chessboard';
+import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
 
 // One line of an opening lesson, twice: first each move is shown with an arrow and its reason and you
 // play it; then you play the same moves from memory. The other side's moves are played for you.

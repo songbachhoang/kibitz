@@ -33,7 +33,7 @@ async function fetchGames(path: string): Promise<GameMeta[]> {
 /** A bare Lichess game link (not a PGN that merely mentions lichess.org in its headers). */
 function lichessGameId(text: string) {
   if (text.includes("[") || /\d+\.\s*[a-hKQRBNO]/.test(text)) return null;
-  const m = /lichess\.org\/([A-Za-z0-9]{8})/.exec(text);
+  const m = /lichess\.org\/(?:game\/)?([A-Za-z0-9]{8})/.exec(text);
   return m && !LICHESS_RESERVED.has(m[1].toLowerCase()) ? m[1] : null;
 }
 

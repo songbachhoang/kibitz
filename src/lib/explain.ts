@@ -6,6 +6,7 @@
 // instead of "you lose your pawn". Every claim in a note is something the line shows. When nothing
 // checks out, the note says less ("Stockfish prefers…" with the line) instead of filling in a reason.
 import { Chess, type Move, type PieceSymbol, type Square } from "chess.js";
+import { landed } from "./chess960";
 import { compareFor, joinReasons, pieceMaterial, type Theme } from "./positional";
 import { describeMotif, isBackRankMate, isDefended, motifOf, NAME, VALUE } from "./tactics";
 import type { PositionEval, Side } from "./types";
@@ -329,7 +330,7 @@ export function explainMove({ move, before, after, winBefore, winAfter, threat }
       const loose = first.captured && !isDefended(after.fen, first.to);
       const theme: Theme = motif ? motif.kind : loose ? "loose-piece" : threatened ? "prophylaxis" : "bad-trade";
       // They were already threatening it, and the move didn't deal with it.
-      if (threatened && !(first.captured && first.to === move.to)) {
+      if (threatened && !(first.captured && first.to === landed(move))) {
         const what = motif ? `, which ${describeMotif(motif, "your")}` : "";
         return {
           text: `${COLOR[them]} was already threatening ${moveName(first)}${what}. ${moveName(move)} doesn't deal with it: after ${line}, ${result}.${trap}`,
@@ -340,14 +341,14 @@ export function explainMove({ move, before, after, winBefore, winAfter, threat }
         };
       }
       // Taking something that was defended.
-      if (move.captured && first.captured && first.to === move.to) {
+      if (move.captured && first.captured && first.to === landed(move)) {
         const by = `${NAME[first.piece]} on ${first.from}`;
-        return { text: `Taking on ${move.to} looked free, but the ${by} defends it: after ${line}, ${result}.${trap}`, theme: "bad-trade", keys, lost };
+        return { text: `Taking on ${landed(move)} looked free, but the ${by} defends it: after ${line}, ${result}.${trap}`, theme: "bad-trade", keys, lost };
       }
       // Leaving the moved piece where it can be taken.
-      if (first.captured && first.to === move.to) {
+      if (first.captured && first.to === landed(move)) {
         const king = kingSquare(before.fen, them);
-        const offer = move.piece === "p" && king && dist(move.to, king) <= 3;
+        const offer = move.piece === "p" && king && dist(landed(move), king) <= 3;
         if (offer)
           return {
             text: `${moveName(move)} offers the pawn to open lines at ${COLOR[them]}'s king, but ${moveName(first)} just takes it, and the attack isn't worth the pawn.${trap}`,
@@ -355,8 +356,8 @@ export function explainMove({ move, before, after, winBefore, winAfter, threat }
             keys,
             lost,
           };
-        const loose = !isDefended(after.fen, move.to);
-        const where = `your ${NAME[move.piece]} on ${move.to}`;
+        const loose = !isDefended(after.fen, landed(move));
+        const where = `your ${NAME[move.piece]} on ${landed(move)}`;
         return {
           text: `${loose ? `This leaves ${where} undefended` : `This puts ${where} where it can be taken`}: after ${line}, ${result}.${trap}`,
           theme: loose ? "loose-piece" : "bad-trade",
@@ -406,7 +407,7 @@ export function explainMove({ move, before, after, winBefore, winAfter, threat }
     const name = moveName(best);
     // It stops the mate.
     if (p.mate && (before.mate === undefined || Math.sign(before.mate) === sign)) {
-      const covered = covers(best.after, best.to, p.keys);
+      const covered = covers(best.after, landed(best), p.keys);
       if (covered.length) return { text: `${name} was much better: the ${NAME[best.piece]} covers ${covered.join(" and ")}, and there's no mate.` };
       const how = best.captured ? `it takes the ${NAME[best.captured]}, and there's no mate` : "it avoids the mate";
       return { text: `${name} was much better: ${how}.` };
@@ -419,11 +420,11 @@ export function explainMove({ move, before, after, winBefore, winAfter, threat }
     if (p.lost && taken && best.piece !== "p")
       return {
         text: best.captured
-          ? `${name} ${better}: it trades on ${best.to} first, so your ${NAME[best.piece]} on ${best.from} can't be taken.`
+          ? `${name} ${better}: it trades on ${landed(best)} first, so your ${NAME[best.piece]} on ${best.from} can't be taken.`
           : `${name} ${better}: it moves your ${NAME[best.piece]} out of danger first.`,
       };
     // It stops the trick: the better move covers the squares the opponent's line needed.
-    const covered = covers(best.after, best.to, p.keys);
+    const covered = covers(best.after, landed(best), p.keys);
     if (p.text && covered.length) {
       const sq = covered.length === 1 ? covered[0] : `${covered.slice(0, -1).join(", ")} and ${covered.at(-1)}`;
       return { text: `${name} ${better}: the ${NAME[best.piece]} covers ${sq}, so ${p.poisoned || covered.length > 1 ? "none of that works" : "that doesn't work"}.` };
@@ -431,7 +432,7 @@ export function explainMove({ move, before, after, winBefore, winAfter, threat }
     // It dealt with the threat directly.
     if (p.threatened) {
       const t = p.threatened;
-      const how = best.to === t.from ? `it takes the ${NAME[t.piece]} that was making the threat` : best.from === t.to ? `it moves your ${NAME[best.piece]} out of the way` : "";
+      const how = landed(best) === t.from ? `it takes the ${NAME[t.piece]} that was making the threat` : best.from === t.to ? `it moves your ${NAME[best.piece]} out of the way` : "";
       if (how) return { text: `${name} ${better}: ${how}.` };
     }
     return null;
@@ -446,7 +447,7 @@ export function explainMove({ move, before, after, winBefore, winAfter, threat }
       const target = c.get(reply1.from);
       const forcing = target && (VALUE[target.type] > VALUE[best.piece] || !c.isAttacked(reply1.from, them));
       const moved = !reply1.captured && target && target.type !== "p" && target.type !== "k";
-      if (target && moved && forcing && target.color === them && c.attackers(reply1.from, me).includes(best.to)) {
+      if (target && moved && forcing && target.color === them && c.attackers(reply1.from, me).includes(landed(best))) {
         const verb = best.piece === "p" ? "kicks" : "chases";
         const follow = bestLine.length > 2 ? ` (${formatLine(bestLine.slice(1, 4))})` : "";
         return { text: `${name} ${better}: it ${verb} the ${NAME[target.type]} off ${reply1.from} first${follow}.` };

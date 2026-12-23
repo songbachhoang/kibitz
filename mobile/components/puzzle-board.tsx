@@ -1,4 +1,5 @@
 import { BOARD_COLORS } from '@/lib/theme';
+import { CastleButtons } from '@/components/castle-buttons';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { judge, solution, type Puzzle } from '@lib/practice';
@@ -8,7 +9,7 @@ import { Chess } from 'chess.js';
 import * as Haptics from 'expo-haptics';
 import * as React from 'react';
 import { View } from 'react-native';
-import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-chessboard';
+import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
 
 // One board for the app's puzzles: a card in your review deck, a practice puzzle, an opening drill (a
 // review's moments have their own, in app/game/[id]/moments.tsx). Plays the opponent's replies, gives a
@@ -161,6 +162,7 @@ export function PuzzleBoard({
       {message && <Text className="text-center text-sm text-muted-foreground">{message}</Text>}
       {solving && (
         <View className="gap-2">
+          {!busy && <CastleButtons fen={fenAt} onCastle={(uci) => board.current?.move(sq(uci)!)} />}
           {hint && !shown && piece && (
             <Text className="text-center text-sm">
               Hint: move your {NAME[piece.type]} on {expected!.slice(0, 2)}.
