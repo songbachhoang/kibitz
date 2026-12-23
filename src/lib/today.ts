@@ -13,7 +13,7 @@ export type TaskCheck =
   | { kind: "due"; from: number; count: number }
   /** A counter (puzzles solved in a theme or set) went up by `need` from `from`. */
   | { kind: "count"; key: string; from: number; need: number }
-  /** Something got done: a path step, an endgame won, an opening exit, a lesson made. */
+  /** Something got done: a path step, an endgame won, an opening exit, a game's moments replayed. */
   | { kind: "flag"; key: string };
 
 export type TodayTask = {
@@ -32,8 +32,8 @@ export type TodayInput = {
   due: number;
   /** Your games not reviewed yet, newest first. */
   unreviewed: { id: string; opponent: string }[];
-  /** Reviewed games with no lesson yet, newest first. */
-  noLesson: { id: string; opponent: string }[];
+  /** Reviewed games whose moments you haven't replayed yet, newest first. */
+  toReplay: { id: string; opponent: string }[];
   /** Your pattern's theme, and the theme to practise next otherwise, with how many puzzles are left. */
   pattern?: { theme: string; topic: string; left: number };
   nextTheme?: { theme: string; topic: string; left: number };
@@ -66,9 +66,9 @@ export function planToday(i: TodayInput): TodayTask[] {
     const g = i.unreviewed[0];
     return g && { id: `review:${g.id}`, title: `Review your game vs ${g.opponent}`, minutes: 3, href: `/game/${g.id}`, tone: "green", check: { kind: "review", gameId: g.id } };
   };
-  const lesson: Make = () => {
-    const g = i.noLesson[0];
-    return g && { id: `lesson:${g.id}`, title: `Make a lesson from your game vs ${g.opponent}`, minutes: 4, href: `/game/${g.id}`, tone: "blue", check: { kind: "flag", key: `lesson:${g.id}` } };
+  const replay: Make = () => {
+    const g = i.toReplay[0];
+    return g && { id: `lesson:${g.id}`, title: `Replay the moments from your game vs ${g.opponent}`, minutes: 4, href: `/game/${g.id}`, tone: "blue", check: { kind: "flag", key: `lesson:${g.id}` } };
   };
   const theme = (t: TodayInput["pattern"], why: string): Make => () => {
     if (!t || t.left <= 0) return undefined;
@@ -100,7 +100,7 @@ export function planToday(i: TodayInput): TodayTask[] {
   const next = theme(i.nextTheme, "");
   const order: Record<Level, Make[]> = {
     beginner: [step, easy, endgame, due, review, next],
-    improving: [due, review, weak, lesson, endgame, next],
+    improving: [due, review, weak, replay, endgame, next],
     club: [exit, due, review, weak, endgame, next],
   };
   const out: TodayTask[] = [];

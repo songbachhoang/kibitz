@@ -71,7 +71,7 @@ function DeckCard({ hideEmpty }: { hideEmpty?: boolean }) {
         <CardTitle>{due.length ? `${plural(due.length, 'position')} to review` : 'Nothing to review today'}</CardTitle>
         <CardDescription>
           {deck.length === 0
-            ? 'The moments you replay in a lesson come back here, spaced out so they stick.'
+            ? 'The mistakes you replay in a review come back here, spaced out so they stick.'
             : due.length
               ? 'Positions from your own games, at the moment they went wrong.'
               : `Next review ${whenDue(next!, now)} (${plural(upcoming.filter((c) => c.due === next).length, 'position')}).`}

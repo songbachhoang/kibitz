@@ -8,6 +8,7 @@ import * as React from 'react';
 import { db, sqliteEvalCache } from './db';
 import { recordActivity } from './streak';
 import { REVIEW, REVIEW_DEPTH } from './review-settings';
+import { SAMPLE_GAMES } from './sample-game';
 
 // Your own games: the Chess.com / Lichess usernames you gave (kept on this phone, sent only to that
 // site in the API call), the games fetched for them, and their reviews.
@@ -137,13 +138,25 @@ export function getGame(id: string): MyGame | undefined {
   return listGames().find((g) => g.id === id);
 }
 
+// The sample games aren't yours: they aren't saved, count toward nothing, and their reviews last until
+// the app closes (their evals stay cached, so opening one again is quick).
+const SAMPLES: MyGame[] = SAMPLE_GAMES.map((g) => ({ ...g, reviewed: false }));
+const sampleReviews = new Map<string, Review>();
+export const isSample = (id: string) => !getGame(id) && SAMPLES.some((g) => g.id === id);
+
+/** One of your games, or a sample game. */
+export function useGame(id: string): MyGame | undefined {
+  return useMyGames().find((g) => g.id === id) ?? SAMPLES.find((g) => g.id === id);
+}
+
 /**
  * A saved review. One saved before the current notes version gets its notes rebuilt from its evals
  * (no engine needed) and saved again, quietly: this runs while a screen renders.
  */
 export function getReview(id: string): Review | undefined {
   const row = db.getFirstSync<{ review: string | null; meta: string }>('SELECT review, meta FROM games WHERE id = ?', id);
-  if (!row?.review) return undefined;
+  if (!row) return sampleReviews.get(id);
+  if (!row.review) return undefined;
   const saved = JSON.parse(row.review) as Review;
   const review = refreshNotes(saved, (JSON.parse(row.meta) as GameMeta).pgn);
   if (review !== saved) {
@@ -183,6 +196,10 @@ function summarize(review: Review): GameSummary {
 }
 
 export function saveReview(id: string, review: Review) {
+  if (isSample(id)) {
+    sampleReviews.set(id, review);
+    return;
+  }
   recordActivity();
   db.runSync('UPDATE games SET review = ?, summary = ? WHERE id = ?', JSON.stringify(review), JSON.stringify(summarize(review)), id);
   changed();

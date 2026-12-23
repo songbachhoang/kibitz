@@ -51,6 +51,8 @@ export type Lesson = {
   subtitle: string;
   chapters: Chapter[];
   turningPoints: TurningPoint[];
+  /** Your best move of the game (brilliant, or the only good one), when there was one. */
+  best?: TurningPoint;
   takeaway: { theme: Theme | "clean"; heading: string; principle: string; count: number; total: number };
   /** Every inaccuracy, mistake and blunder of yours: its theme and the winning chances it cost. */
   slips: { ply: number; theme: Theme; loss: number }[];
@@ -212,12 +214,17 @@ function phases(moves: MoveReview[]) {
   return runs;
 }
 
-function pickTurningPoints(mine: MoveReview[], evals: PositionEval[]) {
+function pickTurningPoints(mine: MoveReview[], moves: MoveReview[], evals: PositionEval[]) {
   // A turning point changes the game: a big loss while the game was still open. Losses in a position
   // that was already lost, or that stays winning, count for less.
   const score = (m: MoveReview) => m.loss * (m.winBefore >= 15 && m.winAfter <= 92 ? 1 : 0.3);
-  // A slip while you stay clearly winning didn't turn anything: it isn't a moment to replay.
-  const turned = (m: MoveReview) => !(m.winBefore >= 75 && m.winAfter >= 70);
+  // A slip while you stay clearly winning, or were already clearly losing, didn't turn anything: it
+  // isn't a moment to replay. Unless they let you off: then it could have ended the game.
+  const letOff = (m: MoveReview) => {
+    const reply = moves[m.ply]; // the opponent's move right after
+    return !!reply && (reply.cls === "mistake" || reply.cls === "blunder");
+  };
+  const turned = (m: MoveReview) => !(m.winBefore >= 75 && m.winAfter >= 70) && (m.winBefore >= 20 || letOff(m));
   let pool = mine.filter((m) => (m.cls === "blunder" || m.cls === "mistake") && m.loss >= 10 && turned(m));
   if (!pool.length) pool = mine.filter((m) => m.cls === "inaccuracy" && m.loss >= 5 && turned(m));
   // Two moves in a row with the same better move are one idea missed twice: teach it once.
@@ -258,6 +265,17 @@ function turningPoint(m: MoveReview, evals: PositionEval[], kind: TurningPoint["
     winAfter: m.winAfter,
     theme: m.theme,
   };
+}
+
+/** The best move of the game: a brilliant one, or the one the next best was furthest behind. */
+function bestMove(highlights: MoveReview[], evals: PositionEval[]): TurningPoint | undefined {
+  const gap = (m: MoveReview) => {
+    const e = evals[m.ply - 1];
+    return (m.cls === "brilliant" ? 100 : 0) + (e.second ? forSide(e, m.color) - forSide(e.second, m.color) : 0);
+  };
+  const top = [...highlights].sort((a, b) => gap(b) - gap(a))[0];
+  const point = top && turningPoint(top, evals, "highlight");
+  return point?.answer ? point : undefined;
 }
 
 function chapterText(run: MoveReview[], side: Side, review: Review, tps: TurningPoint[], isLast: boolean, structure?: Lesson["plans"]["structure"]) {
@@ -303,14 +321,13 @@ export function buildLesson(review: Review, side: Side, result: string): Lesson 
   const mine = moves.filter((m) => m.color === side && m.cls !== "book");
   const res = resultFor(result, side);
 
-  const bad = pickTurningPoints(mine, evals);
+  const bad = pickTurningPoints(mine, moves, evals);
   // A puzzle needs an answer to check against; skip any position the engine gave no playable move for.
   const solvable = (t: TurningPoint) => !!t.answer;
   let turningPoints = bad.map((m) => turningPoint(m, evals, "mistake")).filter(solvable);
-  if (!turningPoints.length) {
-    const highlights = mine.filter((m) => m.cls === "brilliant" || m.cls === "great");
-    turningPoints = highlights.map((m) => turningPoint(m, evals, "highlight")).filter(solvable).slice(0, 3);
-  }
+  const highlights = mine.filter((m) => m.cls === "brilliant" || m.cls === "great");
+  const best = bestMove(highlights, evals);
+  if (!turningPoints.length) turningPoints = highlights.map((m) => turningPoint(m, evals, "highlight")).filter(solvable).slice(0, 3);
 
   const plans = plansFor(review, side);
   const runs = phases(moves);
@@ -371,7 +388,7 @@ export function buildLesson(review: Review, side: Side, result: string): Lesson 
 
   const slips = flagged.map((m) => ({ ply: m.ply, theme: themeOf(m), loss: m.loss }));
   const trap = trapFor(review, side);
-  return { side, result: res, title, subtitle, chapters, turningPoints, takeaway, slips, plans, ...(trap && { trap }) };
+  return { side, result: res, title, subtitle, chapters, turningPoints, ...(best && { best }), takeaway, slips, plans, ...(trap && { trap }) };
 }
 
 /**

@@ -5,7 +5,7 @@ const base: TodayInput = {
   level: "improving",
   due: 0,
   unreviewed: [],
-  noLesson: [],
+  toReplay: [],
   counts: {},
   exits: [],
 };
@@ -30,7 +30,7 @@ describe("planToday", () => {
   test("fills from the fallbacks when there's nothing due or new", () => {
     const t = planToday({
       ...base,
-      noLesson: [{ id: "g9", opponent: "Kim" }],
+      toReplay: [{ id: "g9", opponent: "Kim" }],
       nextEndgame: { id: "lucena", title: "The Lucena position" },
       nextTheme: { theme: "pin", topic: "Pins", left: 40 },
     });

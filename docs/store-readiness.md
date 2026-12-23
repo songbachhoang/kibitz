@@ -246,9 +246,9 @@ Fields with their limits.
   > Matewise reviews your chess games for free, as many as you like, with Stockfish 19 running
   > on your phone. No account and no server: your games and progress stay on your device.
   >
-  > Every review becomes a lesson. Instead of a comment on every move, you get the story of the
-  > game by phase, the two or three moments that decided it to replay as "find the move", and one
-  > takeaway to carry into your next game.
+  > Every review opens on the two to four moments that mattered. Try to find the better move
+  > yourself, see what your own move allowed, and play the lines out on the board. It ends with one
+  > habit to carry into your next game.
   >
   > • Move labels from best to blunder, plus great and brilliant moves, with accuracy for each side
   > • Plain-language reasons: the piece left hanging, the fork you missed, the king you weakened
@@ -316,7 +316,7 @@ The Android SDK is on this Mac (Homebrew `android-commandlinetools`, not on PATH
       (4.5 s on the emulator including that, 3.5 s after). Engine library 16 KB-page aligned.
 - [ ] `eas build -p android --profile preview` and install it on a mid-range phone.
 - [ ] A sample game reviews in under 30 s on a mid-range phone (emulator: 33–56 s, a slow
-      stand-in); a lesson opens.
+      stand-in); its moments can be replayed to the end.
 - [ ] Back button and gesture navigation on every screen; dark mode; the system font-size setting.
 - [ ] The release manifest lists only what the app uses. The 2026-12-08 build asks for 28
       permissions: besides `INTERNET`, `VIBRATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` and

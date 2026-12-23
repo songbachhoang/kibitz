@@ -16,7 +16,7 @@ export const SAMPLE_GAME: GameMeta = {
   "opening": "Sicilian Defense Canal Attack"
 };
 
-/** Games to try lessons on until import is built: a real blitz game, a club game, two famous traps. */
+/** Games to try a review on without an account: a real blitz game, a club game, two famous traps. */
 export const SAMPLE_GAMES: GameMeta[] = [
   SAMPLE_GAME,
   {
@@ -53,3 +53,6 @@ export const SAMPLE_GAMES: GameMeta[] = [
     opening: "Philidor Defense",
   },
 ];
+
+/** "Try a sample game": the club game, with a few clear moments for either side. */
+export const SAMPLE_REVIEW = { pathname: '/game/[id]', params: { id: 'sample-club' } } as const;

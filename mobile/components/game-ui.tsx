@@ -108,6 +108,16 @@ export function AccuracyRing({ value, size = 48, stroke = 5 }: { value: number; 
   );
 }
 
+/** Buttons kept at the bottom of the screen, clear of the home indicator. */
+export function Footer({ children }: { children: React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ paddingBottom: Math.max(insets.bottom, 12) }} className="flex-row gap-3 border-t border-border bg-background px-4 pt-3">
+      {children}
+    </View>
+  );
+}
+
 /** Small uppercase heading over a group of cards. */
 export function SectionTitle({ children, className }: { children: React.ReactNode; className?: string }) {
   return <Text className={cn('mt-2 text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground', className)}>{children}</Text>;

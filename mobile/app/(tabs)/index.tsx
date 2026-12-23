@@ -12,6 +12,7 @@ import { APP_NAME } from '@/lib/brand';
 import { answerSuggestion, setLevel, useLevel, useLevelPrompt } from '@/lib/level';
 import { THEME_SIZE } from '@/lib/lists';
 import { hasUsername, updateAccount, useAccount, useMyGames } from '@/lib/my-games';
+import { SAMPLE_REVIEW } from '@/lib/sample-game';
 import { askForReminders, declineReminders } from '@/lib/notifications';
 import { useBasics, useDeck, useEndgames, useGames, usePractice, useTraps } from '@/lib/store';
 import { useStreak } from '@/lib/streak';
@@ -166,7 +167,7 @@ const TASK_ICON: Record<string, LucideIcon> = {
 const TASK_CTA: Record<string, string> = {
   due: 'Replay them',
   review: 'Review the game',
-  lesson: 'Make the lesson',
+  lesson: 'Replay the moments',
   theme: 'Start the puzzles',
   easy: 'Start the puzzles',
   step: 'Start the lesson',
@@ -355,7 +356,7 @@ function Pattern() {
       <Section title="Your pattern">
         <Card className="px-4 py-4">
           <CardDescription>
-            Make lessons from {plural(pattern.need, 'more game')} and Matewise shows what keeps costing you. Open a reviewed game and tap “Make it a lesson”.
+            Open the review of {plural(pattern.need, 'more game')} and Matewise shows what keeps costing you.
           </CardDescription>
         </Card>
       </Section>
@@ -593,7 +594,7 @@ function AccountStep() {
         <View className="gap-1">
           <StepDots step={2} />
           <Text className="text-2xl font-black tracking-tight">Where do you play?</Text>
-          <Text className="text-muted-foreground">Free reviews of your games, then a lesson from each one.</Text>
+          <Text className="text-muted-foreground">Free reviews of your games: replay the moments that mattered in each one.</Text>
         </View>
         {beginner && (
           <Button onPress={() => updateAccount({ noAccount: true })}>
@@ -610,7 +611,7 @@ function AccountStep() {
           <Button variant="link" className="px-0" onPress={() => updateAccount({ level: undefined })}>
             <Text>‹ Change level</Text>
           </Button>
-          <Button variant="link" className="px-0" onPress={() => router.push('/engine-check')}>
+          <Button variant="link" className="px-0" onPress={() => router.push(SAMPLE_REVIEW)}>
             <Text>Try a sample game</Text>
           </Button>
         </View>
@@ -674,7 +675,7 @@ function LevelPrompt() {
   );
 }
 
-/** Asked once, after the first lesson put cards in the deck: the moment a reminder means something. */
+/** Asked once, after the first replayed mistakes went into the deck: the moment a reminder means something. */
 function ReminderPrompt() {
   const deck = useDeck();
   return (
@@ -682,7 +683,7 @@ function ReminderPrompt() {
       <CardHeader className="px-4">
         <CardTitle>Get a nudge when they're due?</CardTitle>
         <CardDescription>
-          {plural(deck.length, 'mistake')} from your lessons will come back for review. We can remind you on the morning they're due, and when new games are ready.
+          {plural(deck.length, 'mistake')} from your games will come back for review. We can remind you on the morning they're due, and when new games are ready.
         </CardDescription>
       </CardHeader>
       <View className="flex-row gap-2 px-4">
