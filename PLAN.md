@@ -36,6 +36,7 @@ move by move with a reason, what happens next after each main reply, a famous ga
 - [x] Nobody is asked for their level any more (Bach: "we are already detecting score"). First run asks only for the
       username; the median rating of the last 10 rapid or blitz games sets the level and moves it, with a 50-point
       margin at the cuts. No account: Just starting. Settings shows the rating behind it and can override it
+- [x] TestFlight build 11 uploaded 2026-12-23. Checked on the iPhone simulator; not on Android
 - [ ] Reply percentages come from the app's opening book (top players). Players' own level would need about 2 GB
       of a Lichess monthly file (CC0): needs Bach's OK
 
