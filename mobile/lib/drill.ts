@@ -27,3 +27,17 @@ export function recordDrillMiss(
     message: book ? `${played.san} is book too, but not this line.` : `${played.san} leaves the book.`,
   };
 }
+
+/**
+ * A wrong move while rebuilding an opening lesson from memory. Another book move is fine, just not this
+ * lesson's; anything else puts the position in the review deck, with the lesson's reason on it.
+ */
+export function recordLessonMiss(miss: { fen: string; lastMove?: string; uci: string; expected: string }, right: { label: string; note?: string }, opening: string) {
+  const { fen, lastMove, uci, expected } = miss;
+  const played = new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+  if (isBook(played.after)) return { kept: false, message: `${played.san} is played too. This lesson goes another way.` };
+  const card = openingCard({ fen, lastMove, answer: expected, played: uci, opening });
+  const note = `The lesson's move is ${right.label}.${right.note ? ` ${right.note}` : ''}`;
+  setDeck(recordMiss(getDeck(), { ...card, game: `Opening lesson · ${opening}`, note }, Date.now()));
+  return { kept: true, message: `${played.san} isn't the move here.` };
+}

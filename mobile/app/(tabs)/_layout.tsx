@@ -8,8 +8,8 @@ import { NativeTabs } from 'expo-router/unstable-native-tabs';
 export default function TabsLayout() {
   const due = deckStatus(useDeck(), Date.now()).due.length;
   const account = useAccount();
-  // No tab bar until the two first-run questions (level, then usernames) are answered.
-  const onboarding = !hasUsername(account) && (account.level === undefined || !account.noAccount);
+  // No tab bar until the first-run question (your username) is answered.
+  const onboarding = !hasUsername(account) && !account.noAccount;
   const night = THEME.dark;
   return (
     <NativeTabs hidden={onboarding} tintColor={night.primary} iconColor={{ default: night.mutedForeground, selected: night.primary }} badgeBackgroundColor={night.gold}>

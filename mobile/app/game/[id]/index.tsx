@@ -12,6 +12,9 @@ import { noteReview, pickSide, useReplay, type Replay } from '@/lib/replay';
 import { BOARD_COLORS } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { story, swing, type Moment } from '@lib/moments';
+import { yourOpening } from '@lib/opening-lesson';
+import { getOpeningLesson } from '@lib/opening-lessons';
+import { moveLabel } from '@lib/opening-trainer';
 import { parseGame } from '@lib/pgn';
 import type { Review, Side } from '@lib/types';
 import * as Haptics from 'expo-haptics';
@@ -219,7 +222,7 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
           <Text>All moves</Text>
         </Button>
 
-        <GoDeeper lesson={lesson} beginner={beginner} />
+        <GoDeeper game={game} lesson={lesson} beginner={beginner} />
 
         <Button variant="ghost" size="sm" onPress={onAgain}>
           <Text className="text-muted-foreground">Review again</Text>
@@ -259,12 +262,29 @@ function MomentRow({ moment: m, grade, first, onPress }: { moment: Moment; grade
 }
 
 /** What this game leads to elsewhere in the app: the trap in it, its opening, its pawn structure. */
-function GoDeeper({ lesson, beginner }: { lesson: Replay['lesson']; beginner: boolean }) {
+function GoDeeper({ game, lesson, beginner }: { game: MyGame; lesson: Replay['lesson']; beginner: boolean }) {
   const { opening, structure } = lesson.plans;
   const rows: { key: string; icon: typeof BookOpen; title: string; detail: string; href: Href }[] = [];
   if (lesson.trap) rows.push({ key: 'trap', icon: TriangleAlert, title: lesson.trap.name, detail: lesson.trap.text, href: `/traps/${lesson.trap.id}` });
-  // Plans are for players past the basics.
-  if (opening && !beginner) rows.push({ key: 'opening', icon: BookOpen, title: opening.name, detail: opening.idea, href: `/openings/${opening.id}` });
+  if (opening) {
+    // The reply this game met, when you were on the lesson's side and the lesson has it.
+    const learned = getOpeningLesson(opening.id);
+    const met = learned && lesson.side === learned.side ? yourOpening(learned, [{ ...game, side: lesson.side }]).branches[0] : undefined;
+    const detail =
+      learned && met?.branch
+        ? `${met.left ? `You left the lesson with ${met.left.label}. ` : ''}See what to play after ${moveLabel(learned.learn.length, met.branch.moves[0][0])}.`
+        : learned && lesson.side !== learned.side
+          ? `Learn it from ${COLOR[learned.side]}’s side, to know what you’re facing.`
+          : `Learn it move by move. ${opening.idea}`;
+    rows.push({
+      key: 'opening',
+      icon: BookOpen,
+      title: `Lesson: ${opening.name}`,
+      detail,
+      href: met?.branch ? `/openings/learn/${opening.id}?step=${encodeURIComponent(`branch:${met.branch.id}`)}` : `/openings/${opening.id}`,
+    });
+  }
+  // Pawn structures are for players past the basics.
   if (structure && !beginner)
     rows.push({
       key: 'structure',

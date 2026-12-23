@@ -8,17 +8,37 @@ Product plan with mock-ups: https://claude.ai/artifact/9pjGpCzKEBooqV7WKsQfjU
 Native app plan, screens and style sample: https://claude.ai/artifact/4t523hxetx8Ypqs288cR66
 Review redesign plan, before/after notes and wireframes: https://claude.ai/artifact/6qrnPccmZa2XtXHzwgjjH1
 
-## 2026-12-23: opening lessons (planned, waiting on Bach's go-ahead)
+## 2026-12-23: play a bot, both sides, Chess960 (asked for by Bach; plan waiting on his OK)
+
+Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc45oQC1gaVfM2
+
+- [ ] Play a bot: Play tab, bots set from your rating, "Play it out" from lessons, reviews, traps and the deck, then a review
+- [ ] Both sides: analysis board with live lines and side lines, save and review
+- [ ] Chess960: play, analyse, review, and import from Chess.com and Lichess (skipped today)
+- Known: Stockfish's rating setting starts at 1320, so easier bots choose among its candidate moves; chess.js 1.4 has
+  no Chess960 castling, so that part is ours to write (chessops, GPL-3, has it)
+
+## 2026-12-23: opening lessons (approved by Bach, "build them all in parallel"; PR #29, stacks on #28, merge #28 first)
 
 Plan with a playable Italian Game sample: https://claude.ai/artifact/T6o9Qh6xbHQENEQQ26BDNB
 
-The drill tests memory, but nothing teaches the moves first. Each opening gets a lesson in four parts: build it
-move by move with a reason, what happens next in each branch, a famous game, then the player's own games with it.
+The drill tests memory, but nothing taught the moves first. Each of the 27 openings now has a lesson: build it
+move by move with a reason, what happens next after each main reply, a famous game, then your own games with it.
 
-- [ ] Slice 1: lesson screen and the full Italian (three branches, one famous game, your games)
-- [ ] Slice 2: London, Queen's Gambit, Caro-Kann, Scandinavian, King's Indian; "Learn" replaces the still opening page
-- [ ] Slice 3: the other 21 openings
-- Open: whether the first six are right, and whether to count replies by rating from part of a Lichess monthly file (CC0)
+- [x] Lessons in `src/lib/opening-lessons/` (one file each), checked by `npm run lessons` (Stockfish at depth 18:
+      no taught move loses more than 5 win-% points, every "mistake" really is one; the famous game matches two
+      published sources). `verified.json` records what was checked, and a test fails if a lesson changes after it
+- [x] Lesson player (`mobile/components/lesson-line.tsx`, `lesson-game.tsx`): arrow and reason, then from memory.
+      A miss from memory goes to the review deck
+- [x] The opening's page is the lesson's home: steps, how often each reply is played, your games by reply and where
+      you left the line, then plans, structures and traps. Just starting sees one reply first
+- [x] In Today's 3, Start here ("A good start"), Home's pick-up card and Openings tile, and after a review
+- [x] Nobody is asked for their level any more (Bach: "we are already detecting score"). First run asks only for the
+      username; the median rating of the last 10 rapid or blitz games sets the level and moves it, with a 50-point
+      margin at the cuts. No account: Just starting. Settings shows the rating behind it and can override it
+- [x] TestFlight build 11 uploaded 2026-12-23. Checked on the iPhone simulator; not on Android
+- [ ] Reply percentages come from the app's opening book (top players). Players' own level would need about 2 GB
+      of a Lichess monthly file (CC0): needs Bach's OK
 
 ## 2026-12-21: a proper home, built from the jobs the app does (approved by Bach; merged 2026-12-23, PR #27)
 

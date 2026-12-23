@@ -5,10 +5,11 @@ import { LevelSegment } from '@/components/level-picker';
 import { UsernameForm } from '@/components/username-form';
 import { APP_NAME } from '@/lib/brand';
 import { evalCount } from '@/lib/db';
-import { updateAccount, useAccount } from '@/lib/my-games';
+import { hasUsername, updateAccount, useAccount } from '@/lib/my-games';
 import { askForReminders, notificationsAllowed, permissionBlocked, registerNewGamesCheck, requestPermission, scheduleReminders } from '@/lib/notifications';
-import { setLevel, useLevel } from '@/lib/level';
+import { pickLevel, useLevelInfo } from '@/lib/level';
 import { getDeck } from '@/lib/store';
+import { SITE_NAME } from '@lib/importers';
 import { LEVELS } from '@lib/levels';
 import { router } from 'expo-router';
 import * as React from 'react';
@@ -17,7 +18,7 @@ import { Linking, ScrollView, Switch, View } from 'react-native';
 // Your level, usernames, notifications and the development screen. Shown as a sheet over the home screen.
 export default function SettingsScreen() {
   const account = useAccount();
-  const level = useLevel();
+  const { level, rated, picked } = useLevelInfo();
   const [allowed, setAllowed] = React.useState<boolean | null>(null);
   const cached = React.useMemo(() => evalCount(), []);
 
@@ -45,50 +46,57 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView contentContainerClassName="gap-6 p-4 pb-12" keyboardShouldPersistTaps="handled">
-        <View className="gap-3">
-          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your level</Text>
-          <LevelSegment value={level} onChange={setLevel} />
-          <Text className="text-sm text-muted-foreground">
-            {LEVELS[level].changes} Switching keeps all your progress.
-          </Text>
-        </View>
+      <View className="gap-3">
+        <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your level</Text>
+        <LevelSegment value={level} onChange={(l) => pickLevel(l, rated)} />
+        <Text className="text-sm text-muted-foreground">
+          {rated
+            ? picked
+              ? `You picked this. Your ${SITE_NAME[rated.site]} rating (${rated.rating}) says ${LEVELS[rated.level].name}: tap it to follow your rating again.`
+              : `Set from your ${SITE_NAME[rated.site]} rating (${rated.rating}), and it moves as you do.`
+            : hasUsername(account)
+              ? 'Your rating sets this once you have a rated game.'
+              : 'Add your username below and your rating sets this for you.'}{' '}
+          {LEVELS[level].changes}
+        </Text>
+      </View>
 
-        <View className="gap-3">
-          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your accounts</Text>
-          <UsernameForm submitLabel="Save" onSaved={() => router.back()} />
-        </View>
+      <View className="gap-3">
+        <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your accounts</Text>
+        <UsernameForm submitLabel="Save" onSaved={() => router.back()} />
+      </View>
 
-        <View className="gap-3">
-          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Notifications</Text>
-          <Card className="gap-0 py-0">
-            <Row
-              title="Mistakes to review"
-              detail="A reminder at 9:00 on the mornings cards fall due."
-              value={!!account.reminders && allowed === true}
-              onChange={setReminders}
-            />
-            <View className="mx-4 h-px bg-border" />
-            <Row
-              title="New games"
-              detail="A check every few hours, when iOS allows, for games played since you last looked."
-              value={account.newGames !== false && allowed === true}
-              onChange={setNewGames}
-            />
-          </Card>
-          {allowed === false && account.reminders && (
-            <Text className="text-sm text-muted-foreground">Notifications are off for {APP_NAME} in the phone's Settings.</Text>
-          )}
-        </View>
+      <View className="gap-3">
+        <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Notifications</Text>
+        <Card className="gap-0 py-0">
+          <Row
+            title="Mistakes to review"
+            detail="A reminder at 9:00 on the mornings cards fall due."
+            value={!!account.reminders && allowed === true}
+            onChange={setReminders}
+          />
+          <View className="mx-4 h-px bg-border" />
+          <Row
+            title="New games"
+            detail="A check every few hours, when iOS allows, for games played since you last looked."
+            value={account.newGames !== false && allowed === true}
+            onChange={setNewGames}
+          />
+        </Card>
+        {allowed === false && account.reminders && (
+          <Text className="text-sm text-muted-foreground">Notifications are off for {APP_NAME} in the phone's Settings.</Text>
+        )}
+      </View>
 
-        <View className="gap-2">
-          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">On this phone</Text>
-          <Text className="text-sm text-muted-foreground">
-            {cached.toLocaleString()} positions cached, so games you've reviewed before come back instantly. Nothing is sent anywhere.
-          </Text>
-          <Button variant="outline" onPress={() => router.push('/engine-check')}>
-            <Text>Engine check</Text>
-          </Button>
-        </View>
+      <View className="gap-2">
+        <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">On this phone</Text>
+        <Text className="text-sm text-muted-foreground">
+          {cached.toLocaleString()} positions cached, so games you've reviewed before come back instantly. Nothing is sent anywhere.
+        </Text>
+        <Button variant="outline" onPress={() => router.push('/engine-check')}>
+          <Text>Engine check</Text>
+        </Button>
+      </View>
     </ScrollView>
   );
 }

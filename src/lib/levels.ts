@@ -46,21 +46,36 @@ const median = (xs: number[]) => {
   return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
 };
 
+export type RatedLevel = { level: Level; site: RatedSite; rating: number };
+
 /**
- * The level your ratings point to: the median of your last 10 rated rapid or blitz games on the site
- * you play most (rapid and blitz ratings sit close; bullet and daily don't). Needs at least 3 games.
+ * The level your ratings point to: the median of your last 10 rapid or blitz games on the site you
+ * play most (rapid and blitz ratings sit close). With fewer than 3 of those, any rated game counts.
+ * Undefined only when no game has your rating.
  */
-export function suggestLevel(games: RatedGame[]): { level: Level; site: RatedSite; rating: number } | undefined {
+export function levelFromGames(games: RatedGame[]): RatedLevel | undefined {
   const rated = games
-    .filter((g) => (g.source === "chesscom" || g.source === "lichess") && g.side && (g.timeClass === "rapid" || g.timeClass === "blitz"))
-    .map((g) => ({ site: g.source as RatedSite, endTime: g.endTime, rating: g.side === "w" ? g.whiteElo : g.blackElo }))
-    .filter((g): g is { site: RatedSite; endTime: number; rating: number } => typeof g.rating === "number" && g.rating > 0)
+    .filter((g) => (g.source === "chesscom" || g.source === "lichess") && g.side)
+    .map((g) => ({ site: g.source as RatedSite, endTime: g.endTime, rating: g.side === "w" ? g.whiteElo : g.blackElo, main: g.timeClass === "rapid" || g.timeClass === "blitz" }))
+    .filter((g): g is { site: RatedSite; endTime: number; rating: number; main: boolean } => typeof g.rating === "number" && g.rating > 0)
     .sort((a, b) => b.endTime - a.endTime);
-  const bySite = (["chesscom", "lichess"] as const).map((site) => rated.filter((g) => g.site === site).slice(0, 10));
-  const best = bySite.sort((a, b) => b.length - a.length)[0];
-  if (best.length < 3) return undefined;
+  const most = (list: typeof rated) =>
+    (["chesscom", "lichess"] as const).map((site) => list.filter((g) => g.site === site).slice(0, 10)).sort((a, b) => b.length - a.length)[0];
+  const main = most(rated.filter((g) => g.main));
+  const best = main.length >= 3 ? main : most(rated);
+  if (!best.length) return undefined;
   const rating = median(best.map((g) => g.rating));
   return { level: levelForRating(best[0].site, rating), site: best[0].site, rating };
+}
+
+/** How far past a cut a rating has to go before the level changes, so one game can't flip Home back and forth. */
+const SETTLE = 50;
+
+/** The level to use now, given the one you had: a rating within 50 points of the cut between them keeps it. */
+export function settleLevel(had: Level | undefined, now: RatedLevel): Level {
+  if (!had || had === now.level) return now.level;
+  const toward = now.rating + (LEVEL_ORDER.indexOf(now.level) > LEVEL_ORDER.indexOf(had) ? -SETTLE : SETTLE);
+  return levelForRating(now.site, toward);
 }
 
 // ---- Libraries: which items each level should meet first ----------------------------------------

@@ -1,6 +1,5 @@
 import { GameCard, lastAccuracies } from '@/components/game-cards';
 import { AccuracyBars, IconButton, ScreenHeader, StreakPill, Tile } from '@/components/game-ui';
-import { LevelCards } from '@/components/level-picker';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
@@ -9,12 +8,13 @@ import { UsernameForm } from '@/components/username-form';
 import { useRecent, type Recent } from '@/lib/activity';
 import { usePath } from '@/lib/basics-progress';
 import { APP_NAME } from '@/lib/brand';
-import { answerSuggestion, setLevel, useLevel, useLevelPrompt } from '@/lib/level';
+import { useLevel } from '@/lib/level';
 import { THEME_SIZE } from '@/lib/lists';
 import { hasUsername, updateAccount, useAccount, useMyGames } from '@/lib/my-games';
 import { SAMPLE_REVIEW } from '@/lib/sample-game';
 import { askForReminders, declineReminders } from '@/lib/notifications';
-import { useBasics, useDeck, useEndgames, useGames, usePractice, useTraps } from '@/lib/store';
+import { useBasics, useDeck, useEndgames, useGames, useOpeningProgress, usePractice, useTraps } from '@/lib/store';
+import { lessonView } from '@/lib/opening-progress';
 import { useStreak } from '@/lib/streak';
 import { THEME } from '@/lib/theme';
 import { useToday } from '@/lib/today-plan';
@@ -22,10 +22,9 @@ import { cn } from '@/lib/utils';
 import { conceptFor, CONCEPTS } from '@lib/concepts';
 import { EASY_SETS, easyPuzzles, isEasySet } from '@lib/easy-sets';
 import { ENDGAMES, getEndgame } from '@lib/endgames';
-import { SITE_NAME } from '@lib/importers';
 import { THEMES } from '@lib/lesson';
 import { LEVELS } from '@lib/levels';
-import { getOpening } from '@lib/opening-plans';
+import { getOpening, OPENINGS } from '@lib/opening-plans';
 import { yourExits } from '@lib/opening-trainer';
 import { findPattern } from '@lib/pattern';
 import type { Theme } from '@lib/positional';
@@ -73,8 +72,7 @@ const TONE: Record<Tone, string> = {
 export default function Home() {
   const account = useAccount();
   if (!hasUsername(account)) {
-    if (account.level === undefined) return <LevelStep />;
-    if (!account.noAccount) return <AccountStep />;
+    if (!account.noAccount) return <FirstRun />;
   }
   return <Today />;
 }
@@ -89,7 +87,6 @@ function Today() {
   const level = useLevel();
   const deck = useDeck();
   const mine = hasUsername(account);
-  const levelPrompt = useLevelPrompt();
   return (
     <ScrollView contentContainerClassName="gap-5 px-4 pb-12" contentInsetAdjustmentBehavior="automatic">
       <View>
@@ -107,8 +104,7 @@ function Today() {
         />
         <TodayCard />
       </View>
-      {/* One question at a time under Today: the level first, then reminders. */}
-      {levelPrompt ? <LevelPrompt /> : deck.length > 0 && account.reminders === undefined && <ReminderPrompt />}
+      {deck.length > 0 && account.reminders === undefined && <ReminderPrompt />}
       {level === 'beginner' && <PathCard />}
       {level === 'club' && <Exits />}
       {mine ? <LatestGames /> : <AddGames />}
@@ -163,6 +159,7 @@ const TASK_ICON: Record<string, LucideIcon> = {
   step: GraduationCap,
   endgame: Crown,
   exit: Repeat,
+  opening: BookOpen,
 };
 const TASK_CTA: Record<string, string> = {
   due: 'Replay them',
@@ -173,6 +170,7 @@ const TASK_CTA: Record<string, string> = {
   step: 'Start the lesson',
   endgame: 'Play it',
   exit: 'Find the move',
+  opening: 'Start the lesson',
 };
 const kindOf = (t: TodayTask) => t.id.split(':')[0];
 
@@ -442,6 +440,8 @@ function PickUp() {
   const basics = useBasics();
   const endgames = useEndgames();
   const traps = useTraps();
+  const openings = useOpeningProgress();
+  const level = useLevel();
   const cards = recent
     .map((r: Recent): PickUpCard | undefined => {
       const key = `${r.kind}:${r.id}`;
@@ -469,6 +469,12 @@ function PickUp() {
           const t = getTrap(r.id);
           if (!t || traps[r.id]?.found) return undefined;
           return { key, color: '#ff4d57', icon: Bomb, title: t.name, detail: `Trap · ${t.opening}`, href: `/traps/${r.id}` };
+        }
+        case 'opening': {
+          const o = getOpening(r.id);
+          const { steps, done, next } = lessonView(r.id, openings, level);
+          if (!o || !next) return undefined;
+          return { key, color: TONE.tan, icon: BookOpen, title: o.name, detail: done ? `Next: ${next.title}` : 'Opening lesson', progress: done / steps.length, href: `/openings/${r.id}` };
         }
         case 'drill': {
           const o = getOpening(r.id);
@@ -501,7 +507,7 @@ function Schools({ beginner }: { beginner: boolean }) {
   const solved = Object.values(practice).reduce((n, t) => n + (t?.solved.length ?? 0), 0);
   const items = {
     tactics: { title: 'Tactics', detail: solved ? `${solved} solved` : `${Object.keys(THEMES).length} themes`, href: '/train', icon: Target, color: TONE.green },
-    openings: { title: 'Openings', detail: 'Trainer and plans', href: '/drill', icon: Repeat, color: TONE.tan },
+    openings: { title: 'Openings', detail: `${OPENINGS.length} lessons`, href: '/openings', icon: BookOpen, color: TONE.tan },
     endgames: { title: 'Endgames', detail: `${ENDGAMES.filter((e) => endgames[e.id]?.doneAt).length} of ${ENDGAMES.length} won`, href: '/endgames', icon: Crown, color: TONE.violet },
     traps: { title: 'Traps', detail: `${TRAPS.filter((t) => traps[t.id]?.found).length} of ${TRAPS.length}`, href: '/traps', icon: Bomb, color: '#ff4d57' },
     concepts: { title: 'Concepts', detail: `${CONCEPTS.length} ideas`, href: '/concepts', icon: Lightbulb, color: TONE.blue },
@@ -564,114 +570,25 @@ function Progress() {
 
 // ------------------------------------------------------------------------------------ First run
 
-function LevelStep() {
+/** One question: your username. The rating in your games sets the level. */
+function FirstRun() {
   return (
-    <>
-      <ScrollView contentContainerClassName="gap-5 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
-        <ScreenHeader title={APP_NAME} />
-        <View className="gap-1">
-          <StepDots step={1} />
-          <Text className="text-2xl font-black tracking-tight">How well do you know chess?</Text>
-          <Text className="text-muted-foreground">It decides what comes first. You can change it in Settings.</Text>
-        </View>
-        <LevelCards onPick={setLevel} />
-        <Button variant="outline" onPress={() => setLevel('auto')}>
-          <Text>Not sure: use my rating</Text>
-        </Button>
-      </ScrollView>
-    </>
-  );
-}
-
-
-function AccountStep() {
-  const account = useAccount();
-  const beginner = account.level === 'beginner';
-  return (
-    <>
-      <ScrollView contentContainerClassName="gap-5 p-4 pb-12" contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
-        <ScreenHeader title={APP_NAME} />
-        <View className="gap-1">
-          <StepDots step={2} />
-          <Text className="text-2xl font-black tracking-tight">Where do you play?</Text>
-          <Text className="text-muted-foreground">Free reviews of your games: replay the moments that mattered in each one.</Text>
-        </View>
-        {beginner && (
-          <Button onPress={() => updateAccount({ noAccount: true })}>
-            <Text>I don't have an account yet</Text>
-          </Button>
-        )}
-        <UsernameForm submitLabel="Show my games" onSaved={() => undefined} />
-        {!beginner && (
-          <Button variant="outline" onPress={() => updateAccount({ noAccount: true })}>
-            <Text>I don't have an account yet</Text>
-          </Button>
-        )}
-        <View className="flex-row justify-between">
-          <Button variant="link" className="px-0" onPress={() => updateAccount({ level: undefined })}>
-            <Text>‹ Change level</Text>
-          </Button>
-          <Button variant="link" className="px-0" onPress={() => router.push(SAMPLE_REVIEW)}>
-            <Text>Try a sample game</Text>
-          </Button>
-        </View>
-      </ScrollView>
-    </>
-  );
-}
-
-
-/**
- * Once: "choose your level" on installs from before levels, or a level your ratings point to. Either
- * answer puts it away for good (for that level).
- */
-function LevelPrompt() {
-  const prompt = useLevelPrompt();
-  const level = useLevel();
-  if (!prompt) return null;
-  if (prompt.kind === 'choose') {
-    return (
-      <Card className="gap-3 py-4">
-        <CardHeader className="px-4">
-          <CardTitle>New: choose your level</CardTitle>
-          <CardDescription>
-            You're on {LEVELS[level].name}, the app as it was. Just starting puts the basics first; Club puts openings and endgames first.
-          </CardDescription>
-        </CardHeader>
-        <View className="flex-row gap-2 px-4">
-          <Button
-            size="sm"
-            className="flex-1"
-            onPress={() => {
-              updateAccount({ levelAsked: true });
-              router.push('/settings');
-            }}>
-            <Text>Choose</Text>
-          </Button>
-          <Button size="sm" variant="ghost" className="flex-1" onPress={() => updateAccount({ levelAsked: true })}>
-            <Text>Keep {LEVELS[level].name}</Text>
-          </Button>
-        </View>
-      </Card>
-    );
-  }
-  return (
-    <Card className="gap-3 py-4">
-      <CardHeader className="px-4">
-        <CardTitle>Switch to {LEVELS[prompt.level].name}?</CardTitle>
-        <CardDescription>
-          Your {SITE_NAME[prompt.site]} rating ({prompt.rating}) looks like {LEVELS[prompt.level].name} level. {LEVELS[prompt.level].changes}
-        </CardDescription>
-      </CardHeader>
-      <View className="flex-row gap-2 px-4">
-        <Button size="sm" className="flex-1" onPress={() => answerSuggestion(level, prompt.level)}>
-          <Text>Switch</Text>
-        </Button>
-        <Button size="sm" variant="ghost" className="flex-1" onPress={() => answerSuggestion(level)}>
-          <Text>Keep {LEVELS[level].name}</Text>
-        </Button>
+    <ScrollView contentContainerClassName="gap-5 p-4 pb-12" contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
+      <ScreenHeader title={APP_NAME} />
+      <View className="gap-1">
+        <Text className="text-2xl font-black tracking-tight">Where do you play?</Text>
+        <Text className="text-muted-foreground">
+          Matewise reviews your games for free, and your rating sets where the lessons start.
+        </Text>
       </View>
-    </Card>
+      <UsernameForm submitLabel="Show my games" onSaved={() => undefined} />
+      <Button variant="outline" onPress={() => updateAccount({ noAccount: true })}>
+        <Text>I don't have an account yet</Text>
+      </Button>
+      <Button variant="link" className="self-center px-0" onPress={() => router.push(SAMPLE_REVIEW)}>
+        <Text>Try a sample game</Text>
+      </Button>
+    </ScrollView>
   );
 }
 
@@ -697,16 +614,3 @@ function ReminderPrompt() {
     </Card>
   );
 }
-
-
-/** Onboarding progress: two dots, the current one long and green. */
-function StepDots({ step }: { step: 1 | 2 }) {
-  return (
-    <View className="mb-2 flex-row items-center gap-1.5" accessibilityLabel={`Step ${step} of 2`}>
-      {[1, 2].map((n) => (
-        <View key={n} className={cn('h-2 rounded-full', n === step ? 'w-8 bg-primary' : n < step ? 'w-2 bg-primary' : 'w-2 bg-secondary')} />
-      ))}
-    </View>
-  );
-}
-

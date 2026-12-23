@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONCEPTS } from "./concepts";
 import { ENDGAMES } from "./endgames";
 import type { TurningPoint } from "./lesson";
-import { beginnerPoints, CONCEPT_LEVEL, ENDGAME_LEVEL, forLevel, levelForRating, sanWords, suggestLevel, symbolWords, TRAP_LEVEL, type Level } from "./levels";
+import { beginnerPoints, CONCEPT_LEVEL, ENDGAME_LEVEL, forLevel, levelForRating, levelFromGames, sanWords, settleLevel, symbolWords, TRAP_LEVEL, type Level } from "./levels";
 import { TRAPS } from "./traps";
 
 describe("levels", () => {
@@ -21,16 +21,30 @@ describe("levels", () => {
     expect(levelForRating("lichess", 1900)).toBe("club");
   });
 
-  it("suggests from the median of recent rapid and blitz games on the site played most", () => {
+  it("reads the level from the median of recent rapid and blitz games on the site played most", () => {
     const g = (rating: number, i: number, extra: object = {}) => ({ source: "chesscom" as const, side: "w" as const, whiteElo: rating, timeClass: "rapid", endTime: i, ...extra });
-    expect(suggestLevel([g(500, 1), g(520, 2)])).toBeUndefined();
-    expect(suggestLevel([g(500, 1), g(520, 2), g(2000, 3, { timeClass: "bullet" }), g(540, 4)])).toEqual({ level: "beginner", site: "chesscom", rating: 520 });
+    expect(levelFromGames([])).toBeUndefined();
+    expect(levelFromGames([g(0, 1)])).toBeUndefined();
+    // Too few rapid or blitz games: any rated game will do.
+    expect(levelFromGames([g(500, 1), g(520, 2, { timeClass: "daily" })])).toEqual({ level: "beginner", site: "chesscom", rating: 510 });
+    expect(levelFromGames([g(500, 1), g(520, 2), g(2000, 3, { timeClass: "bullet" }), g(540, 4)])).toEqual({ level: "beginner", site: "chesscom", rating: 520 });
     const black = { side: "b" as const, whiteElo: 3000 };
-    expect(suggestLevel([g(0, 1, { ...black, blackElo: 1400 }), g(0, 2, { ...black, blackElo: 1450 }), g(0, 3, { ...black, blackElo: 1350 })])?.level).toBe("club");
+    expect(levelFromGames([g(0, 1, { ...black, blackElo: 1400 }), g(0, 2, { ...black, blackElo: 1450 }), g(0, 3, { ...black, blackElo: 1350 })])?.level).toBe("club");
     // Only the last ten count.
     const old = Array.from({ length: 10 }, (_, i) => g(1500, i));
     const recent = Array.from({ length: 10 }, (_, i) => g(500, 100 + i));
-    expect(suggestLevel([...old, ...recent])?.rating).toBe(500);
+    expect(levelFromGames([...old, ...recent])?.rating).toBe(500);
+  });
+
+  it("keeps the level you have until the rating is clearly past the cut", () => {
+    const at = (rating: number) => ({ level: levelForRating("chesscom", rating), site: "chesscom" as const, rating });
+    expect(settleLevel(undefined, at(610))).toBe("improving");
+    expect(settleLevel("beginner", at(610))).toBe("beginner");
+    expect(settleLevel("beginner", at(650))).toBe("improving");
+    expect(settleLevel("improving", at(580))).toBe("improving");
+    expect(settleLevel("improving", at(540))).toBe("beginner");
+    expect(settleLevel("improving", at(1350))).toBe("club");
+    expect(settleLevel("beginner", at(1500))).toBe("club");
   });
 
   it("orders items by level: yours, then harder, then easier", () => {

@@ -1,5 +1,6 @@
 import type { EasySet } from '@lib/easy-sets';
 import type { GameSummary } from '@lib/pattern';
+import type { LessonProgress } from '@lib/opening-lesson';
 import type { Theme } from '@lib/positional';
 import type { Card } from '@lib/srs';
 import Storage from 'expo-sqlite/kv-store';
@@ -16,6 +17,7 @@ const ENDGAMES = 'kibitz:endgames';
 const DRILLS = 'kibitz:drills';
 const TRAP_PROGRESS = 'kibitz:traps';
 const BASICS = 'kibitz:basics';
+const OPENING_LESSONS = 'matewise:opening-lessons';
 
 /** Trap school: per trap, whether you found the punish yourself (first try or after a miss). */
 export type TrapStats = Record<string, { found: boolean; firstTry: boolean; at: number }>;
@@ -110,6 +112,15 @@ export function recordDrill(key: string, clean: boolean, plies: number) {
   const all = get(DRILLS, EMPTY_DRILLS);
   const d = all[key] ?? { runs: 0, clean: 0 };
   set(DRILLS, { ...all, [key]: { runs: d.runs + 1, clean: d.clean + (clean ? 1 : 0), plies: clean ? plies : d.plies } });
+}
+
+const EMPTY_LESSONS: LessonProgress = {};
+export const useOpeningProgress = () => useStored(OPENING_LESSONS, EMPTY_LESSONS);
+
+/** A step of an opening lesson was finished; `at` is the latest time, so the newest lesson is known. */
+export function recordOpeningStep(id: string, step: string) {
+  const all = get(OPENING_LESSONS, EMPTY_LESSONS);
+  set(OPENING_LESSONS, { ...all, [id]: { ...all[id], [step]: Date.now() } });
 }
 
 export const getTraps = () => get(TRAP_PROGRESS, EMPTY_TRAPS);

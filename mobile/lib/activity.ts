@@ -10,7 +10,7 @@ const RECENT = 'matewise:recent';
 const KEEP = 8;
 
 /** Something you opened that can be picked up again; Home reads its progress from the stores. */
-export type RecentKind = 'theme' | 'easy' | 'endgame' | 'trap' | 'drill';
+export type RecentKind = 'theme' | 'easy' | 'endgame' | 'trap' | 'drill' | 'opening';
 export type Recent = { kind: RecentKind; id: string; at: number };
 
 const listeners = new Set<() => void>();

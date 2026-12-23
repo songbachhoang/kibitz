@@ -1,7 +1,7 @@
 import { createNativeEngine, engineKind } from '@/engine/native-engine';
 import { refreshNotes, reviewGame } from '@lib/analysis';
 import { fetchGames, resultFor, SITE_NAME, userSide, type Site, type Usernames } from '@lib/importers';
-import type { Level } from '@lib/levels';
+import { levelFromGames, settleLevel, type Level } from '@lib/levels';
 import type { GameMeta, Review, Side } from '@lib/types';
 import Storage from 'expo-sqlite/kv-store';
 import * as React from 'react';
@@ -26,12 +26,12 @@ export type Account = Usernames & {
   reminders?: boolean;
   /** "N new games ready" from the background check. On unless turned off. */
   newGames?: boolean;
-  /** Your level, or "auto" (from your ratings). Unset on installs from before levels: Improving. */
+  /** The level your rating gives, as of the last sync. */
+  ratedLevel?: Level;
+  /** A level picked in Settings, over the rating's. */
+  levelPick?: Level;
+  /** The answer to "how well do you know chess?", which the app used to ask. Counts only without a rating. */
   level?: Level | 'auto';
-  /** The "choose your level" card was answered or dismissed (installs from before levels). */
-  levelAsked?: boolean;
-  /** The level you had when you last answered a rating suggestion: it isn't offered again for it. */
-  levelHintFor?: Level;
   /** Started without a Chess.com or Lichess account ("I don't have an account yet"). */
   noAccount?: boolean;
 };
@@ -82,13 +82,15 @@ export const hasUsername = (a: Account) => !!(a.chesscom || a.lichess);
 export function setUsernames(names: Usernames) {
   const a = getAccount();
   const lastSync = { ...a.lastSync };
+  let ratedLevel = a.ratedLevel;
   for (const site of SITES) {
     const next = names[site]?.trim() || undefined;
     if (next?.toLowerCase() === a[site]?.toLowerCase()) continue;
     db.runSync('DELETE FROM games WHERE source = ?', site);
     delete lastSync[site];
+    ratedLevel = undefined; // it came from someone else's games
   }
-  updateAccount({ chesscom: names.chesscom?.trim() || undefined, lichess: names.lichess?.trim() || undefined, lastSync });
+  updateAccount({ chesscom: names.chesscom?.trim() || undefined, lichess: names.lichess?.trim() || undefined, lastSync, ratedLevel });
 }
 
 // ---- Games (SQLite) ----------------------------------------------------------------------------
@@ -284,6 +286,13 @@ async function doSync({ force = false }): Promise<SyncResult> {
     } catch (e) {
       result.errors[site] = e instanceof Error ? e.message : `${SITE_NAME[site]} couldn't be reached.`;
     }
+  }
+  // The level follows the rating in your latest games.
+  const now = levelFromGames(listGames());
+  if (now) {
+    const had = getAccount().ratedLevel;
+    const level = settleLevel(had, now);
+    if (level !== had) updateAccount({ ratedLevel: level });
   }
   return result;
 }

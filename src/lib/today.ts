@@ -13,7 +13,7 @@ export type TaskCheck =
   | { kind: "due"; from: number; count: number }
   /** A counter (puzzles solved in a theme or set) went up by `need` from `from`. */
   | { kind: "count"; key: string; from: number; need: number }
-  /** Something got done: a path step, an endgame won, an opening exit, a game's moments replayed. */
+  /** Something got done: a path step, an endgame won, an opening exit or lesson step, a game's moments replayed. */
   | { kind: "flag"; key: string };
 
 export type TodayTask = {
@@ -47,6 +47,8 @@ export type TodayInput = {
   nextEndgame?: { id: string; title: string };
   /** Places your games left the opening book, most frequent first. */
   exits: { key: string; label: string }[];
+  /** The next step of the opening lesson you're on, or of one to start. */
+  nextOpening?: { id: string; step: string; title: string; started: boolean };
 };
 
 const PUZZLES = 5;
@@ -96,12 +98,20 @@ export function planToday(i: TodayInput): TodayTask[] {
     return x && { id: `exit:${x.key}`, title: `Find the book move: ${x.label}`, minutes: 2, href: `/drill/exit/${encodeURIComponent(x.key)}`, tone: "tan", check: { kind: "flag", key: `exit:${x.key}` } };
   };
 
+  // A lesson you've started comes sooner than the offer of a new one.
+  const opening = (started: boolean): Make => () => {
+    const o = i.nextOpening;
+    if (!o || o.started !== started) return undefined;
+    const key = `opening:${o.id}:${o.step}`;
+    return { id: key, title: o.title, minutes: 4, href: `/openings/learn/${o.id}?step=${encodeURIComponent(o.step)}`, tone: "tan", check: { kind: "flag", key } };
+  };
+
   const weak = theme(i.pattern, "Your weak spot: ");
   const next = theme(i.nextTheme, "");
   const order: Record<Level, Make[]> = {
-    beginner: [step, easy, endgame, due, review, next],
-    improving: [due, review, weak, replay, endgame, next],
-    club: [exit, due, review, weak, endgame, next],
+    beginner: [step, easy, opening(true), endgame, due, review, opening(false), next],
+    improving: [due, review, opening(true), weak, replay, opening(false), endgame, next],
+    club: [exit, due, opening(true), review, weak, opening(false), endgame, next],
   };
   const out: TodayTask[] = [];
   for (const make of order[i.level]) {

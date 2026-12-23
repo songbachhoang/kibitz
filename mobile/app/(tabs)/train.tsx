@@ -31,8 +31,8 @@ export default function TrainScreen() {
   const [more, setMore] = React.useState(false);
   const sections: Record<Level, React.ReactNode[]> = {
     beginner: [<StartHereCard key="path" />, <DeckCard key="deck" hideEmpty />, <EasyPuzzles key="easy" />, <BasicMates key="mates" />],
-    improving: [<PatternCard key="pattern" />, <DeckCard key="deck" />, <Themes key="themes" />, <Library key="lib" order={['endgames', 'traps', 'concepts', 'drill', 'openings', 'basics']} />],
-    club: [<PatternCard key="pattern" />, <DeckCard key="deck" />, <OpeningTrainer key="openings" />, <Library key="lib" order={['endgames', 'openings', 'traps', 'concepts', 'basics']} />, <Themes key="themes" />] };
+    improving: [<PatternCard key="pattern" />, <DeckCard key="deck" />, <Themes key="themes" />, <Library key="lib" order={['openings', 'endgames', 'traps', 'concepts', 'drill', 'basics']} />],
+    club: [<PatternCard key="pattern" />, <DeckCard key="deck" />, <OpeningTrainer key="openings" />, <Library key="lib" order={['openings', 'endgames', 'traps', 'concepts', 'basics']} />, <Themes key="themes" />] };
 
   return (
     <>
@@ -45,7 +45,7 @@ export default function TrainScreen() {
               <SectionTitle>When you're ready</SectionTitle>
               <PatternCard />
               <Themes />
-              <Library order={['endgames', 'traps', 'concepts', 'drill', 'openings']} />
+              <Library order={['openings', 'endgames', 'traps', 'concepts', 'drill']} />
             </>
           ) : (
             <Button variant="outline" onPress={() => setMore(true)}>
@@ -214,7 +214,7 @@ function Library({ order }: { order: LibraryItem[] }) {
     traps: { title: 'Traps', detail: `${trapsFound} of ${TRAPS.length} punished`, href: '/traps', icon: Bomb, color: '#ff4d57' },
     concepts: { title: 'Concepts', detail: `${CONCEPTS.length} ideas`, href: '/concepts', icon: Lightbulb, color: '#5b8cff' },
     drill: { title: 'Opening trainer', detail: 'Lines from memory', href: '/drill', icon: Repeat, color: '#2ed17a' },
-    openings: { title: 'Openings', detail: 'And pawn structures', href: '/openings', icon: BookOpen, color: '#c9a66b' },
+    openings: { title: 'Openings', detail: 'Lessons, move by move', href: '/openings', icon: BookOpen, color: '#c9a66b' },
     basics: { title: 'Start here', detail: 'Back to basics', href: '/basics', icon: GraduationCap, color: '#2dd4bf' } };
   // Two tiles a row.
   const rows: LibraryItem[][] = [];
