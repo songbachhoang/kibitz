@@ -6,6 +6,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useMyGames } from '@/lib/my-games';
 import { removePlay, usePlayPrefs, useUnfinished } from '@/lib/play';
+import { CANCELABLE } from '@/lib/utils';
 import { getBot } from '@lib/bots';
 import { LESSONS } from '@lib/opening-lessons';
 import { moveNumber, type PlayGame } from '@lib/play';
@@ -134,10 +135,15 @@ function Unfinished({ game: g }: { game: PlayGame }) {
         accessibilityLabel="Remove this game"
         className="size-9 items-center justify-center rounded-full bg-secondary active:opacity-60"
         onPress={() =>
-          Alert.alert('Remove this game?', 'It won’t be reviewed or saved.', [
-            { text: 'Keep it', style: 'cancel' },
-            { text: 'Remove', style: 'destructive', onPress: () => removePlay(g.id) },
-          ])
+          Alert.alert(
+            'Remove this game?',
+            'It won’t be reviewed or saved.',
+            [
+              { text: 'Keep it', style: 'cancel' },
+              { text: 'Remove', style: 'destructive', onPress: () => removePlay(g.id) },
+            ],
+            CANCELABLE
+          )
         }>
         <Icon as={X} size={16} className="text-muted-foreground" />
       </Pressable>

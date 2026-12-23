@@ -74,6 +74,8 @@ function Button({ className, variant, size, onPressIn, ...props }: ButtonProps) 
         role="button"
         onPressIn={pressIn}
         {...props}
+        // Never undefined: Android goes on calling a button disabled once it has been.
+        disabled={!!props.disabled}
       />
     </TextClassContext.Provider>
   );

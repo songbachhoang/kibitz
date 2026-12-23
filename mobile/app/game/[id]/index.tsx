@@ -198,7 +198,9 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
                   <Text className="font-extrabold" numberOfLines={1}>
                     {s === side && !nobody ? 'You' : names[s]}
                   </Text>
-                  <Text className="text-xs text-muted-foreground">accuracy</Text>
+                  <Text className="text-xs text-muted-foreground" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                    accuracy
+                  </Text>
                 </View>
               </View>
             ))}

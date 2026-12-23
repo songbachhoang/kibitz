@@ -11,7 +11,7 @@ import { Text } from '@/components/ui/text';
 import { getLive, isSaved, keepBoard, openBoard, saveBoard, setLive, type OpenBoard } from '@/lib/board';
 import { useLive } from '@/lib/live';
 import { BOARD_COLORS } from '@/lib/theme';
-import { cn } from '@/lib/utils';
+import { CANCELABLE, cn } from '@/lib/utils';
 import { landing, startNumber, titleOf } from '@lib/chess960';
 import { forWhite, lineText, scoreText } from '@lib/live';
 import {
@@ -38,7 +38,8 @@ import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router'
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { ChevronLeft, ChevronRight, ClipboardPaste, CornerLeftUp, Plus, Save, Search, Trash2, FlipHorizontal2 } from 'lucide-react-native';
 import * as React from 'react';
-import { Alert, Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, ScrollView, type TextInput, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
 
 // Both sides: move either colour and see what Stockfish thinks. Go back and play something else and it
@@ -76,6 +77,7 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
   const size = Math.floor((width - 32 - 20) / 8) * 8; // room for the eval bar
   const board = React.useRef<ChessboardRef>(null);
   const page = React.useRef<ScrollView>(null);
+  const pasteInput = React.useRef<TextInput>(null);
   const [b, setB] = React.useState(first);
   const [saved, setSaved] = React.useState(() => (isSaved(first) ? first.tree : undefined));
   const [on, setOn] = React.useState(getLive);
@@ -112,16 +114,21 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
   }, [b, first, keeping]);
   const nav = useNavigation();
   usePreventRemove(!keeping && dirty, ({ data }) =>
-    Alert.alert('Save your moves?', 'They go into your games.', [
-      { text: 'Stay here', style: 'cancel' },
-      { text: 'Don’t save', style: 'destructive', onPress: () => nav.dispatch(data.action) },
-      {
-        text: 'Save',
-        onPress: () => {
-          if (save()) nav.dispatch(data.action);
+    Alert.alert(
+      'Save your moves?',
+      'They go into your games.',
+      [
+        { text: 'Stay here', style: 'cancel' },
+        { text: 'Don’t save', style: 'destructive', onPress: () => nav.dispatch(data.action) },
+        {
+          text: 'Save',
+          onPress: () => {
+            if (save()) nav.dispatch(data.action);
+          },
         },
-      },
-    ])
+      ],
+      CANCELABLE
+    )
   );
 
   const go = React.useCallback((to: Path) => {
@@ -146,20 +153,30 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
   /** Runs `then`, after asking when there's something here that isn't saved. */
   function replacing(then: () => void) {
     if (!dirty) return then();
-    Alert.alert('Leave these moves?', 'They aren’t saved.', [
-      { text: 'Keep them', style: 'cancel' },
-      { text: 'Clear the board', style: 'destructive', onPress: then },
-    ]);
+    Alert.alert(
+      'Leave these moves?',
+      'They aren’t saved.',
+      [
+        { text: 'Keep them', style: 'cancel' },
+        { text: 'Clear the board', style: 'destructive', onPress: then },
+      ],
+      CANCELABLE
+    );
   }
 
   /** Takes the current move out with all that follows it, asking first when that's more than the one move. */
   function remove() {
     const then = () => setB({ ...b, ...removeMove(tree, path) });
     if (!next) return then();
-    Alert.alert(`Delete from ${last?.san}?`, 'The moves after it go too, side lines included.', [
-      { text: 'Keep them', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: then },
-    ]);
+    Alert.alert(
+      `Delete from ${last?.san}?`,
+      'The moves after it go too, side lines included.',
+      [
+        { text: 'Keep them', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: then },
+      ],
+      CANCELABLE
+    );
   }
 
   function show(next: Board) {
@@ -176,7 +193,7 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
       setB({ ...b, game });
       setSaved(tree);
     } catch (e) {
-      Alert.alert('That couldn’t be saved', e instanceof Error ? e.message : undefined);
+      Alert.alert('That couldn’t be saved', e instanceof Error ? e.message : undefined, undefined, CANCELABLE);
       return false;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
@@ -283,8 +300,13 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
         <PlayItOut start={tree.start} moves={line.map((m) => m.uci)} side={turn} from={{ title: 'From your analysis' }} label="Play it out against a bot" />
       </ScrollView>
 
-      <Modal visible={pasting} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPasting(false)}>
-        <Paste onCancel={() => setPasting(false)} onLoad={(p) => replacing(() => show({ ...emptyBoard(), ...p, path: [] }))} />
+      <Modal
+        visible={pasting}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setPasting(false)}
+        onShow={() => Platform.OS === 'android' && setTimeout(() => pasteInput.current?.focus(), 150)}>
+        <Paste input={pasteInput} onCancel={() => setPasting(false)} onLoad={(p) => replacing(() => show({ ...emptyBoard(), ...p, path: [] }))} />
       </Modal>
 
       <Footer>
@@ -400,7 +422,8 @@ const MoveList = React.memo(function MoveList({ tree, path, onPick }: { tree: Tr
 });
 
 /** Paste a game (PGN) or a position (FEN). */
-function Paste({ onLoad, onCancel }: { onLoad: (p: ReturnType<typeof readPaste>) => void; onCancel: () => void }) {
+function Paste({ input, onLoad, onCancel }: { input: React.Ref<TextInput>; onLoad: (p: ReturnType<typeof readPaste>) => void; onCancel: () => void }) {
+  const insets = useSafeAreaInsets();
   const text = React.useRef('');
   const [error, setError] = React.useState<string>();
   function load() {
@@ -412,19 +435,21 @@ function Paste({ onLoad, onCancel }: { onLoad: (p: ReturnType<typeof readPaste>)
     }
   }
   return (
-    <View className="flex-1 gap-3 bg-background px-4 pt-6">
+    // A sheet on iPhone; on Android it fills the screen, under the clock.
+    <View style={{ paddingTop: (Platform.OS === 'android' ? insets.top : 0) + 24 }} className="flex-1 gap-3 bg-background px-4">
       <Text className="text-2xl font-black tracking-tight" accessibilityRole="header">
         Paste a game or a position
       </Text>
       <Text className="text-sm text-muted-foreground">On Chess.com and Lichess it’s in the share menu, as PGN (the whole game) or FEN (one position).</Text>
       <Input
+        ref={input}
         // Uncontrolled, like the username fields: a busy JS thread would write old text back.
         onChangeText={(v) => {
           text.current = v;
           setError(undefined);
         }}
         multiline
-        autoFocus
+        autoFocus={Platform.OS === 'ios'} // Android opens no keyboard for this until the sheet is up: see onShow
         autoCapitalize="none"
         autoCorrect={false}
         spellCheck={false}

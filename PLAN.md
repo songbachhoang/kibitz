@@ -24,7 +24,11 @@ Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc4
 - [x] **Chess960** (branch `chess960`): any of the 960 starting positions against a bot or both sides, review without opening
       names, and import from Chess.com and Lichess. The rules are `src/lib/chess960.ts`, checked against Stockfish's move
       counts for the starting positions; ordinary chess runs chess.js unchanged
-- [x] TestFlight build 14 (Chess960) uploaded 2026-12-23. Checked on the iPhone simulator; not on Android
+- [x] TestFlight build 14 (Chess960) uploaded 2026-12-23. Checked on the iPhone simulator
+- [x] **Checked on Android** 2026-12-23 (branch `android-fixes`; Android 14 emulator, normal and small screen with larger text): reviews,
+      bots, both sides, Chess960, lessons, import, reminders. Fixed: names under every tab, back closes questions, paste sheet clear of
+      the clock and with its keyboard, buttons no longer read as disabled, reminder icon and categories, "iOS" in Settings, cut-off
+      greeting. A 60-position review took about 10 s there. Still open: a real mid-range phone
 - Known: a phone that already has games only brings in Chess960 games newer than its last import
 - Known: Stockfish's rating setting starts at 1320, so easier bots choose among its candidate moves; chess.js 1.4 has
   no Chess960 castling, so that part is ours

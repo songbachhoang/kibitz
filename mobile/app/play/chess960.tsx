@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import { hasUnsaved } from '@/lib/board';
 import { drawSide, setPrefs, startPlay, usePlayPrefs } from '@/lib/play';
 import { BOARD_COLORS } from '@/lib/theme';
+import { CANCELABLE } from '@/lib/utils';
 import { CLASSIC, COUNT, startFen, titleOf } from '@lib/chess960';
 import * as Haptics from 'expo-haptics';
 import { router, Stack } from 'expo-router';
@@ -28,7 +29,7 @@ export default function Chess960Screen() {
   const [typed, setTyped] = React.useState(String(n));
   const [first] = React.useState(() => startFen(n));
   const typedN = /^\d{1,3}$/.test(typed) ? Number(typed) : undefined;
-  const ok = typedN !== undefined && typedN < COUNT;
+  const ok = !typed || (typedN !== undefined && typedN < COUNT);
   const flipped = side === 'b';
 
   React.useEffect(() => board.current?.resetBoard(startFen(n)), [n]);
@@ -44,11 +45,16 @@ export default function Chess960Screen() {
   function bothSides() {
     const open = () => router.push({ pathname: '/board', params: { fen: startFen(n) } });
     if (!hasUnsaved()) return open();
-    Alert.alert('Leave the moves on your board?', 'Both sides has moves you haven’t saved. A new board takes their place.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Go to them', onPress: () => router.push('/board') },
-      { text: 'Start a new board', style: 'destructive', onPress: open },
-    ]);
+    Alert.alert(
+      'Leave the moves on your board?',
+      'Both sides has moves you haven’t saved. A new board takes their place.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Go to them', onPress: () => router.push('/board') },
+        { text: 'Start a new board', style: 'destructive', onPress: open },
+      ],
+      CANCELABLE
+    );
   }
 
   return (
@@ -70,6 +76,7 @@ export default function Chess960Screen() {
             }}
             onFocus={() => setTyped('')} // selectTextOnFocus misses some taps on iOS
             onBlur={() => setTyped(String(n))}
+            placeholder={String(n)} // still the position while the field is empty
             keyboardType="number-pad"
             maxLength={3}
             accessibilityLabel={`Position number, 0 to ${COUNT - 1}`}

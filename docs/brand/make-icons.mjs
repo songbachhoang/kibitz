@@ -68,12 +68,16 @@ function board({ scale, background, mono = false }) {
   return `${out}</svg>\n`;
 }
 
+// Android's status bar: one piece, white on transparent, since the whole board is unreadable at 24 dp.
+const knight = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="-4 -1 104 104"><mask id="eye"><rect x="-4" y="-1" width="104" height="104" fill="#fff"/><circle cx="${EYE.cx}" cy="${EYE.cy}" r="5" fill="#000"/></mask><g fill="${WHITE}" mask="url(#eye)">${PIECES.knight}</g></svg>\n`;
+
 const outputs = [
   // iOS: square corners, no alpha; iOS rounds the corners itself.
   { svg: 'icon.svg', art: board({ scale: 1.2, background: 'square' }), png: join(images, 'icon.png'), size: 1024, opaque: true },
   // Android adaptive foreground: the board fits the 66 dp safe circle (its rounded corners included).
   { svg: 'adaptive-foreground.svg', art: board({ scale: 0.8, background: 'none' }), png: join(images, 'adaptive-icon.png'), size: 1024 },
   { svg: 'adaptive-monochrome.svg', art: board({ scale: 0.8, background: 'none', mono: true }), png: join(images, 'adaptive-monochrome.png'), size: 1024 },
+  { svg: 'notification.svg', art: knight, png: join(images, 'notification.png'), size: 96 },
   // Splash and web favicon: the rounded tile on transparent.
   { svg: 'tile.svg', art: board({ scale: 1.2, background: 'tile' }), png: join(images, 'splash.png'), size: 1024 },
   { svg: null, art: board({ scale: 1.2, background: 'tile' }), png: join(images, 'favicon.png'), size: 48 },

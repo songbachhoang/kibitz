@@ -78,7 +78,7 @@ export default function SettingsScreen() {
           <View className="mx-4 h-px bg-border" />
           <Row
             title="New games"
-            detail="A check every few hours, when iOS allows, for games played since you last looked."
+            detail="A check every few hours, when your phone allows, for games played since you last looked."
             value={account.newGames !== false && allowed === true}
             onChange={setNewGames}
           />

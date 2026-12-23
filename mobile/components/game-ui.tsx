@@ -24,7 +24,12 @@ export function ScreenHeader({ title, subtitle, right }: { title: string; subtit
     <View style={{ paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + 8 }} className="flex-row items-end justify-between gap-3 pb-3">
       <View className="flex-1 gap-0.5">
         {subtitle ? <Text className="text-sm font-semibold text-muted-foreground">{subtitle}</Text> : null}
-        <Text className="text-[34px] font-black leading-[40px] tracking-tight" accessibilityRole="header" numberOfLines={1}>
+        <Text
+          className="text-[34px] font-black leading-[40px] tracking-tight"
+          accessibilityRole="header"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}>
           {title}
         </Text>
       </View>
@@ -234,7 +239,7 @@ export function AccuracyBars({ values }: { values: number[] }) {
             style={{ height: `${Math.max(10, ((v - 40) / 60) * 100)}%`, backgroundColor: v >= 85 ? night.primary : v >= 70 ? night.gold : '#ff8a3d' }}
             className="flex-1 rounded-md"
           />
-        ),
+        )
       )}
     </View>
   );

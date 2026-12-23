@@ -3,6 +3,7 @@ import type { Card } from '@lib/srs';
 import * as BackgroundTask from 'expo-background-task';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
+import { Platform } from 'react-native';
 import { getAccount, syncGames, updateAccount } from './my-games';
 
 // Local notifications only: nothing is pushed from a server. Two kinds:
@@ -10,6 +11,14 @@ import { getAccount, syncGames, updateAccount } from './my-games';
 // - "N new games ready", from a background check of the saved usernames (iOS decides when it runs,
 //   roughly every few hours at best). Games are reviewed when you open them, not in the background:
 //   iOS gives a background task about 30 s with no guarantee, and a review takes about that long.
+
+// Android's categories: what the phone's own settings call them. No sound, as on iPhone.
+const CHANNELS = { due: 'Mistakes to review', games: 'New games' };
+async function channel(id: keyof typeof CHANNELS) {
+  if (Platform.OS !== 'android') return undefined;
+  await Notifications.setNotificationChannelAsync(id, { name: CHANNELS[id], importance: Notifications.AndroidImportance.DEFAULT, sound: null });
+  return id;
+}
 
 const DUE_PREFIX = 'kibitz-due-';
 export const NEW_GAMES_TASK = 'kibitz-new-games';
@@ -56,16 +65,15 @@ export function declineReminders() {
 /** Replaces the scheduled due-card reminders with a fresh plan for this deck. */
 export async function scheduleReminders(deck: Card[], now = Date.now()) {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-  await Promise.all(
-    scheduled.filter((n) => n.identifier.startsWith(DUE_PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier))
-  );
+  await Promise.all(scheduled.filter((n) => n.identifier.startsWith(DUE_PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
   if (!getAccount().reminders || !(await notificationsAllowed())) return [];
   const plan = planReminders(deck, now);
+  const channelId = await channel('due');
   for (const r of plan) {
     await Notifications.scheduleNotificationAsync({
       identifier: `${DUE_PREFIX}${r.at}`,
       content: { title: r.title, body: r.body, data: { url: '/review' } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId },
     });
   }
   return plan;
@@ -76,7 +84,8 @@ export async function notifyNewGames(count: number) {
   const a = getAccount();
   if (!count || a.newGames === false || !(await notificationsAllowed())) return;
   const t = newGamesText(count);
-  await Notifications.scheduleNotificationAsync({ content: { ...t, data: { url: '/games' } }, trigger: null });
+  const channelId = await channel('games');
+  await Notifications.scheduleNotificationAsync({ content: { ...t, data: { url: '/games' } }, trigger: channelId ? { channelId } : null });
 }
 
 // The task must be defined when the JS bundle loads (also when iOS wakes the app in the background),
