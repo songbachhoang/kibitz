@@ -142,7 +142,7 @@ export default function DrillScreen() {
           })}
         </Section>
         <Button variant="link" onPress={() => router.push(`/openings/${opening.id}`)}>
-          <Text>Plans for this opening</Text>
+          <Text>The lesson and plans for this opening</Text>
         </Button>
         <Text className="text-center text-xs text-muted-foreground">Lines from the Lichess opening list (CC0).</Text>
       </ScrollView>

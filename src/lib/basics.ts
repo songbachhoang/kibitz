@@ -21,7 +21,9 @@ export type UnitItem =
   | { kind: "easy"; set: EasySet }
   | { kind: "concept"; id: string }
   | { kind: "endgame"; id: string }
-  | { kind: "trap"; id: string };
+  | { kind: "trap"; id: string }
+  /** An opening lesson, done once you've built the opening from memory. */
+  | { kind: "opening"; id: string };
 
 export type Unit = { id: string; title: string; summary: string; items: UnitItem[] };
 
@@ -200,11 +202,12 @@ export const UNITS: Unit[] = [
   {
     id: "start",
     title: "A good start",
-    summary: "Get your pieces out, castle, and don't fall for a four-move mate.",
+    summary: "Get your pieces out, castle, dodge the four-move mate, and learn your first opening.",
     items: [
       { kind: "concept", id: "development" },
       { kind: "concept", id: "castle-early" },
       { kind: "trap", id: "scholars-mate" },
+      { kind: "opening", id: "italian" },
     ],
   },
 ];

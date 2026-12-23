@@ -57,6 +57,16 @@ describe("planToday", () => {
     expect(t[2].title).toBe("Checkmate: Queen and king");
   });
 
+  test("an opening lesson under way comes before the weak theme; a new one waits its turn", () => {
+    const o = { id: "italian", step: "branch:giuoco", title: "Italian Game: 3…Bc5: The quiet game", started: true };
+    const input = { ...base, pattern: { theme: "fork", topic: "Forks", left: 28 }, nextEndgame: { id: "lucena", title: "Lucena" } };
+    const on = planToday({ ...input, nextOpening: o });
+    expect(on.map((x) => x.id)).toEqual(["opening:italian:branch:giuoco", "theme:fork", "endgame:lucena"]);
+    expect(on[0].href).toBe("/openings/learn/italian?step=branch%3Agiuoco");
+    expect(isDone(on[0], { due: 0, reviewed: new Set(), counts: {}, flags: new Set(["opening:italian:branch:giuoco"]) })).toBe(true);
+    expect(planToday({ ...input, nextOpening: { ...o, started: false } }).map((x) => x.id)).toEqual(["theme:fork", "opening:italian:branch:giuoco", "endgame:lucena"]);
+  });
+
   test("club: an opening exit first", () => {
     const t = planToday({ ...base, level: "club", due: 2, exits: [{ key: "rnbq k", label: "Caro-Kann, move 6" }], unreviewed: [{ id: "g", opponent: "X" }] });
     expect(t.map((x) => x.id)).toEqual(["exit:rnbq k", "due", "review:g"]);
