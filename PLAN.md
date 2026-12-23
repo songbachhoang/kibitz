@@ -8,7 +8,17 @@ Product plan with mock-ups: https://claude.ai/artifact/9pjGpCzKEBooqV7WKsQfjU
 Native app plan, screens and style sample: https://claude.ai/artifact/4t523hxetx8Ypqs288cR66
 Review redesign plan, before/after notes and wireframes: https://claude.ai/artifact/6qrnPccmZa2XtXHzwgjjH1
 
-## 2026-12-23: opening lessons (approved by Bach, "build them all in parallel"; PR open, stacks on #28)
+## 2026-12-23: play a bot, both sides, Chess960 (asked for by Bach; plan waiting on his OK)
+
+Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc45oQC1gaVfM2
+
+- [ ] Play a bot: Play tab, bots set from your rating, "Play it out" from lessons, reviews, traps and the deck, then a review
+- [ ] Both sides: analysis board with live lines and side lines, save and review
+- [ ] Chess960: play, analyse, review, and import from Chess.com and Lichess (skipped today)
+- Known: Stockfish's rating setting starts at 1320, so easier bots choose among its candidate moves; chess.js 1.4 has
+  no Chess960 castling, so that part is ours to write (chessops, GPL-3, has it)
+
+## 2026-12-23: opening lessons (approved by Bach, "build them all in parallel"; PR #29, stacks on #28, merge #28 first)
 
 Plan with a playable Italian Game sample: https://claude.ai/artifact/T6o9Qh6xbHQENEQQ26BDNB
 
