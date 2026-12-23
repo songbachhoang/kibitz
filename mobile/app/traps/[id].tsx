@@ -1,5 +1,5 @@
+import { GradeBadge } from '@/components/game-ui';
 import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
@@ -64,8 +64,8 @@ export default function TrapScreen() {
       <Stack.Screen options={{ title: 'Trap school' }} />
       <ScrollView ref={scroll} contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-1">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t.opening}</Text>
-          <Text className="text-2xl font-semibold tracking-tight">{t.name}</Text>
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">{t.opening}</Text>
+          <Text className="text-2xl font-black tracking-tight">{t.name}</Text>
           <Text className="text-sm text-muted-foreground">
             {lead} <Text className="text-sm font-semibold text-foreground">{mistake}??</Text>
           </Text>
@@ -73,7 +73,7 @@ export default function TrapScreen() {
         <Text style={SERIF} className="text-base leading-6">
           {t.bait}
         </Text>
-        <Text className="font-medium">
+        <Text className="font-bold">
           {COLOR[l.trapper]} to play and punish {mistake}
         </Text>
 
@@ -85,9 +85,7 @@ export default function TrapScreen() {
               <CardHeader className="px-4">
                 <View className="flex-row items-center justify-between gap-2">
                   <CardTitle className="flex-1">{numberedFrom(l.ply + 1, l.punish.map((m) => m.san))}</CardTitle>
-                  <Badge className="bg-secondary">
-                    <Text className="text-foreground">{OUTCOME[outcome]}</Text>
-                  </Badge>
+                  <GradeBadge grade={outcome}>{OUTCOME[outcome]}</GradeBadge>
                 </View>
                 {check && (
                   <CardDescription>
@@ -107,7 +105,7 @@ export default function TrapScreen() {
               </CardContent>
             </Card>
             <View className="gap-1.5 rounded-lg bg-secondary p-3">
-              <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
                 How not to fall for it as {COLOR[l.victim]}
               </Text>
               <Text className="text-sm">{t.avoid}</Text>

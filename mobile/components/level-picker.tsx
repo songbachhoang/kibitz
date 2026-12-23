@@ -17,7 +17,7 @@ export function LevelSegment({ value, onChange }: { value: Level; onChange: (l: 
           accessibilityState={{ selected: value === l }}
           // Only the colour changes with the selection: NativeWind can't add shadow classes at runtime.
           className={cn('flex-1 items-center rounded-md py-1.5', value === l ? 'bg-background' : 'bg-transparent')}>
-          <Text className={cn('text-sm font-medium', value !== l && 'text-muted-foreground')}>{LEVELS[l].name}</Text>
+          <Text className={cn('text-sm font-bold', value !== l && 'text-muted-foreground')}>{LEVELS[l].name}</Text>
         </Pressable>
       ))}
     </View>

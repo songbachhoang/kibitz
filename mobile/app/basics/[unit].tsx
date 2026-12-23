@@ -24,7 +24,7 @@ export default function UnitScreen() {
       <Stack.Screen options={{ title: `Unit ${index + 1}` }} />
       <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-1">
-          <Text className="text-2xl font-semibold tracking-tight">{u.unit.title}</Text>
+          <Text className="text-2xl font-black tracking-tight">{u.unit.title}</Text>
           <Text className="text-muted-foreground">{u.unit.summary}</Text>
         </View>
         <Card className="gap-0 py-1">
@@ -37,7 +37,7 @@ export default function UnitScreen() {
               <View className={`size-6 items-center justify-center rounded-full border ${item.done ? 'border-primary bg-primary' : 'border-border'}`}>
                 <Text className={`text-xs font-semibold ${item.done ? 'text-primary-foreground' : 'text-muted-foreground'}`}>{item.done ? '✓' : i + 1}</Text>
               </View>
-              <Text className="flex-1 font-medium">{item.title}</Text>
+              <Text className="flex-1 font-bold">{item.title}</Text>
               {item.aside && <Text className="text-sm tabular-nums text-muted-foreground">{item.aside}</Text>}
             </Pressable>
           ))}

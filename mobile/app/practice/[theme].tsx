@@ -1,5 +1,5 @@
-import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
-import { Badge } from '@/components/ui/badge';
+import { ResultBanner, RunBar } from '@/components/game-ui';
+import { PuzzleBoard } from '@/components/puzzle-board';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { getPractice, recordPractice, usePractice } from '@/lib/store';
@@ -59,11 +59,12 @@ export default function PracticeScreen() {
     <>
       <Stack.Screen options={{ title: THEMES[valid].topic }} />
       <ScrollView ref={scroll} contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
-        <View className="gap-1">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <View className="gap-2">
+          <RunBar done={solved} total={puzzles.length} />
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
             Puzzle {i + 1} of {puzzles.length} · rated {p.rating}
           </Text>
-          <Text className="text-2xl font-semibold tracking-tight">
+          <Text className="text-2xl font-black tracking-tight">
             {p.fen.split(' ')[1] === 'w' ? 'White' : 'Black'} to play and win
           </Text>
           <Text className="text-sm text-muted-foreground">
@@ -74,11 +75,7 @@ export default function PracticeScreen() {
         <PuzzleBoard key={p.id} puzzle={p} size={boardSize} outcome={outcome} onDone={done} />
 
         {outcome && (
-          <View className="flex-row items-center justify-center gap-2">
-            <Badge className="bg-secondary">
-              <Text className="text-foreground">{OUTCOME[outcome]}</Text>
-            </Badge>
-          </View>
+          <ResultBanner grade={outcome} />
         )}
 
         <View className="flex-row gap-2">

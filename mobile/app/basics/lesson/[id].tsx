@@ -60,14 +60,14 @@ export default function BasicsLessonScreen() {
           <Progress value={(Math.min(step + (done[step] ? 1 : 0), total) / total) * 100} />
         </View>
         <View className="gap-2">
-          <Text className="text-2xl font-semibold tracking-tight">{lesson.title}</Text>
+          <Text className="text-2xl font-black tracking-tight">{lesson.title}</Text>
           <Text className="text-base leading-6">{lesson.idea}</Text>
         </View>
 
         {!finished && task && (
           <>
             {total > 1 && (
-              <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
                 Task {step + 1} of {total}
               </Text>
             )}

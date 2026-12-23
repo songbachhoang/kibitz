@@ -30,7 +30,7 @@ export default function StructureScreen() {
     <>
       <Stack.Screen options={{ title: 'Pawn structure' }} />
       <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
-        <Text className="text-2xl font-semibold tracking-tight">{s.name}</Text>
+        <Text className="text-2xl font-black tracking-tight">{s.name}</Text>
         <Text style={SERIF} className="text-base leading-6">
           {s.summary}
         </Text>
@@ -46,7 +46,7 @@ export default function StructureScreen() {
         )}
         {openings.length > 0 && (
           <View className="gap-2">
-            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Openings where it comes up</Text>
+            <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Openings where it comes up</Text>
             {openings.map((o) => (
               <Button key={o.id} variant="outline" onPress={() => router.push(`/openings/${o.id}`)}>
                 <Text>{o.name}</Text>

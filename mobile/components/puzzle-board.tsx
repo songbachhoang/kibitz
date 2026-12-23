@@ -1,3 +1,4 @@
+import { BOARD_COLORS } from '@/lib/theme';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { judge, solution, type Puzzle } from '@lib/practice';
@@ -13,12 +14,12 @@ import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-ch
 // practice puzzle, an opening drill. Plays the opponent's replies, gives a hint after two misses, shows
 // the answer. In a drill, a wrong move is corrected at once: the board shows the move and you play it.
 // Key it by puzzle id: it keeps its own progress through the line.
-export const BOARD_COLORS = { white: '#dfe6f2', black: '#7b93b8' };
+export { BOARD_COLORS };
 export const OUTCOME: Record<Grade, string> = { 'first-try': 'Found first try', solved: 'Found', revealed: 'Shown' };
 
 type Square = Parameters<ChessboardRef['highlight']>[0]['square'];
 const sq = (uci?: string) => (uci ? { from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square } : null);
-const HINT = 'rgba(250, 204, 21, 0.55)';
+const HINT = 'rgba(255, 200, 61, 0.55)';
 
 export function PuzzleBoard({
   puzzle,

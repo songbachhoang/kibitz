@@ -6,7 +6,7 @@ import { View } from 'react-native';
 export function PlanList({ title, items }: { title?: string; items: string[] }) {
   return (
     <View className="gap-1.5">
-      {title && <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{title}</Text>}
+      {title && <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">{title}</Text>}
       {items.map((item, i) => (
         <View key={i} className="flex-row gap-2">
           <Text className="text-sm text-muted-foreground">•</Text>

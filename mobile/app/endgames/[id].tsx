@@ -31,7 +31,7 @@ export default function EndgameScreen() {
       <Stack.Screen options={{ title: e.group }} />
       <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-1">
-          <Text className="text-2xl font-semibold tracking-tight">{e.title}</Text>
+          <Text className="text-2xl font-black tracking-tight">{e.title}</Text>
           <Text className="text-muted-foreground">{e.summary}</Text>
         </View>
         {e.idea.map((p, i) => (
@@ -44,7 +44,7 @@ export default function EndgameScreen() {
           <Text className="text-center text-sm text-muted-foreground">{e.key.caption}</Text>
         </View>
         <View className="gap-1.5 rounded-lg bg-secondary p-3">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your goal</Text>
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your goal</Text>
           <Text className="text-sm">{goalText(e)}</Text>
           {stats?.doneAt ? (
             <Text className="text-sm text-muted-foreground">

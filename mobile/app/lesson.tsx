@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import { GradeBadge } from '@/components/game-ui';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -177,7 +178,7 @@ function Story({
         ))}
       </View>
       <View className="gap-1">
-        <Text className="text-2xl font-semibold tracking-tight">{lesson.title}</Text>
+        <Text className="text-2xl font-black tracking-tight">{lesson.title}</Text>
         <Text className="text-sm text-muted-foreground">{lesson.subtitle}</Text>
       </View>
       <EvalGraph evals={evals} side={side} marks={lesson.turningPoints.filter((t) => t.kind === 'mistake').map((t) => t.ply)} beginner={beginner} />
@@ -212,7 +213,7 @@ function Plans({ plans }: { plans: Lesson['plans'] }) {
         <Text className="font-semibold">The plans in this game</Text>
         {opening && (
           <View className="gap-2">
-            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{opening.name}</Text>
+            <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">{opening.name}</Text>
             <Text style={SERIF} className="text-base leading-6">{opening.idea}</Text>
             <PlanList title="Your plans" items={opening.plan} />
             <Button variant="link" className="items-start px-0" onPress={() => router.push(`/openings/${opening.id}`)}>
@@ -222,7 +223,7 @@ function Plans({ plans }: { plans: Lesson['plans'] }) {
         )}
         {structure && (
           <View className={`gap-2 ${opening ? 'border-t border-border pt-4' : ''}`}>
-            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{structure.name}</Text>
+            <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">{structure.name}</Text>
             <Text style={SERIF} className="text-base leading-6">
               {structure.yours === null
                 ? 'Both sides play with this structure.'
@@ -246,7 +247,7 @@ function TrapNote({ trap }: { trap: NonNullable<Lesson['trap']> }) {
   return (
     <Card className="gap-2 py-4">
       <CardContent className="gap-2 px-4">
-        <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Opening trap</Text>
+        <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Opening trap</Text>
         <Text style={SERIF} className="text-base leading-6">{trap.text}</Text>
         <Button variant="link" className="items-start px-0" onPress={() => router.push(`/traps/${trap.id}`)}>
           <Text>Learn the {trap.name} →</Text>
@@ -266,10 +267,10 @@ function EvalGraph({ evals, side, marks, beginner }: { evals: PositionEval[]; si
     <View className="gap-1" onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
         <Svg width={w} height={h}>
-          <Line x1={0} y1={h / 2} x2={w} y2={h / 2} stroke="#a3a3a3" strokeWidth={0.5} />
-          <Polyline points={evals.map((_, i) => `${x(i)},${y(i)}`).join(' ')} fill="none" stroke="#7b93b8" strokeWidth={2} />
+          <Line x1={0} y1={h / 2} x2={w} y2={h / 2} stroke="#3a4562" strokeWidth={0.5} />
+          <Polyline points={evals.map((_, i) => `${x(i)},${y(i)}`).join(' ')} fill="none" stroke="#2ed17a" strokeWidth={2.5} />
           {marks.map((p) => (
-            <Circle key={p} cx={x(p)} cy={y(p)} r={4} fill="#e24b4a" />
+            <Circle key={p} cx={x(p)} cy={y(p)} r={4} fill="#ff4d57" />
           ))}
         </Svg>
       )}
@@ -304,10 +305,10 @@ function TurningPointStep({
   return (
     <View className="gap-4">
       <View className="gap-1">
-        <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
           {tp.kind === 'mistake' ? `Turning point · move ${moveNo}` : `Your best moment · move ${moveNo}`}
         </Text>
-        <Text className="text-2xl font-semibold tracking-tight">
+        <Text className="text-2xl font-black tracking-tight">
           {tp.kind === 'mistake' ? (beginner ? 'Find a better move' : 'Find the move a pro plays') : 'Find the move you played'}
         </Text>
         <Text className="text-sm text-muted-foreground">
@@ -338,9 +339,7 @@ function TurningPointStep({
                 {tp.kind === 'mistake' ? `${answer.san} was the move` : `${answer.san}${tp.mark}`}
                 {beginner && <Text className="text-base font-normal text-muted-foreground"> ({sanWords(answer.san)})</Text>}
               </CardTitle>
-              <Badge className="bg-secondary">
-                <Text className="text-foreground">{OUTCOME[outcome]}</Text>
-              </Badge>
+              <GradeBadge grade={outcome}>{OUTCOME[outcome]}</GradeBadge>
             </View>
             {tp.kind === 'mistake' &&
               (beginner ? (
@@ -384,8 +383,8 @@ function Takeaway({ lesson, outcomes, beginner }: { lesson: Lesson; outcomes: Re
   return (
     <View className="gap-4">
       <View className="gap-1">
-        <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your takeaway</Text>
-        <Text className="text-2xl font-semibold tracking-tight">{habit?.heading ?? t.heading}</Text>
+        <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your takeaway</Text>
+        <Text className="text-2xl font-black tracking-tight">{habit?.heading ?? t.heading}</Text>
       </View>
       <Text style={SERIF} className="text-lg leading-7">{habit?.habit ?? t.principle}</Text>
       {t.total > 1 && (
@@ -400,7 +399,7 @@ function Takeaway({ lesson, outcomes, beginner }: { lesson: Lesson; outcomes: Re
           <CardContent className="gap-2 px-4">
             {lesson.turningPoints.map((tp) => (
               <View key={tp.ply} className="flex-row justify-between">
-                <Text className="font-medium">
+                <Text className="font-bold">
                   {tp.label}
                   {tp.mark}
                 </Text>
@@ -418,8 +417,8 @@ function Takeaway({ lesson, outcomes, beginner }: { lesson: Lesson; outcomes: Re
       {pattern.ready && pattern.theme && (
         <Card className="gap-1 py-4">
           <CardContent className="gap-1 px-4">
-            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your pattern</Text>
-            <Text className="font-medium">
+            <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your pattern</Text>
+            <Text className="font-bold">
               {THEMES[pattern.theme].noun} cost you in {pattern.games} of your last {pattern.of} games.
             </Text>
           </CardContent>

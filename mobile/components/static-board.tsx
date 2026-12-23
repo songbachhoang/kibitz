@@ -11,7 +11,7 @@ export function StaticBoard({ fen, squares = NONE, size, flipped }: { fen: strin
   const board = React.useRef<ChessboardRef>(null);
   React.useEffect(() => {
     // Highlights go on once the board has laid out its pieces.
-    const t = setTimeout(() => squares.forEach((s) => board.current?.highlight({ square: s as Square, color: 'rgba(250, 204, 21, 0.5)' })), 50);
+    const t = setTimeout(() => squares.forEach((s) => board.current?.highlight({ square: s as Square, color: 'rgba(255, 200, 61, 0.5)' })), 50);
     return () => clearTimeout(t);
   }, [squares]);
   return (

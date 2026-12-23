@@ -39,7 +39,7 @@ export default function OpeningScreen() {
       <Stack.Screen options={{ title: 'Opening' }} />
       <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-1">
-          <Text className="text-2xl font-semibold tracking-tight">{o.name}</Text>
+          <Text className="text-2xl font-black tracking-tight">{o.name}</Text>
           <Text className="text-sm text-muted-foreground">{numbered(o.moves)}</Text>
         </View>
         <Text style={SERIF} className="text-base leading-6">
@@ -55,7 +55,7 @@ export default function OpeningScreen() {
         <PlanList title="Plans for Black" items={o.black} />
         {!!o.structures?.length && (
           <View className="gap-2">
-            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Structures it often leads to</Text>
+            <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Structures it often leads to</Text>
             {o.structures.map((s) => (
               <Button key={s} variant="outline" onPress={() => router.push(`/structures/${s}`)}>
                 <Text>{getStructure(s)?.name}</Text>
@@ -65,7 +65,7 @@ export default function OpeningScreen() {
         )}
         {TRAPS.some((t) => t.openingId === o.id) && (
           <View className="gap-2">
-            <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Traps in this opening</Text>
+            <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Traps in this opening</Text>
             {TRAPS.filter((t) => t.openingId === o.id).map((t) => (
               <Button key={t.id} variant="outline" onPress={() => router.push(`/traps/${t.id}`)}>
                 <Text>{t.name}</Text>

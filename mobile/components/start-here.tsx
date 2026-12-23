@@ -17,7 +17,7 @@ export function NextStepCard() {
   return (
     <Card className="gap-3 border-primary py-4">
       <CardHeader className="gap-1 px-4">
-        <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Start here · next step</Text>
+        <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Start here · next step</Text>
         <CardTitle>{item.title}</CardTitle>
         <CardDescription>
           Unit {index + 1} · {unit.unit.title} · {unit.done} of {unit.total} done
@@ -44,7 +44,7 @@ export function UnitList({ units }: { units: UnitView[] }) {
           accessibilityRole="button"
           className={`gap-1.5 px-4 py-3 active:bg-secondary ${i ? 'border-t border-border' : ''}`}>
           <View className="flex-row justify-between gap-3">
-            <Text className="flex-1 font-medium">
+            <Text className="flex-1 font-bold">
               {i + 1}. {u.unit.title}
             </Text>
             <Text className="text-sm tabular-nums text-muted-foreground">{u.done === u.total ? 'Done ✓' : `${u.done}/${u.total}`}</Text>
@@ -68,7 +68,7 @@ export function StartHere() {
           <CardDescription>Ready for more? Switch to Improving in Settings: your pattern and puzzles by theme come first.</CardDescription>
         </Card>
       )}
-      <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Start here</Text>
+      <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Start here</Text>
       <UnitList units={path.units} />
     </View>
   );

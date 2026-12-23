@@ -34,7 +34,7 @@ import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-ch
 // (see `judge` in src/lib/endgames.ts for the rules and thresholds).
 type Square = Parameters<ChessboardRef['highlight']>[0]['square'];
 const sq = (uci: string) => ({ from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square });
-const HINT = 'rgba(250, 204, 21, 0.55)';
+const HINT = 'rgba(255, 200, 61, 0.55)';
 const OUTLOOK = { winning: "you're winning", drawn: 'a draw', losing: "you're losing" } as const;
 
 export default function PlayEndgameScreen() {
@@ -200,10 +200,10 @@ function Play({ e }: { e: Endgame }) {
       <Stack.Screen options={{ title: e.title }} />
       <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-1">
-          <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
             {e.group} · {e.goal === 'win' ? 'win it' : 'hold it'}
           </Text>
-          <Text className="text-2xl font-semibold tracking-tight">
+          <Text className="text-2xl font-black tracking-tight">
             {user === 'w' ? 'White' : 'Black'} to play and {e.goal === 'win' ? 'win' : 'draw'}
           </Text>
           <Text className="text-sm text-muted-foreground">{goalText(e)}</Text>
