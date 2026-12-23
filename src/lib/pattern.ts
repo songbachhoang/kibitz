@@ -1,7 +1,8 @@
-// "Your pattern": the theme that keeps costing you, across the games you've made lessons from.
+// "Your pattern": the theme that keeps costing you, across the games you've reviewed.
 import type { Lesson } from "./lesson";
 import { bookSummary, type BookSummary } from "./opening-trainer";
 import type { Theme } from "./positional";
+import type { Grade } from "./srs";
 import type { Review, Side } from "./types";
 
 export type GameSummary = {
@@ -14,6 +15,12 @@ export type GameSummary = {
   slips: { theme: Theme; loss: number }[];
   /** Where the game left the opening book, for the opening trainer. Missing on summaries saved before slice 4b. */
   book?: BookSummary;
+  /**
+   * The review's moments you've replayed, by ply, and how each went; `done` once all of them have been.
+   * Missing on summaries from before moments, when a game got one by opening its lesson: those are done.
+   */
+  tried?: Record<number, Grade>;
+  done?: boolean;
 };
 
 export function summarize(gameId: string, endTime: number, lesson: Lesson, review?: Pick<Review, "bookPlies" | "opening" | "moves">): GameSummary {
@@ -26,6 +33,29 @@ export function summarize(gameId: string, endTime: number, lesson: Lesson, revie
 export function upsertSummary(list: GameSummary[], s: GameSummary) {
   return [s, ...list.filter((g) => g.gameId !== s.gameId)];
 }
+
+/**
+ * A review was opened: adds this game's summary, or brings it up to date and keeps what you've
+ * replayed. It's done once every moment it has now was replayed (at once when it has none): there can be
+ * fewer than last time, after a change of level or a new review. Returns the same list if nothing changed.
+ */
+export function openReview(list: GameSummary[], s: GameSummary, plies: number[]): GameSummary[] {
+  const was = list.find((g) => g.gameId === s.gameId);
+  const next: GameSummary = was ? { ...s, ...(was.tried && { tried: was.tried, done: was.done || plies.every((p) => was.tried![p]) }) } : { ...s, tried: {}, done: !plies.length };
+  return was && JSON.stringify(was) === JSON.stringify(next) ? list : upsertSummary(list, next);
+}
+
+/** One of the review's moments was replayed; `plies` are all of them. */
+export function recordMoment(list: GameSummary[], gameId: string, ply: number, grade: Grade, plies: number[]): GameSummary[] {
+  return list.map((g) => {
+    if (g.gameId !== gameId) return g;
+    const tried = { ...g.tried, [ply]: grade };
+    return { ...g, tried, done: isReplayed(g) || plies.every((p) => tried[p]) };
+  });
+}
+
+/** Whether you've replayed this game's moments. */
+export const isReplayed = (g: GameSummary) => !g.tried || !!g.done;
 
 export const PATTERN_MIN_GAMES = 3;
 const LAST = 10;

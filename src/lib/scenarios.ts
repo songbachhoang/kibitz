@@ -43,8 +43,16 @@ export function standing(win: number, mover: Side, you?: Side) {
   return `${colorName(other)} is ${win <= 15 ? "winning" : "better"}`;
 }
 
+/** How many plies to show: `max`, plus the recaptures that finish a trade it would cut in half. */
+function wholeTrade(moves: Move[], max: number) {
+  let n = Math.min(max, moves.length);
+  while (n > 0 && n < moves.length && n < max + 3 && moves[n - 1].captured && moves[n].captured && moves[n].to === moves[n - 1].to) n++;
+  return n;
+}
+
 function line(kind: ScenarioKind, title: string, start: string, fromPly: number, uci: string[], max: number, outcome: string): Scenario | undefined {
-  const moves = playLine(start, uci, max).map(({ san, from, to, promotion, after }) => ({ san, from, to, promotion, after }));
+  const all = playLine(start, uci, max + 3);
+  const moves = all.slice(0, wholeTrade(all, max)).map(({ san, from, to, promotion, after }) => ({ san, from, to, promotion, after }));
   if (!moves.length) return undefined;
   return { kind, title, start, fromPly, moves, text: numberedFrom(fromPly, moves.map((m) => m.san)), outcome };
 }

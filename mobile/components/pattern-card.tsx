@@ -11,7 +11,7 @@ import { View } from 'react-native';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** What keeps costing you across your last lesson games, with a way to read up and practise it. */
+/** What keeps costing you across the last games you reviewed, with a way to read up and practise it. */
 export function PatternCard() {
   const pattern = findPattern(useGames());
   return (
@@ -20,7 +20,7 @@ export function PatternCard() {
         <Text className="text-xs font-extrabold uppercase tracking-widest text-muted-foreground">Your pattern</Text>
         {!pattern.ready ? (
           <CardDescription>
-            Make lessons from {plural(pattern.need, 'more game')} to see what keeps costing you. One bad game isn't a pattern.
+            Open the review of {plural(pattern.need, 'more game')} to see what keeps costing you. One bad game isn't a pattern.
           </CardDescription>
         ) : pattern.theme ? (
           <>

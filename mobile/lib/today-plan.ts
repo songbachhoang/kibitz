@@ -8,7 +8,7 @@ import { EASY_SETS, easyPuzzles } from '@lib/easy-sets';
 import { ENDGAMES } from '@lib/endgames';
 import { THEMES } from '@lib/lesson';
 import { yourExits } from '@lib/opening-trainer';
-import { findPattern } from '@lib/pattern';
+import { findPattern, isReplayed } from '@lib/pattern';
 import { deckStatus } from '@lib/srs';
 import { hasProgress, isDone, planToday, type TodayInput, type TodayTask } from '@lib/today';
 import Storage from 'expo-sqlite/kv-store';
@@ -41,14 +41,14 @@ export function useToday(): TodayView {
 
   return React.useMemo(() => {
     const mine = hasUsername(account) ? games : [];
-    const withLesson = new Set(lessons.map((l) => l.gameId));
+    const replayed = new Set(lessons.filter(isReplayed).map((l) => l.gameId));
     const counts: Record<string, number> = {};
     for (const t of THEME_LIST) counts[`theme:${t}`] = practice[t]?.solved.length ?? 0;
     for (const s of EASY_LIST) counts[`easy:${s}`] = basics.puzzles[s]?.solved.length ?? 0;
     const flags = new Set<string>(doneToday);
     for (const u of path.units) for (const i of u.items) if (i.done) flags.add(i.key);
     for (const [id, e] of Object.entries(endgames)) if (e.doneAt) flags.add(`endgame:${id}`);
-    for (const id of withLesson) flags.add(`lesson:${id}`);
+    for (const id of replayed) flags.add(`lesson:${id}`);
     const due = deckStatus(deck, Date.now()).due.length;
     const state = { due, reviewed: new Set(mine.filter((g) => g.summary).map((g) => g.id)), counts, flags };
 
@@ -61,7 +61,7 @@ export function useToday(): TodayView {
       level,
       due,
       unreviewed: mine.filter((g) => !g.summary).map((g) => ({ id: g.id, opponent: opponent(g) })),
-      noLesson: mine.filter((g) => g.summary && !withLesson.has(g.id)).map((g) => ({ id: g.id, opponent: opponent(g) })),
+      toReplay: mine.filter((g) => g.summary && !replayed.has(g.id)).map((g) => ({ id: g.id, opponent: opponent(g) })),
       pattern: pattern.ready && pattern.theme ? { theme: pattern.theme, topic: THEMES[pattern.theme].topic, left: THEME_SIZE - (practice[pattern.theme]?.solved.length ?? 0) } : undefined,
       nextTheme: nextTheme && { theme: nextTheme, topic: THEMES[nextTheme].topic, left: THEME_SIZE - (practice[nextTheme]?.solved.length ?? 0) },
       counts,

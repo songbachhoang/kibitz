@@ -10,9 +10,10 @@ import * as React from 'react';
 import { View } from 'react-native';
 import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-chessboard';
 
-// One board for every puzzle in the app: a lesson's turning point, a card in your review deck, a
-// practice puzzle, an opening drill. Plays the opponent's replies, gives a hint after two misses, shows
-// the answer. In a drill, a wrong move is corrected at once: the board shows the move and you play it.
+// One board for the app's puzzles: a card in your review deck, a practice puzzle, an opening drill (a
+// review's moments have their own, in app/game/[id]/moments.tsx). Plays the opponent's replies, gives a
+// hint after two misses, shows the answer. In a drill, a wrong move is corrected at once: the board
+// shows the move and you play it.
 // Key it by puzzle id: it keeps its own progress through the line.
 export { BOARD_COLORS };
 export const OUTCOME: Record<Grade, string> = { 'first-try': 'Found first try', solved: 'Found', revealed: 'Shown' };

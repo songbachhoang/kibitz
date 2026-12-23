@@ -1,0 +1,302 @@
+import { EvalGraph } from '@/components/eval-graph';
+import { AccuracyRing, Footer, GradeBadge, MoveIcon, SectionTitle } from '@/components/game-ui';
+import { OUTCOME } from '@/components/puzzle-board';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
+import { Progress } from '@/components/ui/progress';
+import { Text } from '@/components/ui/text';
+import { useEngineInfo } from '@/engine/native-engine';
+import { getReview, startReview, useGame, type MyGame, type ReviewRun } from '@/lib/my-games';
+import { noteReview, pickSide, useReplay, type Replay } from '@/lib/replay';
+import { BOARD_COLORS } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+import { story, swing, type Moment } from '@lib/moments';
+import { parseGame } from '@lib/pgn';
+import type { Review, Side } from '@lib/types';
+import * as Haptics from 'expo-haptics';
+import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
+import { BookOpen, ChevronRight, ListOrdered, Shapes, TriangleAlert } from 'lucide-react-native';
+import * as React from 'react';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
+
+// A game's review, opened on what mattered: how it went, and the two to four moments to replay
+// (moments.tsx). The first time, it's made here on the phone's Stockfish; the review is saved and every
+// position's eval cached. All the moves are one tap away (moves.tsx).
+
+const RESULT = { won: 'You won', lost: 'You lost', drew: 'You drew', unfinished: 'Unfinished game' };
+const COLOR: Record<Side, string> = { w: 'White', b: 'Black' };
+
+type Run = { done: number; total: number; startedAt: number; finishedAt?: number; error?: string };
+
+export default function GameScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const game = useGame(id);
+  if (!game) {
+    return (
+      <View className="flex-1 items-center justify-center gap-4 p-6">
+        <Stack.Screen options={{ title: 'Game' }} />
+        <Text className="text-center text-muted-foreground">This game isn't on the phone any more.</Text>
+        <Button onPress={() => router.back()}>
+          <Text>Back</Text>
+        </Button>
+      </View>
+    );
+  }
+  return <GameReview key={game.id} game={game} />;
+}
+
+function GameReview({ game }: { game: MyGame }) {
+  const parsed = React.useMemo(() => parseGame(game.pgn), [game.pgn]);
+  const [review, setReview] = React.useState<Review | undefined>(() => getReview(game.id));
+  const [run, setRun] = React.useState<Run | null>(null);
+  const current = React.useRef<ReviewRun | null>(null);
+  const running = !!run && !run.finishedAt && !run.error;
+
+  const begin = React.useCallback(() => {
+    current.current?.cancel();
+    const startedAt = Date.now();
+    // Only this run's callbacks may update the screen (a cancelled engine rejects its last search).
+    const update = (f: (r: Run) => Run) => setRun((r) => (r && r.startedAt === startedAt ? f(r) : r));
+    setRun({ done: 0, total: parsed.fens.length, startedAt });
+    const r = startReview(game, (done, total) => update((x) => ({ ...x, done, total })));
+    current.current = r;
+    r.promise
+      .then((rv) => {
+        update((x) => ({ ...x, finishedAt: Date.now() }));
+        setReview(rv);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      })
+      .catch((e: Error) => update((x) => ({ ...x, error: e.message })));
+  }, [game, parsed]);
+
+  // Review on open, once. Leaving stops the engine; positions done so far stay cached. Keyed on the
+  // id alone: the game object is rebuilt whenever the list reloads, which mustn't restart a review.
+  const beginRef = React.useRef(begin);
+  // Layout effects run before the mount effect below, so it still calls the latest begin.
+  React.useLayoutEffect(() => {
+    beginRef.current = begin;
+  });
+  React.useEffect(() => {
+    if (!getReview(game.id)) beginRef.current();
+    return () => current.current?.cancel();
+  }, [game.id]);
+
+  const replay = useReplay(game, review);
+  React.useEffect(() => {
+    if (replay && !running) noteReview(replay);
+  }, [replay, running]);
+
+  const opponent = game.side ? (game.side === 'w' ? game.black : game.white) : undefined;
+  return (
+    <>
+      <Stack.Screen options={{ title: opponent ? `vs ${opponent}` : `${game.white} vs ${game.black}` }} />
+      {run && (running || (run.error && !replay)) ? (
+        <Reviewing run={run} fens={parsed.fens} flipped={game.side === 'b'} onRetry={begin} />
+      ) : replay ? (
+        <Summary replay={replay} failed={run?.error} onAgain={begin} />
+      ) : null}
+    </>
+  );
+}
+
+/** The review being made: the game runs through on the board as Stockfish gets to each position. */
+function Reviewing({ run, fens, flipped, onRetry }: { run: Run; fens: string[]; flipped: boolean; onRetry: () => void }) {
+  const { width } = useWindowDimensions();
+  const size = Math.floor((width - 32) / 8) * 8;
+  const board = React.useRef<ChessboardRef>(null);
+  const info = useEngineInfo();
+  const at = Math.max(0, Math.min(run.done, fens.length) - 1);
+  React.useEffect(() => {
+    board.current?.resetBoard(fens[at]);
+  }, [fens, at]);
+  return (
+    <ScrollView contentContainerClassName="gap-4 px-4 pb-12 pt-1" contentInsetAdjustmentBehavior="automatic">
+      <View className="items-center overflow-hidden rounded-xl">
+        <Chessboard ref={board} boardSize={size} fen={fens[0]} flipped={flipped} colors={BOARD_COLORS} gestureEnabled={false} />
+      </View>
+      {run.error ? (
+        <Card className="gap-3 px-4 py-4">
+          <Text className="text-sm text-destructive">The review stopped: {run.error}</Text>
+          <Button onPress={onRetry}>
+            <Text>Try again</Text>
+          </Button>
+        </Card>
+      ) : (
+        <Card className="gap-3 px-4 py-4">
+          <View className="flex-row items-center justify-between">
+            <Text className="font-extrabold">Finding the moments that mattered…</Text>
+            <Text className="font-black tabular-nums text-primary">{Math.round((run.done / run.total) * 100)}%</Text>
+          </View>
+          <Progress value={(run.done / run.total) * 100} />
+          <Text className="text-xs tabular-nums text-muted-foreground">
+            {info.loaded ? `${run.done} of ${run.total} positions, on this phone` : `Loading ${info.name}…`}
+          </Text>
+        </Card>
+      )}
+    </ScrollView>
+  );
+}
+
+function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string; onAgain: () => void }) {
+  const { game, review, side, lesson, moments, tried, beginner } = replay;
+  const other: Side = side === 'w' ? 'b' : 'w';
+  const names = { w: game.white, b: game.black };
+  const next = moments.find((m) => !tried[m.ply]);
+  const toFix = moments.filter((m) => m.kind === 'mistake').length;
+  const moveNo = (m: Moment) => Math.ceil(m.ply / 2);
+  const open = (m: Moment, fresh?: boolean) =>
+    router.push({ pathname: '/game/[id]/moments', params: { id: game.id, at: String(m.ply), ...(fresh && { fresh: '1' }) } });
+  const facts = [
+    game.timeClass && game.timeClass[0].toUpperCase() + game.timeClass.slice(1),
+    review.opening?.name ?? game.opening,
+    `${Math.ceil(review.moves.length / 2)} moves`,
+  ];
+
+  return (
+    <>
+      <ScrollView contentContainerClassName="gap-4 px-4 pb-8 pt-1" contentInsetAdjustmentBehavior="automatic">
+        {!game.side && (
+          <View className="flex-row gap-2">
+            {(['w', 'b'] as const).map((s) => (
+              <Button key={s} size="sm" variant={side === s ? 'secondary' : 'ghost'} className="flex-1" onPress={() => pickSide(game.id, s)}>
+                <Text numberOfLines={1}>{names.w === COLOR.w && names.b === COLOR.b ? `${COLOR[s]}’s side` : `I was ${names[s]}`}</Text>
+              </Button>
+            ))}
+          </View>
+        )}
+
+        <View className="gap-1">
+          <Text className="text-3xl font-black tracking-tight" accessibilityRole="header">
+            {lesson.result === 'unfinished' ? RESULT.unfinished : `${RESULT[lesson.result]} as ${COLOR[side]}`}
+          </Text>
+          <Text className="text-sm font-semibold text-muted-foreground" numberOfLines={2}>
+            {facts.filter(Boolean).join(' · ')}
+          </Text>
+        </View>
+
+        <Card className="gap-4 px-4 py-4">
+          <View className="flex-row gap-3">
+            {[side, other].map((s) => (
+              <View key={s} className="flex-1 flex-row items-center gap-3 rounded-2xl bg-secondary p-3">
+                <AccuracyRing value={review.accuracy[s] ?? 0} size={52} stroke={5} />
+                <View className="flex-1">
+                  <Text className="font-extrabold" numberOfLines={1}>
+                    {s === side ? 'You' : names[s]}
+                  </Text>
+                  <Text className="text-xs text-muted-foreground">accuracy</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+          <EvalGraph evals={review.evals} side={side} marks={moments} />
+          {/* The word joiner keeps "25…Nb5" on one line. */}
+          <Text className="leading-6">{story(review, lesson, moments).replaceAll('…', '…\u2060')}</Text>
+        </Card>
+
+        {moments.length > 0 ? (
+          <>
+            <SectionTitle>{toFix ? 'The moments that mattered' : 'Your best moments'}</SectionTitle>
+            <Card className="gap-0 overflow-hidden py-0">
+              {moments.map((m, i) => (
+                <MomentRow key={m.ply} moment={m} grade={tried[m.ply]} first={i === 0} onPress={() => open(m)} />
+              ))}
+            </Card>
+          </>
+        ) : (
+          <Card className="gap-1 px-4 py-4">
+            <Text className="text-lg font-black">{lesson.takeaway.theme === 'clean' ? 'A clean game' : 'Nothing big to fix'}</Text>
+            <Text className="leading-6 text-muted-foreground">
+              {lesson.takeaway.theme === 'clean'
+                ? 'No mistakes worth replaying. Play the next one the same way.'
+                : 'Only small slips, and none changed the game. They’re marked in All moves.'}
+            </Text>
+          </Card>
+        )}
+        <Button variant="secondary" onPress={() => router.push({ pathname: '/game/[id]/moves', params: { id: game.id } })}>
+          <Icon as={ListOrdered} size={20} className="text-foreground" />
+          <Text>All moves</Text>
+        </Button>
+
+        <GoDeeper lesson={lesson} beginner={beginner} />
+
+        <Button variant="ghost" size="sm" onPress={onAgain}>
+          <Text className="text-muted-foreground">Review again</Text>
+        </Button>
+        {failed && <Text className="text-center text-sm text-destructive">That review stopped: {failed}. This is the one from before.</Text>}
+      </ScrollView>
+      {moments.length > 0 && (
+        <Footer>
+          <Button className="flex-1" onPress={() => (next ? open(next) : open(moments[0], true))}>
+            <Text>{!next ? 'Replay them again' : next === moments[0] ? `Start with move ${moveNo(next)}` : `Go on with move ${moveNo(next)}`}</Text>
+          </Button>
+        </Footer>
+      )}
+    </>
+  );
+}
+
+/** One moment: your move and what it did to the game. The better move stays unsaid until you've tried. */
+function MomentRow({ moment: m, grade, first, onPress }: { moment: Moment; grade?: Replay['tried'][number]; first: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={() => {
+        Haptics.selectionAsync().catch(() => undefined);
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${m.label}, ${swing(m)}${grade ? `, ${OUTCOME[grade]}` : ''}`}
+      className={cn('flex-row items-center gap-3 px-4 py-3 active:bg-secondary', !first && 'border-t border-border')}>
+      <MoveIcon cls={m.cls} size={34} />
+      <View className="flex-1">
+        <Text className="font-extrabold">{m.label}</Text>
+        <Text className="text-sm text-muted-foreground">{swing(m)}</Text>
+      </View>
+      {grade ? <GradeBadge grade={grade}>{OUTCOME[grade]}</GradeBadge> : <Icon as={ChevronRight} size={20} className="text-muted-foreground" />}
+    </Pressable>
+  );
+}
+
+/** What this game leads to elsewhere in the app: the trap in it, its opening, its pawn structure. */
+function GoDeeper({ lesson, beginner }: { lesson: Replay['lesson']; beginner: boolean }) {
+  const { opening, structure } = lesson.plans;
+  const rows: { key: string; icon: typeof BookOpen; title: string; detail: string; href: Href }[] = [];
+  if (lesson.trap) rows.push({ key: 'trap', icon: TriangleAlert, title: lesson.trap.name, detail: lesson.trap.text, href: `/traps/${lesson.trap.id}` });
+  // Plans are for players past the basics.
+  if (opening && !beginner) rows.push({ key: 'opening', icon: BookOpen, title: opening.name, detail: opening.idea, href: `/openings/${opening.id}` });
+  if (structure && !beginner)
+    rows.push({
+      key: 'structure',
+      icon: Shapes,
+      title: structure.name,
+      detail: `The pawn structure from move ${structure.fromMove}, and the plans for it.`,
+      href: `/structures/${structure.id}`,
+    });
+  if (!rows.length) return null;
+  return (
+    <>
+      <SectionTitle>From this game</SectionTitle>
+      <Card className="gap-0 overflow-hidden py-0">
+        {rows.map((r, i) => (
+          <Pressable
+            key={r.key}
+            onPress={() => router.push(r.href)}
+            accessibilityRole="button"
+            className={cn('flex-row items-center gap-3 px-4 py-3 active:bg-secondary', i > 0 && 'border-t border-border')}>
+            <View className="size-9 items-center justify-center rounded-xl bg-secondary">
+              <Icon as={r.icon} size={18} className="text-foreground" />
+            </View>
+            <View className="flex-1">
+              <Text className="font-bold">{r.title}</Text>
+              <Text className="text-xs leading-4 text-muted-foreground" numberOfLines={3}>
+                {r.detail}
+              </Text>
+            </View>
+            <Icon as={ChevronRight} size={20} className="text-muted-foreground" />
+          </Pressable>
+        ))}
+      </Card>
+    </>
+  );
+}

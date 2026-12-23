@@ -8,6 +8,18 @@ Product plan with mock-ups: https://claude.ai/artifact/9pjGpCzKEBooqV7WKsQfjU
 Native app plan, screens and style sample: https://claude.ai/artifact/4t523hxetx8Ypqs288cR66
 Review redesign plan, before/after notes and wireframes: https://claude.ai/artifact/6qrnPccmZa2XtXHzwgjjH1
 
+## 2026-12-23: opening lessons (planned, waiting on Bach's go-ahead)
+
+Plan with a playable Italian Game sample: https://claude.ai/artifact/T6o9Qh6xbHQENEQQ26BDNB
+
+The drill tests memory, but nothing teaches the moves first. Each opening gets a lesson in four parts: build it
+move by move with a reason, what happens next in each branch, a famous game, then the player's own games with it.
+
+- [ ] Slice 1: lesson screen and the full Italian (three branches, one famous game, your games)
+- [ ] Slice 2: London, Queen's Gambit, Caro-Kann, Scandinavian, King's Indian; "Learn" replaces the still opening page
+- [ ] Slice 3: the other 21 openings
+- Open: whether the first six are right, and whether to count replies by rating from part of a Lichess monthly file (CC0)
+
 ## 2026-12-21: a proper home, built from the jobs the app does (approved by Bach; merged 2026-12-23, PR #27)
 
 Plan, jobs to be done and wireframes: https://claude.ai/artifact/NfsQYCA7mycitety727kDe
@@ -68,8 +80,20 @@ the 4 sample games (20 flagged notes) and a live review in the simulator:
   - tests: `src/lib/explain.test.ts`; `npm run fixtures -- --threats` adds threat searches to the
     saved sample reviews without changing their evals; `scripts/print-notes.mts` writes
     `docs/notes-sample.md` (every note on 20 rated ≤1700 rapid games, beside its engine lines)
-- [ ] **Slice B, next:** summary with 2–4 moments → try it first → why, with arrows; the lesson merged
-      into the review. Playing the lines out is already in (#24)
+- [ ] **Slice B: the review opens on what mattered (Bach: "Start slice B", 2026-12-23; branch
+      `review-moments`, waits for his OK to merge)**
+  - summary (`mobile/app/game/[id]/index.tsx`): result, accuracy, the graph with the moments marked, the
+    game in two lines, 2–4 moments (mistakes in order, then your best move), one Start button. All
+    moves is one tap away (`moves.tsx`); the trap, opening and structure of the game are linked below
+  - moments (`moments.tsx`, rules in `src/lib/moments.ts`): the position before your move, two hints
+    (the first is shown from the start at Just starting), "Show me". A try the review didn't look at
+    gets a quick check on the phone's Stockfish: a move that costs under 5% counts too, a wrong one
+    shows the reply it runs into, and never names the answer. Then why: your move in red, the better
+    one in green, the note, the habit, the lines to play out
+  - ends on one habit; the mistakes go into the review deck. "Make it a lesson" and `lesson.tsx` are gone
+  - opening a review now counts toward "your pattern"; Today's 3 asks you to replay its moments
+  - "Try a sample game" opens a real review (nothing is kept from it); Engine check stays in Settings
+  - lines played on the board no longer stop halfway through a trade
 
 ## 2026-12-06: going native
 

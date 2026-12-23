@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { UsernameForm } from '@/components/username-form';
 import { hasUsername, SITES, syncGames, useAccount, useMyGames, useSyncState } from '@/lib/my-games';
+import { SAMPLE_REVIEW } from '@/lib/sample-game';
 import { THEME } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { SITE_NAME, type Site } from '@lib/importers';
@@ -36,10 +37,10 @@ function NoAccount() {
       <ScreenHeader title="Games" right={headerRight()} />
       <View className="gap-1">
         <Text className="text-2xl font-black tracking-tight">Where do you play?</Text>
-        <Text className="text-muted-foreground">Add your username and every game you play becomes a free review, and a lesson from your mistakes.</Text>
+        <Text className="text-muted-foreground">Add your username and every game you play becomes a free review: the moments that mattered, to replay on the board.</Text>
       </View>
       <UsernameForm submitLabel="Show my games" onSaved={() => undefined} />
-      <Button variant="link" className="px-0" onPress={() => router.push('/engine-check')}>
+      <Button variant="link" className="px-0" onPress={() => router.push(SAMPLE_REVIEW)}>
         <Text>Try a sample game</Text>
       </Button>
     </ScrollView>

@@ -20,8 +20,18 @@ describe("scenarios", () => {
       expect(played, `${m.ply} ${m.san}`).toBeDefined();
       expect(played!.moves[0].san).toBe(m.san);
       expect(played!.text.startsWith(m.color === "w" ? `${Math.ceil(m.ply / 2)}.${m.san}` : `${Math.ceil(m.ply / 2)}…${m.san}`)).toBe(true);
-      expect(played!.moves.length).toBeLessThanOrEqual(7);
+      expect(played!.moves.length).toBeLessThanOrEqual(10);
     }
+  });
+
+  test("a line never stops halfway through a trade", () => {
+    // 16.hxg4 h3 17.g3 Qf6 18.Kh1 Qf3+ 19.Qxf3, and the knight takes back.
+    const { review } = games.club;
+    const m = review.moves.find((x) => x.san === "hxg4" && x.color === "w")!;
+    const pv = ["h4h3", "g2g3", "e7f6", "g1h1", "f6f3", "d1f3", "d4f3", "a1d1"];
+    const evals = review.evals.map((e, i) => (i === m.ply ? { ...e, pv } : e));
+    const played = scenarios({ ...review, evals }, m, "w").find((x) => x.kind === "played")!;
+    expect(played.moves.map((x) => x.san)).toEqual(["hxg4", "h3", "g3", "Qf6", "Kh1", "Qf3+", "Qxf3", "Nxf3"]);
   });
 
   test("the better line starts with the best move", () => {

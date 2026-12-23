@@ -12,7 +12,7 @@ import { CLASS_LABEL, reviewGame } from '@lib/analysis';
 import { parseGame } from '@lib/pgn';
 import type { MoveReview, Review } from '@lib/types';
 import type { Engine } from '@lib/uci';
-import { setLessonSource } from '@/lib/lesson-source';
+import { saveReview } from '@/lib/my-games';
 import { MOVE_BADGE } from '@/lib/move-badge';
 import { REVIEW, REVIEW_DEPTH } from '@/lib/review-settings';
 import { router, Stack } from 'expo-router';
@@ -20,7 +20,7 @@ import * as React from 'react';
 import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
 import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
 
-// Development screen (from the home screen's footer in dev builds, and "Try a sample game"): times a
+// Development screen (from the home screen's footer in dev builds, and Settings): times a
 // full review of a sample game on this phone, with the same settings as reviews of your games.
 // Target: an 85-ply game in about 10 s.
 const DEPTH = REVIEW_DEPTH;
@@ -181,10 +181,10 @@ export default function EngineCheck() {
             <CardContent>
               <Button
                 onPress={() => {
-                  setLessonSource(meta, review);
-                  router.push('/lesson');
+                  saveReview(meta.id, review);
+                  router.push({ pathname: '/game/[id]', params: { id: meta.id } });
                 }}>
-                <Text>Make it a lesson</Text>
+                <Text>Open the review</Text>
               </Button>
             </CardContent>
           </Card>

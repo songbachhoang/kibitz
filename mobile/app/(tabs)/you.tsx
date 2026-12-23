@@ -74,7 +74,7 @@ export default function YouScreen() {
 
       <View className="flex-row gap-3">
         <Stat value={reviewed} label="games reviewed" />
-        <Stat value={lessons.length} label="lessons" />
+        <Stat value={lessons.length} label="reviews" />
         <Stat value={solved + lessonsDone} label="puzzles and tasks" />
       </View>
 
