@@ -6,6 +6,7 @@ import { reviewMoments, type Moment } from '@lib/moments';
 import { openReview, recordMoment, summarize } from '@lib/pattern';
 import { fromTurningPoint, type Puzzle } from '@lib/practice';
 import { addCards, newCard, type Grade } from '@lib/srs';
+import { nobodys } from '@lib/tree';
 import type { Review, Side } from '@lib/types';
 import * as React from 'react';
 
@@ -33,7 +34,7 @@ export type Replay = {
   moments: Moment[];
   tried: Tried;
   beginner: boolean;
-  /** A sample game: nothing is kept from it. */
+  /** A sample game, or one that isn't yours: nothing is kept from it. */
   sample: boolean;
 };
 
@@ -49,7 +50,8 @@ export function useReplay(game: MyGame, review: Review | undefined): Replay | nu
   const choice = React.useSyncExternalStore(subscribe, () => picked.get(game.id));
   const kept = React.useSyncExternalStore(subscribe, () => sampleTried.get(game.id));
   const saved = useGames().find((g) => g.gameId === game.id)?.tried;
-  const sample = isSample(game.id);
+  // A board nobody played is never yours; a pasted game is once you've said who you were.
+  const sample = isSample(game.id) || nobodys(game) || (!game.side && !choice);
   // Your side; otherwise the side that lost, which has the most to look at.
   const side = game.side ?? choice ?? (game.result === '1-0' ? 'b' : 'w');
   const told = React.useMemo(() => {

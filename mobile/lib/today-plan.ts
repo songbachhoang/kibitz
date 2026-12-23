@@ -13,6 +13,7 @@ import { findPattern, isReplayed } from '@lib/pattern';
 import { deckStatus } from '@lib/srs';
 import { hasProgress, isDone, planToday, type TodayInput, type TodayTask } from '@lib/today';
 import Storage from 'expo-sqlite/kv-store';
+import { nobodys } from '@lib/tree';
 import * as React from 'react';
 import { dayOf } from './streak-math';
 
@@ -29,7 +30,8 @@ export type TodayView = { tasks: (TodayTask & { done: boolean })[]; done: number
 
 export function useToday(): TodayView {
   const level = useLevel();
-  const mine = useMyGames();
+  const games = useMyGames();
+  const mine = React.useMemo(() => games.filter((g) => !nobodys(g)), [games]); // not the boards you only analysed
   const lessons = useGames();
   const deck = useDeck();
   const practice = usePractice();

@@ -67,7 +67,7 @@ export function GameRow({ game }: { game: MyGame }) {
         <AccuracyRing value={accuracy} size={44} />
       ) : (
         <View className="rounded-full bg-primary/15 px-3 py-1.5">
-          <Text className="text-sm font-extrabold text-primary">Review</Text>
+          <Text className="text-sm font-extrabold text-primary">{game.summary ? 'Open' : 'Review'}</Text>
         </View>
       )}
     </Pressable>
@@ -95,7 +95,7 @@ export function GameCard({ game }: { game: MyGame }) {
           {[capitalize(game.timeClass) ?? (game.source === 'matewise' ? 'Practice' : undefined), ago(game.endTime)].filter(Boolean).join(' · ')}
         </Text>
       </View>
-      {accuracy == null ? <Text className="text-sm font-extrabold text-primary">Review ›</Text> : null}
+      {accuracy == null ? <Text className="text-sm font-extrabold text-primary">{game.summary ? 'Open' : 'Review'} ›</Text> : null}
     </Pressable>
   );
 }

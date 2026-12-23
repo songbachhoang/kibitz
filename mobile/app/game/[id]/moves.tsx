@@ -1,3 +1,4 @@
+import { EvalBar, forBottom } from '@/components/eval-bar';
 import { MoveIcon } from '@/components/game-ui';
 import { ScenarioButton, ScenarioCard, useScene } from '@/components/scenario';
 import { Button } from '@/components/ui/button';
@@ -9,18 +10,17 @@ import { MOVE_COLOR } from '@/lib/move-badge';
 import { getReview, useGame, type MyGame } from '@/lib/my-games';
 import { BOARD_COLORS } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { CLASS_LABEL, winPct } from '@lib/analysis';
+import { CLASS_LABEL } from '@lib/analysis';
 import { beginnerHabit, sanWords } from '@lib/levels';
 import { namesMove } from '@lib/moments';
 import { parseGame, pliesBefore } from '@lib/pgn';
 import { scenarios, type Scenario } from '@lib/scenarios';
-import type { MoveClass, MoveReview, PositionEval, Review, Side } from '@lib/types';
+import type { MoveClass, MoveReview, Review, Side } from '@lib/types';
 import * as Haptics from 'expo-haptics';
-import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Zap } from 'lucide-react-native';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, GitBranch, Zap } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
 
 // Every move of a reviewed game on the board: its label, the note, and the lines behind the flagged
@@ -123,7 +123,11 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
           )}
         </View>
         <Text className="text-center text-xs font-semibold tabular-nums text-muted-foreground">
-          {scene ? `Line · move ${scene.step} of ${scene.s.moves.length}` : ply === 0 ? 'Start position' : `Move ${Math.ceil((before + ply) / 2)} · ${ply} of ${total}`}
+          {scene
+            ? `Line · move ${scene.step} of ${scene.s.moves.length}`
+            : ply === 0
+              ? 'Start position'
+              : `Move ${Math.ceil((before + ply) / 2)} · ${ply} of ${total}`}
           {!scene && slips.length ? ` · ${plural(slips.length, 'slip')}` : ''}
         </Text>
 
@@ -176,13 +180,18 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
             onClose={() => setScene(null)}
           />
         )}
+
+        <Button
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/board', params: { game: game.id, ply: String(ply), ...(side && { side }) } })}
+          accessibilityHint="Opens this position on a board where you move both sides">
+          <Icon as={GitBranch} size={20} className="text-foreground" />
+          <Text>Try other moves here</Text>
+        </Button>
       </ScrollView>
     </>
   );
 }
-
-/** Win share of the side at the bottom of the board, 0–100. */
-const forBottom = (e: PositionEval | undefined, bottom: Side) => (e ? (bottom === 'w' ? winPct(e) : 100 - winPct(e)) : 50);
 
 function PlayerBar({ name, you, color, accuracy }: { name: string; you: boolean; color: Side; accuracy?: number | null }) {
   return (
@@ -198,23 +207,6 @@ function PlayerBar({ name, you, color, accuracy }: { name: string; you: boolean;
           <Text className="text-xs font-black tabular-nums">{accuracy}%</Text>
         </View>
       )}
-    </View>
-  );
-}
-
-/** Who's better, as a bar beside the board: the bottom side's share fills from below. */
-function EvalBar({ height, share }: { height: number; share: number }) {
-  const fill = useSharedValue(share);
-  React.useEffect(() => {
-    fill.value = withTiming(share, { duration: 260 });
-  }, [share, fill]);
-  const style = useAnimatedStyle(() => ({ height: `${fill.value}%` }));
-  return (
-    <View
-      style={{ height }}
-      className="w-3 justify-end overflow-hidden rounded-full bg-[#0b1020]"
-      accessibilityLabel={`Your side's chances ${Math.round(share)}%`}>
-      <Animated.View style={style} className="w-full rounded-full bg-[#e8edf7]" />
     </View>
   );
 }
@@ -246,7 +238,9 @@ function MoveStrip({ moves, before, ply, onPick }: { moves: MoveReview[]; before
             accessibilityRole="button"
             accessibilityLabel={`${Math.ceil((before + m.ply) / 2)}${m.color === 'w' ? '.' : '…'} ${m.san}, ${CLASS_LABEL[m.cls]}`}
             className={cn('h-9 flex-row items-center gap-1.5 rounded-xl px-2.5', on ? 'bg-foreground' : 'bg-card')}>
-            {m.color === 'w' && <Text className={cn('text-xs font-bold', on ? 'text-background' : 'text-muted-foreground')}>{Math.ceil((before + m.ply) / 2)}.</Text>}
+            {m.color === 'w' && (
+              <Text className={cn('text-xs font-bold', on ? 'text-background' : 'text-muted-foreground')}>{Math.ceil((before + m.ply) / 2)}.</Text>
+            )}
             <Text className={cn('font-extrabold', on ? 'text-background' : 'text-foreground')}>{m.san}</Text>
             {marked && <MoveIcon cls={m.cls} size={16} />}
           </Pressable>

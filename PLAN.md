@@ -17,7 +17,9 @@ Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc4
       endgames, concepts and the deck; finished games join Games and get the same review; unfinished ones wait in
       Play and on Home. Bot games never change your level
 - [x] Bot strength is measured, not guessed: `npm run bot-match -- 400 800` plays them against each other
-- [ ] Both sides: analysis board with live lines and side lines, save and review
+- [x] **Both sides** (branch `both-sides`, `mobile/app/board.tsx`): move either side with Stockfish live beside it, side lines, paste a PGN or FEN,
+  save and review; also from All moves and from an answered moment. Side lines are kept in the game's PGN (`src/lib/tree.ts`)
+- [x] TestFlight build 12 (bots) uploaded 2026-12-23. Checked on the iPhone simulator; not on Android
 - [ ] Chess960: play, analyse, review, and import from Chess.com and Lichess (skipped today)
 - Known: Stockfish's rating setting starts at 1320, so easier bots choose among its candidate moves; chess.js 1.4 has
   no Chess960 castling, so that part is ours to write (chessops, GPL-3, has it)
