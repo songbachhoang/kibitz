@@ -111,7 +111,7 @@ the 4 sample games (20 flagged notes) and a live review in the simulator:
   - tests: `src/lib/explain.test.ts`; `npm run fixtures -- --threats` adds threat searches to the
     saved sample reviews without changing their evals; `scripts/print-notes.mts` writes
     `docs/notes-sample.md` (every note on 20 rated ≤1700 rapid games, beside its engine lines)
-- [ ] **Slice B: the review opens on what mattered (Bach: "Start slice B", 2026-12-23; branch
+- [x] **Slice B: the review opens on what mattered (Bach: "Start slice B", 2026-12-23; branch
       `review-moments`, merged 2026-12-23: #28)**
   - summary (`mobile/app/game/[id]/index.tsx`): result, accuracy, the graph with the moments marked, the
     game in two lines, 2–4 moments (mistakes in order, then your best move), one Start button. All
