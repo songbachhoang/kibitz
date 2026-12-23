@@ -24,6 +24,7 @@ Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc4
 - [x] **Chess960** (branch `chess960`): any of the 960 starting positions against a bot or both sides, review without opening
       names, and import from Chess.com and Lichess. The rules are `src/lib/chess960.ts`, checked against Stockfish's move
       counts for the starting positions; ordinary chess runs chess.js unchanged
+- [x] TestFlight build 14 (Chess960) uploaded 2026-12-23. Checked on the iPhone simulator; not on Android
 - Known: a phone that already has games only brings in Chess960 games newer than its last import
 - Known: Stockfish's rating setting starts at 1320, so easier bots choose among its candidate moves; chess.js 1.4 has
   no Chess960 castling, so that part is ours
