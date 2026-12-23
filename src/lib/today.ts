@@ -1,0 +1,144 @@
+import type { Level } from "./levels";
+
+// Today's 3: three small tasks for the day, picked from what the phone already knows (games not yet
+// reviewed, mistakes due, your weak theme, where you are on the path). Picked once a day and kept, so
+// finishing one doesn't reshuffle the rest; each is ticked when what it asks for has happened.
+
+export type Tone = "green" | "gold" | "orange" | "teal" | "violet" | "tan" | "blue";
+
+export type TaskCheck =
+  /** This game has been reviewed. */
+  | { kind: "review"; gameId: string }
+  /** The deck's due count dropped by `count` from `from`. */
+  | { kind: "due"; from: number; count: number }
+  /** A counter (puzzles solved in a theme or set) went up by `need` from `from`. */
+  | { kind: "count"; key: string; from: number; need: number }
+  /** Something got done: a path step, an endgame won, an opening exit, a lesson made. */
+  | { kind: "flag"; key: string };
+
+export type TodayTask = {
+  id: string;
+  title: string;
+  /** About how long it takes, in minutes. */
+  minutes: number;
+  href: string;
+  tone: Tone;
+  check: TaskCheck;
+};
+
+export type TodayInput = {
+  level: Level;
+  /** Positions due in the review deck. */
+  due: number;
+  /** Your games not reviewed yet, newest first. */
+  unreviewed: { id: string; opponent: string }[];
+  /** Reviewed games with no lesson yet, newest first. */
+  noLesson: { id: string; opponent: string }[];
+  /** Your pattern's theme, and the theme to practise next otherwise, with how many puzzles are left. */
+  pattern?: { theme: string; topic: string; left: number };
+  nextTheme?: { theme: string; topic: string; left: number };
+  /** Solved counts by key: "theme:fork", "easy:win-a-piece". */
+  counts: Record<string, number>;
+  /** The next step on the Start here path (beginners). */
+  nextStep?: { key: string; title: string; href: string };
+  /** The easy puzzle set you're on (beginners). */
+  nextEasy?: { set: string; title: string; left: number };
+  /** The next endgame to win for your level (a basic mate for beginners). */
+  nextEndgame?: { id: string; title: string };
+  /** Places your games left the opening book, most frequent first. */
+  exits: { key: string; label: string }[];
+};
+
+const PUZZLES = 5;
+const DUE_MAX = 5;
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+type Make = () => TodayTask | undefined;
+
+/** Up to three tasks for today, in the order your level puts first. */
+export function planToday(i: TodayInput): TodayTask[] {
+  const due: Make = () => {
+    if (!i.due) return undefined;
+    const count = Math.min(i.due, DUE_MAX);
+    return { id: "due", title: `Replay ${plural(count, "mistake")} that ${count === 1 ? "is" : "are"} due`, minutes: count, href: "/review", tone: "gold", check: { kind: "due", from: i.due, count } };
+  };
+  const review: Make = () => {
+    const g = i.unreviewed[0];
+    return g && { id: `review:${g.id}`, title: `Review your game vs ${g.opponent}`, minutes: 3, href: `/game/${g.id}`, tone: "green", check: { kind: "review", gameId: g.id } };
+  };
+  const lesson: Make = () => {
+    const g = i.noLesson[0];
+    return g && { id: `lesson:${g.id}`, title: `Make a lesson from your game vs ${g.opponent}`, minutes: 4, href: `/game/${g.id}`, tone: "blue", check: { kind: "flag", key: `lesson:${g.id}` } };
+  };
+  const theme = (t: TodayInput["pattern"], why: string): Make => () => {
+    if (!t || t.left <= 0) return undefined;
+    const key = `theme:${t.theme}`;
+    const need = Math.min(PUZZLES, t.left);
+    return { id: key, title: `${why}${plural(need, "puzzle")} on ${t.topic.toLowerCase()}`, minutes: need, href: `/practice/${t.theme}`, tone: "orange", check: { kind: "count", key, from: i.counts[key] ?? 0, need } };
+  };
+  const step: Make = () => {
+    const s = i.nextStep;
+    return s && { id: `step:${s.key}`, title: `Start here: ${s.title}`, minutes: 4, href: s.href, tone: "teal", check: { kind: "flag", key: s.key } };
+  };
+  const easy: Make = () => {
+    const e = i.nextEasy;
+    if (!e || e.left <= 0) return undefined;
+    const key = `easy:${e.set}`;
+    const need = Math.min(PUZZLES, e.left);
+    return { id: key, title: `${need} easy puzzles: ${e.title}`, minutes: 3, href: `/easy/${e.set}`, tone: "green", check: { kind: "count", key, from: i.counts[key] ?? 0, need } };
+  };
+  const endgame: Make = () => {
+    const e = i.nextEndgame;
+    return e && { id: `endgame:${e.id}`, title: i.level === "beginner" ? `Checkmate: ${e.title}` : `Endgame: ${e.title}`, minutes: 4, href: `/endgames/${e.id}`, tone: "violet", check: { kind: "flag", key: `endgame:${e.id}` } };
+  };
+  const exit: Make = () => {
+    const x = i.exits[0];
+    return x && { id: `exit:${x.key}`, title: `Find the book move: ${x.label}`, minutes: 2, href: `/drill/exit/${encodeURIComponent(x.key)}`, tone: "tan", check: { kind: "flag", key: `exit:${x.key}` } };
+  };
+
+  const weak = theme(i.pattern, "Your weak spot: ");
+  const next = theme(i.nextTheme, "");
+  const order: Record<Level, Make[]> = {
+    beginner: [step, easy, endgame, due, review, next],
+    improving: [due, review, weak, lesson, endgame, next],
+    club: [exit, due, review, weak, endgame, next],
+  };
+  const out: TodayTask[] = [];
+  for (const make of order[i.level]) {
+    const t = make();
+    // A path step can be the same easy set or mate as another task: one task per screen.
+    if (t && !out.some((o) => o.id === t.id || o.href === t.href)) out.push(t);
+    if (out.length === 3) break;
+  }
+  return out;
+}
+
+export type TodayState = {
+  due: number;
+  reviewed: ReadonlySet<string>;
+  counts: Record<string, number>;
+  flags: ReadonlySet<string>;
+};
+
+/** Whether a task is under way: done, or part done (some puzzles solved, some mistakes replayed). */
+export function hasProgress(t: TodayTask, s: TodayState): boolean {
+  const c = t.check;
+  if (c.kind === "due") return s.due < c.from;
+  if (c.kind === "count") return (s.counts[c.key] ?? 0) > c.from;
+  return isDone(t, s);
+}
+
+/** Whether a task's ask has happened. */
+export function isDone(t: TodayTask, s: TodayState): boolean {
+  const c = t.check;
+  switch (c.kind) {
+    case "review":
+      return s.reviewed.has(c.gameId);
+    case "due":
+      return s.due <= c.from - c.count;
+    case "count":
+      return (s.counts[c.key] ?? 0) >= c.from + c.need;
+    case "flag":
+      return s.flags.has(c.key);
+  }
+}

@@ -1,3 +1,4 @@
+import { noteOpened } from '@/lib/activity';
 import { StaticBoard } from '@/components/static-board';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -16,6 +17,9 @@ export default function EndgameScreen() {
   const stats = useEndgames()[id];
   const { width } = useWindowDimensions();
   const boardSize = Math.floor((width - 32) / 8) * 8;
+  React.useEffect(() => {
+    if (e) noteOpened('endgame', e.id);
+  }, [e]);
 
   if (!e) {
     return (

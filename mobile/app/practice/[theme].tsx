@@ -1,3 +1,4 @@
+import { noteOpened } from '@/lib/activity';
 import { ResultBanner, RunBar } from '@/components/game-ui';
 import { PuzzleBoard } from '@/components/puzzle-board';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,9 @@ export default function PracticeScreen() {
   });
   const [outcome, setOutcome] = React.useState<Grade>();
   const scroll = React.useRef<ScrollView>(null);
+  React.useEffect(() => {
+    if (valid) noteOpened('theme', valid);
+  }, [valid]);
 
   if (!valid) {
     return (

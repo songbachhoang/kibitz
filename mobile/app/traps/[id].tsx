@@ -1,3 +1,4 @@
+import { noteOpened } from '@/lib/activity';
 import { GradeBadge } from '@/components/game-ui';
 import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,9 @@ export default function TrapScreen() {
   const boardSize = Math.floor((width - 32) / 8) * 8;
   const [outcome, setOutcome] = React.useState<Grade>();
   const scroll = React.useRef<ScrollView>(null);
+  React.useEffect(() => {
+    if (t) noteOpened('trap', t.id);
+  }, [t]);
   const puzzle = React.useMemo(() => (t ? trapPuzzle(t) : undefined), [t]);
 
   if (!t || !puzzle) {

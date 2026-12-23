@@ -1,4 +1,5 @@
-import { AccuracyRing, IconButton, ScreenHeader, SectionTitle } from '@/components/game-ui';
+import { lastAccuracies } from '@/components/game-cards';
+import { AccuracyBars, AccuracyRing, IconButton, ScreenHeader, SectionTitle } from '@/components/game-ui';
 import { PatternCard } from '@/components/pattern-card';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
@@ -29,11 +30,7 @@ export default function YouScreen() {
   const level = useLevel();
 
   // Your accuracy in reviewed games, oldest first, the last ten.
-  const accuracies = games
-    .filter((g) => g.side && g.summary?.accuracy[g.side] != null)
-    .slice(0, 10)
-    .map((g) => g.summary!.accuracy[g.side!] as number)
-    .reverse();
+  const accuracies = lastAccuracies(games);
   const average = accuracies.length ? Math.round(accuracies.reduce((a, b) => a + b, 0) / accuracies.length) : null;
   const reviewed = games.filter((g) => g.summary).length;
   const solved = Object.values(practice).reduce((n, t) => n + (t?.solved.length ?? 0), 0);
@@ -90,7 +87,7 @@ export default function YouScreen() {
               <Text className="text-sm text-muted-foreground">Your last {accuracies.length} reviewed games, oldest on the left.</Text>
             </View>
           </View>
-          <Bars values={accuracies} />
+          <AccuracyBars values={accuracies} />
         </Card>
       )}
 
@@ -112,26 +109,6 @@ function Stat({ value, label }: { value: number; label: string }) {
     <View className="flex-1 gap-0.5 rounded-2xl bg-card p-3">
       <Text className="text-2xl font-black tabular-nums">{value}</Text>
       <Text className="text-xs font-semibold text-muted-foreground">{label}</Text>
-    </View>
-  );
-}
-
-/** Accuracy per game as bars, coloured like the ring. */
-function Bars({ values }: { values: number[] }) {
-  return (
-    <View className="h-16 flex-row items-end gap-1.5">
-      {/* Ten slots, so two games don't fill the card; heights from 40% accuracy up, where games differ. */}
-      {Array.from({ length: 10 }, (_, i) => values[i]).map((v, i) =>
-        v == null ? (
-          <View key={i} className="h-2 flex-1 rounded-md bg-secondary" />
-        ) : (
-          <View
-            key={i}
-            style={{ height: `${Math.max(10, ((v - 40) / 60) * 100)}%`, backgroundColor: v >= 85 ? night.primary : v >= 70 ? night.gold : '#ff8a3d' }}
-            className="flex-1 rounded-md"
-          />
-        ),
-      )}
     </View>
   );
 }

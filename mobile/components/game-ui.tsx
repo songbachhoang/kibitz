@@ -210,6 +210,26 @@ export function LevelRow({
   );
 }
 
+/** Accuracy per game as bars, coloured like the ring. */
+export function AccuracyBars({ values }: { values: number[] }) {
+  return (
+    <View className="h-16 flex-row items-end gap-1.5">
+      {/* Ten slots, so two games don't fill the card; heights from 40% accuracy up, where games differ. */}
+      {Array.from({ length: 10 }, (_, i) => values[i]).map((v, i) =>
+        v == null ? (
+          <View key={i} className="h-2 flex-1 rounded-md bg-secondary" />
+        ) : (
+          <View
+            key={i}
+            style={{ height: `${Math.max(10, ((v - 40) / 60) * 100)}%`, backgroundColor: v >= 85 ? night.primary : v >= 70 ? night.gold : '#ff8a3d' }}
+            className="flex-1 rounded-md"
+          />
+        ),
+      )}
+    </View>
+  );
+}
+
 /** Colours to cycle through for lists of levels. */
 export const LEVEL_COLORS = ['#2ed17a', '#5b8cff', '#ff8a3d', '#8b5cf6', '#2dd4bf', '#f5c542', '#ff4d57', '#c9a66b'];
 

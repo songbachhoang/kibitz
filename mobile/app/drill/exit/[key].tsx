@@ -3,6 +3,7 @@ import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
+import { markDone } from '@/lib/activity';
 import { recordDrillMiss, type DrillMiss } from '@/lib/drill';
 import { useGames } from '@/lib/store';
 import { numbered } from '@lib/opening-plans';
@@ -69,7 +70,10 @@ export default function ExitDrillScreen() {
           puzzle={puzzle}
           size={boardSize}
           outcome={outcome}
-          onDone={setOutcome}
+          onDone={(o) => {
+            setOutcome(o);
+            markDone(`exit:${group.key}`);
+          }}
           drill
           onMiss={(m) => {
             const miss = recordDrillMiss(m, group.opening ?? 'Your games');

@@ -1,3 +1,4 @@
+import { noteOpened } from '@/lib/activity';
 import { GradeBadge } from '@/components/game-ui';
 import { Row, Section } from '@/components/list';
 import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
@@ -30,6 +31,9 @@ export default function DrillScreen() {
   const [outcome, setOutcome] = React.useState<Grade>();
   const [misses, setMisses] = React.useState<DrillMiss[]>([]);
   const scroll = React.useRef<ScrollView>(null);
+  React.useEffect(() => {
+    if (opening) noteOpened('drill', opening.id);
+  }, [opening]);
 
   const line = lines[i];
   const puzzle = React.useMemo(() => (line ? drillPuzzle(line, side) : undefined), [line, side]);
