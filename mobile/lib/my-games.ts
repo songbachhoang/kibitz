@@ -259,6 +259,7 @@ export function restoreGames(identity: Identity, list: SavedGame[]) {
  * `same`: they're the backup's. Undefined when the moves can't be compared: the phone's stays.
  */
 function joinGame(here: GameMeta, theirs: GameMeta): { game: GameMeta; longer: boolean; same: boolean } | undefined {
+  if (here.pgn === theirs.pgn) return { game: here, longer: false, same: true };
   try {
     const pgn = joinLines(here.pgn, theirs.pgn);
     if (!pgn) return { game: here, longer: false, same: sameMainLine(here.pgn, theirs.pgn) };
