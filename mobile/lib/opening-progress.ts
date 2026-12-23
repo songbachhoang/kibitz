@@ -1,5 +1,5 @@
 import { useLevel } from '@/lib/level';
-import { hasUsername, useAccount, useMyGames } from '@/lib/my-games';
+import { useMyGames } from '@/lib/my-games';
 import { useOpeningProgress } from '@/lib/store';
 import type { Level } from '@lib/levels';
 import { lessonSteps, nextOpening, openingCounts, yourOpening, type LessonProgress, type LessonStep } from '@lib/opening-lesson';
@@ -27,10 +27,10 @@ export function useLessonView(id: string): LessonView {
   return React.useMemo(() => lessonView(id, progress, level), [id, progress, level]);
 }
 
+/** Not the ones against a bot: those often start from the lesson's own line. */
 function useYourGames() {
-  const account = useAccount();
   const games = useMyGames();
-  return React.useMemo(() => (hasUsername(account) ? games : []), [account, games]);
+  return React.useMemo(() => games.filter((g) => g.source !== 'matewise'), [games]);
 }
 
 /** Your games with this opening, from the side the lesson teaches. */

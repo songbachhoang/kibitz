@@ -14,11 +14,13 @@ import { RefreshCw, Settings } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
-// Every game from your Chess.com and Lichess accounts, newest first. Home shows the latest few.
+// Every game from your Chess.com and Lichess accounts and the ones you played here, newest first. Home
+// shows the latest few.
 
 export default function GamesTab() {
   const account = useAccount();
-  return hasUsername(account) ? <YourGames /> : <NoAccount />;
+  const games = useMyGames();
+  return hasUsername(account) || games.length ? <YourGames /> : <NoAccount />;
 }
 
 const headerRight = (extra?: React.ReactNode) => (
@@ -37,7 +39,9 @@ function NoAccount() {
       <ScreenHeader title="Games" right={headerRight()} />
       <View className="gap-1">
         <Text className="text-2xl font-black tracking-tight">Where do you play?</Text>
-        <Text className="text-muted-foreground">Add your username and every game you play becomes a free review: the moments that mattered, to replay on the board.</Text>
+        <Text className="text-muted-foreground">
+          Add your username and every game you play becomes a free review: the moments that mattered, to replay on the board.
+        </Text>
       </View>
       <UsernameForm submitLabel="Show my games" onSaved={() => undefined} />
       <Button variant="link" className="px-0" onPress={() => router.push(SAMPLE_REVIEW)}>
@@ -52,6 +56,7 @@ function YourGames() {
   const games = useMyGames();
   const sync = useSyncState();
   const both = !!(account.chesscom && account.lichess);
+  const online = hasUsername(account);
   const [site, setSite] = React.useState<Site | 'all'>('all');
   const [pulling, setPulling] = React.useState(false);
   const shown = both && site !== 'all' ? games.filter((g) => g.source === site) : games;
@@ -69,16 +74,18 @@ function YourGames() {
       keyExtractor={(g) => g.id}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-2.5 px-4 pb-12"
-      refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} tintColor={THEME.dark.mutedForeground} />}
+      refreshControl={online ? <RefreshControl refreshing={pulling} onRefresh={refresh} tintColor={THEME.dark.mutedForeground} /> : undefined}
       ListHeaderComponent={
         <View className="gap-3 pb-1">
           <ScreenHeader
             title="Games"
             subtitle={shown.length ? (left ? `${left} not reviewed yet` : 'All reviewed') : undefined}
             right={headerRight(
-              <IconButton onPress={refresh} disabled={sync.busy} accessibilityLabel="Check for new games">
-                <Icon as={RefreshCw} size={18} className={cn('text-foreground', sync.busy && 'opacity-40')} />
-              </IconButton>
+              online && (
+                <IconButton onPress={refresh} disabled={sync.busy} accessibilityLabel="Check for new games">
+                  <Icon as={RefreshCw} size={18} className={cn('text-foreground', sync.busy && 'opacity-40')} />
+                </IconButton>
+              )
             )}
           />
           {SITES.map((s) =>
@@ -87,6 +94,11 @@ function YourGames() {
                 {sync.errors[s]}
               </Text>
             ) : null
+          )}
+          {!online && (
+            <Button variant="outline" onPress={() => router.push('/settings')}>
+              <Text>Add my Chess.com or Lichess games</Text>
+            </Button>
           )}
           {both && <SiteFilter value={site} onChange={setSite} />}
           {shown.length > 0 && <SectionTitle>Recent games</SectionTitle>}

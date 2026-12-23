@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { CLASS_LABEL, winPct } from '@lib/analysis';
 import { beginnerHabit, sanWords } from '@lib/levels';
 import { namesMove } from '@lib/moments';
-import { parseGame } from '@lib/pgn';
+import { parseGame, pliesBefore } from '@lib/pgn';
 import { scenarios, type Scenario } from '@lib/scenarios';
 import type { MoveClass, MoveReview, PositionEval, Review, Side } from '@lib/types';
 import * as Haptics from 'expo-haptics';
@@ -60,6 +60,7 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
   const bottom: Side = side ?? 'w';
   const top: Side = bottom === 'w' ? 'b' : 'w';
   const total = parsed.moves.length;
+  const before = pliesBefore(parsed.fens[0]); // a game started from a lesson's position keeps its move numbers
   // Slips: your inaccuracies, mistakes and blunders (both sides' when it isn't your game).
   const slips = review.moves.filter((m) => FLAGGED.includes(m.cls) && (!side || m.color === side)).map((m) => m.ply);
   const nextSlip = slips.find((p) => p > ply) ?? slips[0];
@@ -99,7 +100,7 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
         </View>
         <PlayerBar name={name(bottom)} you={!!side} color={bottom} accuracy={review.accuracy[bottom]} />
 
-        <MoveStrip moves={review.moves} ply={ply} onPick={go} />
+        <MoveStrip moves={review.moves} before={before} ply={ply} onPick={go} />
 
         <View className="flex-row items-center gap-2">
           <Button variant="secondary" size="icon" onPress={() => go(0)} accessibilityLabel="Start">
@@ -122,7 +123,7 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
           )}
         </View>
         <Text className="text-center text-xs font-semibold tabular-nums text-muted-foreground">
-          {scene ? `Line · move ${scene.step} of ${scene.s.moves.length}` : ply === 0 ? 'Start position' : `Move ${Math.ceil(ply / 2)} · ${ply} of ${total}`}
+          {scene ? `Line · move ${scene.step} of ${scene.s.moves.length}` : ply === 0 ? 'Start position' : `Move ${Math.ceil((before + ply) / 2)} · ${ply} of ${total}`}
           {!scene && slips.length ? ` · ${plural(slips.length, 'slip')}` : ''}
         </Text>
 
@@ -132,7 +133,7 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
               <MoveIcon cls={mr.cls} size={34} />
               <View className="flex-1">
                 <Text className="text-lg font-black">
-                  {Math.ceil(mr.ply / 2)}
+                  {Math.ceil((before + mr.ply) / 2)}
                   {mr.color === 'w' ? '.' : '…'} {mr.san}
                 </Text>
                 <Text style={{ color: MOVE_COLOR[mr.cls] }} className="text-sm font-extrabold">
@@ -190,7 +191,7 @@ function PlayerBar({ name, you, color, accuracy }: { name: string; you: boolean;
         <Text className={cn('text-xs font-black', color === 'w' ? 'text-[#0b1020]' : 'text-foreground')}>{color === 'w' ? 'W' : 'B'}</Text>
       </View>
       <Text className="flex-1 font-extrabold" numberOfLines={1}>
-        {you ? `You · ${name}` : name}
+        {you && name !== 'You' ? `You · ${name}` : name}
       </Text>
       {accuracy != null && (
         <View className="rounded-full bg-secondary px-2.5 py-1">
@@ -219,7 +220,7 @@ function EvalBar({ height, share }: { height: number; share: number }) {
 }
 
 /** Every move as a chip, its label's icon on the notable ones; the current one is lit and kept in view. */
-function MoveStrip({ moves, ply, onPick }: { moves: MoveReview[]; ply: number; onPick: (ply: number) => void }) {
+function MoveStrip({ moves, before, ply, onPick }: { moves: MoveReview[]; before: number; ply: number; onPick: (ply: number) => void }) {
   const scroll = React.useRef<ScrollView>(null);
   const xs = React.useRef<number[]>([]);
   const { width } = useWindowDimensions();
@@ -243,9 +244,9 @@ function MoveStrip({ moves, ply, onPick }: { moves: MoveReview[]; ply: number; o
             }}
             onPress={() => onPick(m.ply)}
             accessibilityRole="button"
-            accessibilityLabel={`${Math.ceil(m.ply / 2)}${m.color === 'w' ? '.' : '…'} ${m.san}, ${CLASS_LABEL[m.cls]}`}
+            accessibilityLabel={`${Math.ceil((before + m.ply) / 2)}${m.color === 'w' ? '.' : '…'} ${m.san}, ${CLASS_LABEL[m.cls]}`}
             className={cn('h-9 flex-row items-center gap-1.5 rounded-xl px-2.5', on ? 'bg-foreground' : 'bg-card')}>
-            {m.color === 'w' && <Text className={cn('text-xs font-bold', on ? 'text-background' : 'text-muted-foreground')}>{Math.ceil(m.ply / 2)}.</Text>}
+            {m.color === 'w' && <Text className={cn('text-xs font-bold', on ? 'text-background' : 'text-muted-foreground')}>{Math.ceil((before + m.ply) / 2)}.</Text>}
             <Text className={cn('font-extrabold', on ? 'text-background' : 'text-foreground')}>{m.san}</Text>
             {marked && <MoveIcon cls={m.cls} size={16} />}
           </Pressable>

@@ -4,6 +4,7 @@ import { forSide, playLine } from "./analysis";
 import { explainMove } from "./explain";
 import { beginnerPoints } from "./levels";
 import type { Lesson, TurningPoint } from "./lesson";
+import { pliesBefore } from "./pgn";
 import type { Theme } from "./positional";
 import { standing } from "./scenarios";
 import { plyLabel } from "./traps";
@@ -17,17 +18,18 @@ export type Moment = TurningPoint & {
 /** Whether a note names the move ("3.e4", "12…Nf6"). */
 export const namesMove = (note: string | undefined, san: string) => !!note && new RegExp(`[.…\\s]${san.replace(/[+=#]/g, "\\$&")}(?![\\w])`).test(` ${note}`);
 
-function escape(review: Pick<Review, "moves">, ply: number): Moment["escaped"] {
+function escape(review: Pick<Review, "moves" | "evals">, ply: number): Moment["escaped"] {
   const reply = review.moves[ply]; // the opponent's move right after
   if (!reply?.bestSan || reply.bestSan === reply.san || (reply.cls !== "mistake" && reply.cls !== "blunder")) return undefined;
-  return { played: plyLabel(reply.ply, reply.san), missed: plyLabel(reply.ply, reply.bestSan) };
+  const at = pliesBefore(review.evals[ply].fen) + 1;
+  return { played: plyLabel(at, reply.san), missed: plyLabel(at, reply.bestSan) };
 }
 
 /**
  * The two to four moments a review opens on: the mistakes that changed the game in the order they
  * came (fewer for players just starting), then your best move. A clean game has only good ones.
  */
-export function reviewMoments(review: Pick<Review, "moves">, lesson: Pick<Lesson, "turningPoints" | "best">, beginner = false): Moment[] {
+export function reviewMoments(review: Pick<Review, "moves" | "evals">, lesson: Pick<Lesson, "turningPoints" | "best">, beginner = false): Moment[] {
   const points = beginner ? beginnerPoints(lesson.turningPoints) : lesson.turningPoints;
   const out: Moment[] = points.map((t) => {
     const escaped = t.kind === "mistake" ? escape(review, t.ply) : undefined;
@@ -103,8 +105,8 @@ export function story(review: Pick<Review, "moves" | "evals">, lesson: Pick<Less
 }
 
 /** Whether a note names the move to find, at its own move number ("42…Kd8"). */
-export const namesAnswer = (note: string, m: Pick<Moment, "ply" | "answer">) => {
-  const label = m.answer && plyLabel(m.ply, m.answer.san);
+export const namesAnswer = (note: string, m: Pick<Moment, "fen" | "answer">) => {
+  const label = m.answer && plyLabel(pliesBefore(m.fen) + 1, m.answer.san);
   return !!label && new RegExp(`(?<!\\d)${label.replace(/[.+=#]/g, "\\$&")}(?![\\w])`).test(note);
 };
 
@@ -137,6 +139,6 @@ export function judgeTry(m: Moment, before: PositionEval, uci: string, after: Po
   // "42…Kd8" gives the answer away; the same king move later in a line (43.Nb5+ Kd8) doesn't.
   const gives = !!m.answer && namesAnswer(said, m);
   const answer = reply ? playLine(after.fen, [reply], 1)[0] : undefined;
-  const plain = answer ? `After ${plyLabel(m.ply + 1, answer.san)}, ${standing(winAfter, move.color, move.color)}.` : "There's a better move.";
+  const plain = answer ? `After ${plyLabel(pliesBefore(after.fen) + 1, answer.san)}, ${standing(winAfter, move.color, move.color)}.` : "There's a better move.";
   return { ok: false, message: `${again ? "That's what you played. " : ""}${said && !gives ? said : plain}`, reply };
 }

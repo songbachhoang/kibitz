@@ -5,6 +5,16 @@ type Score = { cp?: number; mate?: number };
 export type EngineLine = Score & { pv: string[]; depth: number };
 export type EngineResult = { lines: EngineLine[]; best?: string };
 
+/** How one search differs from the session's normal ones. What's left out goes back to normal. */
+export type SearchOptions = {
+  /** Lines to report, instead of the session's. */
+  multiPv?: number;
+  /** Play at about this rating instead of full strength (Stockfish takes 1320 and up). */
+  elo?: number;
+  /** Moves played since `fen` (UCI), so the engine knows which positions have come up before. */
+  moves?: string[];
+};
+
 export type EngineTransport = {
   send(cmd: string): void;
   /** Called with each line the engine prints. */
@@ -20,10 +30,11 @@ export class Engine {
   private listener: ((line: string) => void) | null = null;
   private fail: ((e: Error) => void) | null = null;
   private dead: Error | null = null;
+  private options = new Map<string, string>();
 
   constructor(
     private transport: EngineTransport,
-    multiPv = 2,
+    private multiPv = 2,
     startTimeoutMs = 20_000,
   ) {
     transport.onLine((line) => this.listener?.(line));
@@ -31,8 +42,10 @@ export class Engine {
     transport.onFail(() => this.die(new Error("engine-crashed")));
     const timeout = setTimeout(() => this.die(new Error("engine-timeout")), startTimeoutMs);
     this.ready = this.waitFor("uciok", () => this.send("uci")).then(async () => {
-      this.send(`setoption name MultiPV value ${multiPv}`);
-      this.send("setoption name Hash value 32");
+      this.set("MultiPV", multiPv);
+      this.set("Hash", 32);
+      // The phone's engine outlives a session: one that played a weaker bot must not weaken the next.
+      this.set("UCI_LimitStrength", false);
       await this.waitFor("readyok", () => this.send("isready"));
       clearTimeout(timeout);
     });
@@ -50,6 +63,13 @@ export class Engine {
 
   private send(cmd: string) {
     this.transport.send(cmd);
+  }
+
+  /** Sets a UCI option, unless it has that value already. */
+  private set(name: string, value: string | number | boolean) {
+    if (this.options.get(name) === String(value)) return;
+    this.options.set(name, String(value));
+    this.send(`setoption name ${name} value ${value}`);
   }
 
   private waitFor(token: string, start: () => void, onLine?: (l: string) => void) {
@@ -72,12 +92,15 @@ export class Engine {
    * Scores come back from the side to move's point of view, as UCI defines them. With `moveTimeMs`
    * the search also stops after that long, at whatever depth it has reached.
    */
-  analyse(fen: string, depth: number, moveTimeMs?: number): Promise<EngineResult> {
+  analyse(fen: string, depth: number, moveTimeMs?: number, opts: SearchOptions = {}): Promise<EngineResult> {
     const job = this.queue.then(async () => {
       await this.ready;
+      this.set("MultiPV", opts.multiPv ?? this.multiPv);
+      this.set("UCI_LimitStrength", !!opts.elo);
+      if (opts.elo) this.set("UCI_Elo", opts.elo);
       const lines = new Map<number, EngineLine>();
       let best: string | undefined;
-      this.send(`position fen ${fen}`);
+      this.send(`position fen ${fen}${opts.moves?.length ? ` moves ${opts.moves.join(" ")}` : ""}`);
       await this.waitFor(
         "bestmove",
         () => this.send(`go depth ${depth}${moveTimeMs ? ` movetime ${Math.round(moveTimeMs)}` : ""}`),

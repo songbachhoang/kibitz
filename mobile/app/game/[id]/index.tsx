@@ -148,13 +148,15 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
   const names = { w: game.white, b: game.black };
   const next = moments.find((m) => !tried[m.ply]);
   const toFix = moments.filter((m) => m.kind === 'mistake').length;
-  const moveNo = (m: Moment) => Math.ceil(m.ply / 2);
+  const moveNo = (m: Moment) => m.fen.split(' ')[5];
   const open = (m: Moment, fresh?: boolean) =>
     router.push({ pathname: '/game/[id]/moments', params: { id: game.id, at: String(m.ply), ...(fresh && { fresh: '1' }) } });
   const facts = [
     game.timeClass && game.timeClass[0].toUpperCase() + game.timeClass.slice(1),
     review.opening?.name ?? game.opening,
     `${Math.ceil(review.moves.length / 2)} moves`,
+    game.from,
+    game.help,
   ];
 
   return (

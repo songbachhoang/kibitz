@@ -3,6 +3,7 @@
 // "find the move"), and one takeaway. Everything comes from the review; nothing is searched again.
 import { forSide, playLine } from "./analysis";
 import { features, type Theme } from "./positional";
+import { pliesBefore } from "./pgn";
 import type { MoveClass, MoveReview, PositionEval, Review, Side } from "./types";
 import { NAME } from "./tactics";
 import { openingPlan, planOf } from "./opening-plans";
@@ -157,6 +158,8 @@ const BAD: MoveClass[] = ["blunder", "mistake", "inaccuracy"];
 export const moveLabel = plyLabel;
 
 const moveNo = (ply: number) => Math.ceil(ply / 2);
+/** How far into a game its first move is: 0, unless it started from a position in a lesson or puzzle. */
+const startPly = (evals: PositionEval[]) => (evals[0] ? pliesBefore(evals[0].fen) : 0);
 
 /** Chess-book evaluation symbol for a White-POV score. */
 export function evalSymbol(e: Pick<PositionEval, "cp" | "mate">) {
@@ -243,7 +246,7 @@ function turningPoint(m: MoveReview, evals: PositionEval[], kind: TurningPoint["
   const fen = before.fen;
   const answerUci = kind === "mistake" ? before.best : m.uci;
   const answerMove = answerUci ? playLine(fen, [answerUci], 1)[0] : undefined;
-  const label = moveLabel(m.ply, m.san);
+  const label = moveLabel(pliesBefore(fen) + 1, m.san);
   const mark = MARK[m.cls] ?? "";
   return {
     kind,
@@ -280,6 +283,7 @@ function bestMove(highlights: MoveReview[], evals: PositionEval[]): TurningPoint
 
 function chapterText(run: MoveReview[], side: Side, review: Review, tps: TurningPoint[], isLast: boolean, structure?: Lesson["plans"]["structure"]) {
   const { evals } = review;
+  const at = startPly(evals);
   const first = run[0];
   const last = run.at(-1)!;
   const mine = run.filter((m) => m.color === side);
@@ -294,10 +298,10 @@ function chapterText(run: MoveReview[], side: Side, review: Review, tps: Turning
     if (review.opening) parts.push(`${review.opening.name} (${review.opening.eco}).`);
     if (review.bookPlies) parts.push(`You followed known theory for ${plural(Math.ceil(review.bookPlies / 2), "move")}.`);
     const f = features(evals[last.ply].fen, side);
-    if (f.castled && f.undeveloped === 0) parts.push(`By move ${moveNo(last.ply)} you had castled and developed your pieces.`);
+    if (f.castled && f.undeveloped === 0) parts.push(`By move ${moveNo(at + last.ply)} you had castled and developed your pieces.`);
     else {
       const gaps = [!f.castled && "your king hadn't castled", f.undeveloped > 0 && `${plural(f.undeveloped, "minor piece")} ${f.undeveloped === 1 ? "was" : "were"} still at home`].filter(Boolean);
-      if (gaps.length) parts.push(`By move ${moveNo(last.ply)}, ${gaps.join(" and ")}.`);
+      if (gaps.length) parts.push(`By move ${moveNo(at + last.ply)}, ${gaps.join(" and ")}.`);
     }
     parts.push(`You came out of the opening ${stateWord(endWin)}.`);
   } else if (first.phase === "middlegame") {
@@ -310,8 +314,8 @@ function chapterText(run: MoveReview[], side: Side, review: Review, tps: Turning
   }
 
   if (tp.length) parts.push(`${tp.length === 1 ? "It turned on" : "It turned on these moves:"} ${tp.map((t) => `${t.label}${t.mark}`).join(", ")}.`);
-  else if (worst && worst.loss >= 5) parts.push(`Your slip: ${moveLabel(worst.ply, worst.san)}${MARK[worst.cls] ?? ""}.`);
-  if (best) parts.push(`Your best moment: ${moveLabel(best.ply, best.san)}${MARK[best.cls]}.`);
+  else if (worst && worst.loss >= 5) parts.push(`Your slip: ${moveLabel(at + worst.ply, worst.san)}${MARK[worst.cls] ?? ""}.`);
+  if (best) parts.push(`Your best moment: ${moveLabel(at + best.ply, best.san)}${MARK[best.cls]}.`);
   return parts.join(" ");
 }
 
@@ -335,8 +339,8 @@ export function buildLesson(review: Review, side: Side, result: string): Lesson 
     const last = run.at(-1)!;
     return {
       phase: run[0].phase,
-      fromMove: moveNo(run[0].ply),
-      toMove: moveNo(last.ply),
+      fromMove: moveNo(startPly(evals) + run[0].ply),
+      toMove: moveNo(startPly(evals) + last.ply),
       symbol: evalSymbol(evals[last.ply]),
       text: chapterText(run, side, review, turningPoints.filter((t) => t.kind === "mistake"), i === runs.length - 1, plans.structure),
     };
@@ -410,7 +414,7 @@ export function plansFor(review: Pick<Review, "opening" | "bookPlies" | "moves" 
       id: s.id,
       name: s.name,
       phrase: s.phrase,
-      fromMove: Math.max(1, moveNo(start + found.from)),
+      fromMove: Math.max(1, moveNo(startPly(review.evals) + start + found.from)),
       yours: found.owner === "both" ? null : found.owner === side,
       plan: planFor(found, side),
     };

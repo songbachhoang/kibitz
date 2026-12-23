@@ -15,10 +15,12 @@ import { SAMPLE_REVIEW } from '@/lib/sample-game';
 import { askForReminders, declineReminders } from '@/lib/notifications';
 import { useBasics, useDeck, useEndgames, useGames, useOpeningProgress, usePractice, useTraps } from '@/lib/store';
 import { lessonView } from '@/lib/opening-progress';
+import { useUnfinished } from '@/lib/play';
 import { useStreak } from '@/lib/streak';
 import { THEME } from '@/lib/theme';
 import { useToday } from '@/lib/today-plan';
 import { cn } from '@/lib/utils';
+import { getBot } from '@lib/bots';
 import { conceptFor, CONCEPTS } from '@lib/concepts';
 import { EASY_SETS, easyPuzzles, isEasySet } from '@lib/easy-sets';
 import { ENDGAMES, getEndgame } from '@lib/endgames';
@@ -27,6 +29,7 @@ import { LEVELS } from '@lib/levels';
 import { getOpening, OPENINGS } from '@lib/opening-plans';
 import { yourExits } from '@lib/opening-trainer';
 import { findPattern } from '@lib/pattern';
+import { moveNumber, toMove } from '@lib/play';
 import type { Theme } from '@lib/positional';
 import type { Tone, TodayTask } from '@lib/today';
 import { getTrap, TRAPS } from '@lib/traps';
@@ -46,6 +49,7 @@ import {
   Search,
   Settings,
   Sparkles,
+  Swords,
   Target,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -107,7 +111,8 @@ function Today() {
       {deck.length > 0 && account.reminders === undefined && <ReminderPrompt />}
       {level === 'beginner' && <PathCard />}
       {level === 'club' && <Exits />}
-      {mine ? <LatestGames /> : <AddGames />}
+      <LatestGames />
+      {!mine && <AddGames />}
       {level !== 'beginner' && <Pattern />}
       <PickUp />
       <Schools beginner={level === 'beginner'} />
@@ -329,13 +334,14 @@ function LatestGames() {
 }
 
 function AddGames() {
+  const games = useMyGames(); // with bot games already there, the Games tab shows those, not the form
   return (
     <Card className="gap-3 px-4 py-4">
       <View className="gap-1">
         <CardTitle>Play online already?</CardTitle>
         <CardDescription>Add your Chess.com or Lichess username. Matewise reviews every game and turns your mistakes into lessons.</CardDescription>
       </View>
-      <Button variant="outline" onPress={() => router.push('/games')}>
+      <Button variant="outline" onPress={() => router.push(games.length ? '/settings' : '/games')}>
         <Text>Add my games</Text>
       </Button>
     </Card>
@@ -353,9 +359,7 @@ function Pattern() {
     return (
       <Section title="Your pattern">
         <Card className="px-4 py-4">
-          <CardDescription>
-            Open the review of {plural(pattern.need, 'more game')} and Matewise shows what keeps costing you.
-          </CardDescription>
+          <CardDescription>Open the review of {plural(pattern.need, 'more game')} and Matewise shows what keeps costing you.</CardDescription>
         </Card>
       </Section>
     );
@@ -436,13 +440,22 @@ type PickUpCard = { key: string; color: string; icon: LucideIcon; title: string;
 
 function PickUp() {
   const recent = useRecent();
+  const unfinished = useUnfinished();
   const practice = usePractice();
   const basics = useBasics();
   const endgames = useEndgames();
   const traps = useTraps();
   const openings = useOpeningProgress();
   const level = useLevel();
-  const cards = recent
+  const playing = unfinished.slice(0, 3).map((g): PickUpCard => ({
+    key: g.id,
+    color: TONE.green,
+    icon: Swords,
+    title: `vs ${getBot(g.bot)!.name}`,
+    detail: `Move ${moveNumber(g)}${toMove(g) === g.side ? ', your turn' : ''}`,
+    href: { pathname: '/play/[id]', params: { id: g.id } },
+  }));
+  const lessons = recent
     .map((r: Recent): PickUpCard | undefined => {
       const key = `${r.kind}:${r.id}`;
       switch (r.kind) {
@@ -450,20 +463,43 @@ function PickUp() {
           const t = THEMES[r.id as Theme];
           const solved = practice[r.id as Theme]?.solved.length ?? 0;
           if (!t || solved >= THEME_SIZE) return undefined;
-          return { key, color: TONE.orange, icon: Target, title: t.topic, detail: `${solved} of ${THEME_SIZE} puzzles`, progress: solved / THEME_SIZE, href: `/practice/${r.id}` };
+          return {
+            key,
+            color: TONE.orange,
+            icon: Target,
+            title: t.topic,
+            detail: `${solved} of ${THEME_SIZE} puzzles`,
+            progress: solved / THEME_SIZE,
+            href: `/practice/${r.id}`,
+          };
         }
         case 'easy': {
           if (!isEasySet(r.id)) return undefined;
           const total = easyPuzzles(r.id).length;
           const solved = basics.puzzles[r.id]?.solved.length ?? 0;
           if (solved >= total) return undefined;
-          return { key, color: TONE.green, icon: Sparkles, title: EASY_SETS[r.id].title, detail: `${solved} of ${total} puzzles`, progress: solved / total, href: `/easy/${r.id}` };
+          return {
+            key,
+            color: TONE.green,
+            icon: Sparkles,
+            title: EASY_SETS[r.id].title,
+            detail: `${solved} of ${total} puzzles`,
+            progress: solved / total,
+            href: `/easy/${r.id}`,
+          };
         }
         case 'endgame': {
           const e = getEndgame(r.id);
           const s = endgames[r.id];
           if (!e || s?.doneAt) return undefined;
-          return { key, color: TONE.violet, icon: Crown, title: e.title, detail: s?.tries ? `Endgame · ${s.tries} ${s.tries === 1 ? 'try' : 'tries'}` : 'Endgame', href: `/endgames/${r.id}` };
+          return {
+            key,
+            color: TONE.violet,
+            icon: Crown,
+            title: e.title,
+            detail: s?.tries ? `Endgame · ${s.tries} ${s.tries === 1 ? 'try' : 'tries'}` : 'Endgame',
+            href: `/endgames/${r.id}`,
+          };
         }
         case 'trap': {
           const t = getTrap(r.id);
@@ -474,7 +510,15 @@ function PickUp() {
           const o = getOpening(r.id);
           const { steps, done, next } = lessonView(r.id, openings, level);
           if (!o || !next) return undefined;
-          return { key, color: TONE.tan, icon: BookOpen, title: o.name, detail: done ? `Next: ${next.title}` : 'Opening lesson', progress: done / steps.length, href: `/openings/${r.id}` };
+          return {
+            key,
+            color: TONE.tan,
+            icon: BookOpen,
+            title: o.name,
+            detail: done ? `Next: ${next.title}` : 'Opening lesson',
+            progress: done / steps.length,
+            href: `/openings/${r.id}`,
+          };
         }
         case 'drill': {
           const o = getOpening(r.id);
@@ -483,8 +527,8 @@ function PickUp() {
         }
       }
     })
-    .filter((c): c is PickUpCard => !!c)
-    .slice(0, 6);
+    .filter((c): c is PickUpCard => !!c);
+  const cards = [...playing, ...lessons].slice(0, 6);
   if (!cards.length) return null;
   return (
     <Section title="Pick up where you left off">
@@ -506,9 +550,21 @@ function Schools({ beginner }: { beginner: boolean }) {
   const path = usePath();
   const solved = Object.values(practice).reduce((n, t) => n + (t?.solved.length ?? 0), 0);
   const items = {
-    tactics: { title: 'Tactics', detail: solved ? `${solved} solved` : `${Object.keys(THEMES).length} themes`, href: '/train', icon: Target, color: TONE.green },
+    tactics: {
+      title: 'Tactics',
+      detail: solved ? `${solved} solved` : `${Object.keys(THEMES).length} themes`,
+      href: '/train',
+      icon: Target,
+      color: TONE.green,
+    },
     openings: { title: 'Openings', detail: `${OPENINGS.length} lessons`, href: '/openings', icon: BookOpen, color: TONE.tan },
-    endgames: { title: 'Endgames', detail: `${ENDGAMES.filter((e) => endgames[e.id]?.doneAt).length} of ${ENDGAMES.length} won`, href: '/endgames', icon: Crown, color: TONE.violet },
+    endgames: {
+      title: 'Endgames',
+      detail: `${ENDGAMES.filter((e) => endgames[e.id]?.doneAt).length} of ${ENDGAMES.length} won`,
+      href: '/endgames',
+      icon: Crown,
+      color: TONE.violet,
+    },
     traps: { title: 'Traps', detail: `${TRAPS.filter((t) => traps[t.id]?.found).length} of ${TRAPS.length}`, href: '/traps', icon: Bomb, color: '#ff4d57' },
     concepts: { title: 'Concepts', detail: `${CONCEPTS.length} ideas`, href: '/concepts', icon: Lightbulb, color: TONE.blue },
     basics: { title: 'Start here', detail: `${path.done} of ${path.total}`, href: '/basics', icon: GraduationCap, color: TONE.teal },
@@ -523,7 +579,16 @@ function Schools({ beginner }: { beginner: boolean }) {
         <View key={row.join()} className="flex-row gap-2.5">
           {row.map((k) => {
             const it = items[k];
-            return <Tile key={k} title={it.title} detail={it.detail} color={it.color} icon={<it.icon size={22} color="#0b1020" />} onPress={() => router.push(it.href)} />;
+            return (
+              <Tile
+                key={k}
+                title={it.title}
+                detail={it.detail}
+                color={it.color}
+                icon={<it.icon size={22} color="#0b1020" />}
+                onPress={() => router.push(it.href)}
+              />
+            );
           })}
         </View>
       ))}
@@ -577,9 +642,7 @@ function FirstRun() {
       <ScreenHeader title={APP_NAME} />
       <View className="gap-1">
         <Text className="text-2xl font-black tracking-tight">Where do you play?</Text>
-        <Text className="text-muted-foreground">
-          Matewise reviews your games for free, and your rating sets where the lessons start.
-        </Text>
+        <Text className="text-muted-foreground">Matewise reviews your games for free, and your rating sets where the lessons start.</Text>
       </View>
       <UsernameForm submitLabel="Show my games" onSaved={() => undefined} />
       <Button variant="outline" onPress={() => updateAccount({ noAccount: true })}>
@@ -600,7 +663,8 @@ function ReminderPrompt() {
       <CardHeader className="px-4">
         <CardTitle>Get a nudge when they're due?</CardTitle>
         <CardDescription>
-          {plural(deck.length, 'mistake')} from your games will come back for review. We can remind you on the morning they're due, and when new games are ready.
+          {plural(deck.length, 'mistake')} from your games will come back for review. We can remind you on the morning they're due, and when new games are
+          ready.
         </CardDescription>
       </CardHeader>
       <View className="flex-row gap-2 px-4">

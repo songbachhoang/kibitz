@@ -2,7 +2,7 @@ import { Chess, type Move, type PieceSymbol } from "chess.js";
 import type { Engine } from "./uci";
 import { cachedEval, type EvalCache } from "./eval-cache";
 import { bookPrefix } from "./openings";
-import { parseGame } from "./pgn";
+import { parseGame, pliesBefore } from "./pgn";
 import { explainMove } from "./explain";
 import { bestCapture, describeMotif, motifOf, NAME, passTurn, VALUE } from "./tactics";
 import type { MoveClass, MoveReview, PositionEval, Review, Side } from "./types";
@@ -194,7 +194,7 @@ export function buildMoves(moves: Move[], evals: PositionEval[], bookPlies = 0, 
       explanation: why ? why.text : positiveNote(cls, m, before, winBefore),
       problem: why?.problem,
       theme: why?.theme,
-      phase: phaseOf(before.fen, i + 1),
+      phase: phaseOf(before.fen, pliesBefore(before.fen) + 1),
     };
   });
 }

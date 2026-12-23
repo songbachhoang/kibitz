@@ -260,6 +260,7 @@ function checkUsername(username: string) {
 
 /** Your side in a game, from the username saved for the site it came from (any site for a PGN). */
 export function userSide(g: Pick<GameMeta, "white" | "black" | "source">, names: Usernames): Side | undefined {
+  if (g.source === "matewise") return undefined; // played in the app: the game itself says (GameMeta.you)
   const candidates = (g.source === "chesscom" || g.source === "lichess" ? [names[g.source]] : [names.chesscom, names.lichess])
     .filter((n): n is string => !!n)
     .map((n) => n.toLowerCase());
