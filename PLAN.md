@@ -8,6 +8,18 @@ Product plan with mock-ups: https://claude.ai/artifact/9pjGpCzKEBooqV7WKsQfjU
 Native app plan, screens and style sample: https://claude.ai/artifact/4t523hxetx8Ypqs288cR66
 Review redesign plan, before/after notes and wireframes: https://claude.ai/artifact/6qrnPccmZa2XtXHzwgjjH1
 
+## 2026-12-23: opening lessons (planned, waiting on Bach's go-ahead)
+
+Plan with a playable Italian Game sample: https://claude.ai/artifact/T6o9Qh6xbHQENEQQ26BDNB
+
+The drill tests memory, but nothing teaches the moves first. Each opening gets a lesson in four parts: build it
+move by move with a reason, what happens next in each branch, a famous game, then the player's own games with it.
+
+- [ ] Slice 1: lesson screen and the full Italian (three branches, one famous game, your games)
+- [ ] Slice 2: London, Queen's Gambit, Caro-Kann, Scandinavian, King's Indian; "Learn" replaces the still opening page
+- [ ] Slice 3: the other 21 openings
+- Open: whether the first six are right, and whether to count replies by rating from part of a Lichess monthly file (CC0)
+
 ## 2026-12-21: a proper home, built from the jobs the app does (approved by Bach; merged 2026-12-23, PR #27)
 
 Plan, jobs to be done and wireframes: https://claude.ai/artifact/NfsQYCA7mycitety727kDe
