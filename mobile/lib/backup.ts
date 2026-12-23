@@ -1,6 +1,6 @@
 import { getRecent, setRecent } from '@/lib/activity';
 import { getAccount, listGames, restoreGames, storedGames, syncGames } from '@/lib/my-games';
-import { getPrefs, getUnfinished, setPrefs, setUnfinished } from '@/lib/play';
+import { getPrefs, getUnfinished, KEEP, setPrefs, setUnfinished } from '@/lib/play';
 import { getProgress, setProgress } from '@/lib/store';
 import { dayOf, getDays, setDays } from '@/lib/streak';
 import { joinDays, joinPlaying, joinProgress, joinRecent, readBackup, writeBackup, type Backup } from '@lib/backup';
@@ -39,17 +39,18 @@ export async function pickBackup(): Promise<Backup | undefined> {
   return picked.canceled ? undefined : readBackup(await picked.result.text());
 }
 
-/** Joins a backup with what's on the phone. */
+/** Joins a backup with what's on the phone. What only adds goes first: if it stops halfway, restoring again finishes it. */
 export function restoreBackup(b: Backup, now = Date.now()) {
   const playing = new Set(getUnfinished().map((g) => g.id)); // ended in the file, but taken back up here
+  const ended = new Set(listGames().map((g) => g.id));
+  setProgress(joinProgress(getProgress(), b.progress));
+  setDays(joinDays(getDays(), b.days, dayOf(now)));
+  setRecent(joinRecent(getRecent(), b.recent));
+  setUnfinished(joinPlaying(getUnfinished(), b.playing, ended, KEEP));
+  setPrefs({ ...b.prefs, ...getPrefs() });
   restoreGames(
     b.identity,
     b.games.filter((g) => !playing.has(g.meta.id))
   );
-  setProgress(joinProgress(getProgress(), b.progress));
-  setDays(joinDays(getDays(), b.days, dayOf(now)));
-  setRecent(joinRecent(getRecent(), b.recent));
-  setUnfinished(joinPlaying(getUnfinished(), b.playing, new Set(listGames().map((g) => g.id))));
-  setPrefs({ ...b.prefs, ...getPrefs() });
   syncGames({ force: true }).catch(() => undefined);
 }

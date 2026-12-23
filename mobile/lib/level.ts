@@ -31,6 +31,6 @@ export const useLevel = (): Level => useLevelInfo().level;
 
 /** A level picked in Settings. Picking the one your rating gives goes back to following the rating. */
 export function pickLevel(level: Level, rated?: RatedLevel) {
-  const patch = { levelPick: rated?.level === level ? undefined : level };
-  if (getAccount().levelPick !== patch.levelPick) updateAccount(patch);
+  const levelPick = rated?.level === level ? null : level;
+  if ((getAccount().levelPick ?? null) !== levelPick) updateAccount({ levelPick });
 }

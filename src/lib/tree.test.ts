@@ -4,7 +4,7 @@ import { startFen } from "./chess960";
 import { START_FEN } from "./openings";
 import { parseGame } from "./pgn";
 import {
-  boardOfGame, emptyBoard, fenAt, fromPgn, lineEnd, mainLine, makeMain, movesTo, newTree, onMainLine, openingAt, playMove, readFen, readPaste, removeMove, sameMainLine, tokens, toPgn, toSaved, type Path, type Tree,
+  boardOfGame, emptyBoard, fenAt, fromPgn, joinLines, lineEnd, mainLine, makeMain, movesTo, newTree, onMainLine, openingAt, playMove, readFen, readPaste, removeMove, sameMainLine, tokens, toPgn, toSaved, type Path, type Tree,
 } from "./tree";
 
 const run = (moves: string[], tree: Tree = newTree(), path: Path = []) =>
@@ -159,5 +159,17 @@ describe("saving a board", () => {
     // Rights left over after castling: nothing to castle with, so nothing changes.
     const over = "rnbq1rk1/pppp1ppp/8/8/8/8/PPPPPPPP/RNBQK2R w KQkq - 0 1";
     expect(readFen(over)).toBe(over);
+  });
+});
+
+describe("two versions of one game", () => {
+  it("joins side lines, and a line played further", () => {
+    expect(joinLines("1. e4 e5 *", "1. e4 e5 *")).toBeUndefined();
+    expect(joinLines("1. e4 (1. d4) 1... e5 *", "1. e4 e5 *")).toBeUndefined();
+    const both = joinLines("1. e4 (1. d4) 1... e5 *", "1. e4 (1. c4) 1... e5 2. Nf3 *")!;
+    const t = fromPgn(both).tree;
+    expect(t.kids.map((m) => m.san)).toEqual(["e4", "d4", "c4"]);
+    expect(mainLine(t).map((m) => m.san)).toEqual(["e4", "e5", "Nf3"]);
+    expect(joinLines(both, "1. e4 (1. c4) 1... e5 2. Nf3 *")).toBeUndefined();
   });
 });

@@ -289,6 +289,25 @@ export function boardOfGame(game: GameMeta, ply = 0, side?: Side): Board {
 const lineKey = (t: Tree) => `${t.start} ${mainLine(t).map((m) => m.uci).join(" ")}`;
 export const sameMainLine = (a: string, b: string) => lineKey(fromPgn(a).tree) === lineKey(fromPgn(b).tree);
 
+/**
+ * Two versions of one game as one PGN: the moves of `a`, and what `b` has beyond them (a side line, or
+ * the line played further). Undefined when `b` adds nothing.
+ */
+export function joinLines(a: string, b: string): string | undefined {
+  if (a === b) return undefined;
+  const mine = fromPgn(a);
+  const theirs = fromPgn(b).tree;
+  if (mine.tree.start !== theirs.start) return undefined;
+  let added = false;
+  const join = (x: TreeMove[], y: TreeMove[]): TreeMove[] => {
+    const more = y.filter((m) => !x.some((k) => k.uci === m.uci));
+    if (more.length) added = true;
+    return [...x.map((m) => ({ ...m, kids: join(m.kids, y.find((k) => k.uci === m.uci)?.kids ?? []) })), ...more];
+  };
+  const tree = { ...mine.tree, kids: join(mine.tree.kids, theirs.kids) };
+  return added ? toPgn(tree, mine.headers) : undefined;
+}
+
 /** How the main line ended on the board; "*" when it just stops. */
 function resultOf(t: Tree): string {
   const c = new Chess(mainLine(t).at(-1)?.fen ?? t.start);

@@ -14,7 +14,8 @@ import * as React from 'react';
 
 const GAMES = 'matewise:playing';
 const PREFS = 'matewise:play-prefs';
-const KEEP = 12;
+/** Unfinished games kept. */
+export const KEEP = 12;
 
 export type PlaySide = Side | 'random';
 /** What you chose last. No bot until you pick one: the first follows your rating. */

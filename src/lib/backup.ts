@@ -1,13 +1,16 @@
 // Your progress as one file, and how a file joins what's already on the phone. No server and no
 // accounts, so this is how it gets to another phone. Storage and the share sheet are in
 // `mobile/lib/backup.ts`; everything here is plain data.
+import { Chess } from "chess.js";
 import { getBot } from "./bots";
 import type { EasySet } from "./easy-sets";
 import type { Site } from "./importers";
+import { THEMES } from "./lesson";
 import type { Level } from "./levels";
 import type { LessonProgress } from "./opening-lesson";
+import { findExit, type BookSummary } from "./opening-trainer";
 import { isReplayed, type GameSummary } from "./pattern";
-import type { PlayGame } from "./play";
+import { boardOf, type PlayGame } from "./play";
 import type { Theme } from "./positional";
 import { INTERVALS, type Card } from "./srs";
 import type { GameMeta, Review, Side } from "./types";
@@ -49,7 +52,8 @@ export type Identity = {
   chesscom?: string;
   lichess?: string;
   ratedLevel?: Level;
-  levelPick?: Level;
+  /** null: picked once, then back to following the rating. */
+  levelPick?: Level | null;
   level?: Level | "auto";
   noAccount?: boolean;
 };
@@ -100,8 +104,102 @@ const table = <T>(x: unknown, ok: (v: Obj) => boolean) => Object.fromEntries(isO
 const oneOf = <T extends string>(x: unknown, ...all: T[]) => (all.includes(x as T) ? (x as T) : undefined);
 
 const solved = (v: Obj) => strs(v.solved) && num(v.firstTry);
-const isMeta = (m: unknown) => isObj(m) && str(m.id) && str(m.source) && str(m.pgn) && typeof m.white === "string" && typeof m.black === "string" && str(m.result) && num(m.endTime);
-const isReview = (r: unknown) => isObj(r) && num(r.depth) && Array.isArray(r.evals) && Array.isArray(r.moves) && isObj(r.accuracy);
+const text = (x: unknown) => typeof x === "string";
+const maybeText = optional(text);
+const maybeNum = optional(num);
+const side = (x: unknown) => x === "w" || x === "b";
+/** Themes can be added in a later version, and the screens look theirs up by name. */
+const theme = (x: unknown) => text(x) && Object.hasOwn(THEMES, x as string);
+const works = (f: () => unknown) => {
+  try {
+    f();
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const isMeta = (m: unknown) =>
+  isObj(m) &&
+  str(m.id) &&
+  !!oneOf(m.source, "chesscom", "lichess", "pgn", "matewise") &&
+  str(m.pgn) &&
+  [m.white, m.black].every(text) &&
+  str(m.result) &&
+  num(m.endTime) &&
+  [m.url, m.timeClass, m.opening, m.from, m.help, m.variant].every(maybeText) &&
+  [m.whiteElo, m.blackElo].every(maybeNum) &&
+  optional(side)(m.you);
+
+const CLASSES = ["book", "brilliant", "great", "best", "excellent", "good", "inaccuracy", "mistake", "blunder"];
+const isEval = (e: unknown) => isObj(e) && str(e.fen) && num(e.depth) && Array.isArray(e.pv) && e.pv.every(text) && maybeNum(e.cp) && maybeNum(e.mate) && maybeText(e.best) && optional((s) => isObj(s) && text(s.move))(e.second);
+const isMove = (m: unknown) =>
+  isObj(m) &&
+  str(m.san) &&
+  str(m.uci) &&
+  side(m.color) &&
+  CLASSES.includes(m.cls as string) &&
+  [m.ply, m.winBefore, m.winAfter, m.loss, m.accuracy].every(num) &&
+  [m.bestSan, m.explanation, m.problem].every(maybeText) &&
+  optional(theme)(m.theme) &&
+  !!oneOf(m.phase, "opening", "middlegame", "endgame");
+const isReview = (r: unknown) =>
+  isObj(r) &&
+  num(r.depth) &&
+  Array.isArray(r.evals) &&
+  Array.isArray(r.moves) &&
+  r.evals.length === r.moves.length + 1 &&
+  r.evals.every(isEval) &&
+  r.moves.every(isMove) &&
+  isObj(r.accuracy) &&
+  [r.accuracy.w, r.accuracy.b].every((a) => a === null || num(a)) &&
+  maybeNum(r.bookPlies) &&
+  optional((o) => isObj(o) && text(o.eco) && text(o.name))(r.opening) &&
+  optional((t) => isObj(t) && Object.values(t).every(isEval))(r.threats);
+
+const plays = (fen: string, line: string[]) =>
+  works(() => {
+    const c = new Chess(fen);
+    for (const m of line) c.move(m);
+  });
+const isCard = (c: Obj) =>
+  str(c.id) &&
+  isObj(c.puzzle) &&
+  str(c.puzzle.fen) &&
+  strs(c.puzzle.line) &&
+  c.puzzle.line.length > 0 &&
+  plays(c.puzzle.fen, c.puzzle.line) &&
+  optional(strs)(c.puzzle.alsoFirst) &&
+  maybeText(c.puzzle.lastMove) &&
+  str(c.label) &&
+  str(c.game) &&
+  maybeText(c.note) &&
+  num(c.box) &&
+  !!INTERVALS[c.box] &&
+  [c.due, c.added, c.reps, c.lapses].every(num);
+
+/** A card without a theme this version doesn't know: it can still be reviewed. */
+const readCard = (c: Card): Card => {
+  const known = (t?: Theme) => (theme(t) ? t : undefined);
+  return { ...c, theme: known(c.theme), puzzle: { ...c.puzzle, theme: known(c.puzzle.theme) } };
+};
+
+const isLesson = (g: Obj) => str(g.gameId) && num(g.endTime) && side(g.side) && text(g.title) && Array.isArray(g.slips) && optional(isObj)(g.tried);
+/** The same for a lesson game: without the slips and book moves that can't be used. */
+function readLesson({ book, slips, ...g }: GameSummary): GameSummary {
+  const good = (b: BookSummary) => num(b.plies) && strs(b.moves) && works(() => findExit(b, g.side));
+  return { ...g, slips: slips.filter((s) => isObj(s) && theme(s.theme) && num(s.loss)), ...(isObj(book) && good(book) && { book }) };
+}
+
+const isPlaying = (g: Obj) =>
+  str(g.id) &&
+  !!getBot(String(g.bot)) &&
+  side(g.side) &&
+  str(g.start) &&
+  strs(g.moves) &&
+  [g.given, g.undos, g.hints, g.startedAt, g.playedAt].every(num) &&
+  optional((f) => isObj(f) && text(f.title) && maybeText(f.plan))(g.from) &&
+  works(() => boardOf(g as PlayGame));
 
 /**
  * Reads a backup file. Throws with a readable message when it isn't one. Entries that don't look right
@@ -132,11 +230,8 @@ export function readBackup(text: string): Backup {
       noAccount: id.noAccount === true || undefined,
     },
     progress: {
-      deck: list<Card>(
-        p.deck,
-        (c) => str(c.id) && isObj(c.puzzle) && str(c.puzzle.fen) && strs(c.puzzle.line) && str(c.label) && str(c.game) && num(c.box) && !!INTERVALS[c.box] && num(c.due) && num(c.added) && num(c.reps) && num(c.lapses),
-      ),
-      lessonGames: list<GameSummary>(p.lessonGames, (g) => str(g.gameId) && num(g.endTime) && Array.isArray(g.slips) && g.slips.every((s) => isObj(s) && str(s.theme) && num(s.loss)) && optional(isObj)(g.tried)),
+      deck: list<Card>(p.deck, isCard).map(readCard),
+      lessonGames: list<GameSummary>(p.lessonGames, isLesson).map(readLesson),
       practice: table<PracticeStats>(p.practice, solved),
       endgames: table<EndgameStats>(p.endgames, (e) => num(e.tries) && optional(num)(e.doneAt) && optional(num)(e.bestMoves)),
       drills: table<DrillStats>(p.drills, (d) => num(d.runs) && num(d.clean) && optional(num)(d.plies)),
@@ -146,7 +241,7 @@ export function readBackup(text: string): Backup {
     },
     days: Array.isArray(x.days) ? x.days.filter((d): d is string => str(d) && /^\d{4}-\d\d-\d\d$/.test(d)) : [],
     recent: list<Recent>(x.recent, (r) => !!oneOf<RecentKind>(r.kind, "theme", "easy", "endgame", "trap", "drill", "opening") && str(r.id) && num(r.at)),
-    playing: list<PlayGame>(x.playing, (g) => str(g.id) && !!getBot(String(g.bot)) && !!oneOf(g.side, "w", "b") && str(g.start) && strs(g.moves) && num(g.given) && num(g.undos) && num(g.hints) && num(g.playedAt)),
+    playing: list<PlayGame>(x.playing, isPlaying),
     prefs: { bot: getBot(String(prefs.bot))?.id, side: oneOf(prefs.side, "w", "b", "random") },
     games: list<SavedGame>(x.games, (g) => isMeta(g.meta)).map((g) => (isReview(g.review) ? g : { meta: g.meta })),
   };
@@ -203,9 +298,12 @@ export const joinDays = (a: string[], b: string[], today: string) => [...new Set
 
 export const joinRecent = (a: Recent[], b: Recent[]) => joinLists(a, b, (r) => `${r.kind}:${r.id}`, (x, y) => (y.at > x.at ? y : x)).sort((x, y) => y.at - x.at);
 
-/** Unfinished games. One that has since ended on either side isn't unfinished. */
-export const joinPlaying = (a: PlayGame[], b: PlayGame[], ended: Set<string>) =>
-  joinLists(a, b.filter((g) => !ended.has(g.id)), (g) => g.id, (x, y) => (y.playedAt > x.playedAt ? y : x)).sort((x, y) => y.playedAt - x.playedAt);
+/** Unfinished games, `keep` at most: the phone's all stay. One that has ended on the phone isn't unfinished. */
+export function joinPlaying(a: PlayGame[], b: PlayGame[], ended: Set<string>, keep: number): PlayGame[] {
+  const newest = (x: PlayGame, y: PlayGame) => y.playedAt - x.playedAt;
+  const theirs = b.filter((g) => !ended.has(g.id)).sort(newest);
+  return joinLists(a, theirs, (g) => g.id, (x, y) => (y.playedAt > x.playedAt ? y : x)).slice(0, Math.max(keep, a.length)).sort(newest);
+}
 
 /** Sites where the file has someone else's username than the phone. */
 export const switches = (a: Identity, b: Identity) => SITES.filter((s) => a[s] && b[s] && a[s]!.toLowerCase() !== b[s]!.toLowerCase());
@@ -216,7 +314,7 @@ export function joinIdentity(a: Identity, b: Identity): Identity {
     chesscom: b.chesscom ?? a.chesscom,
     lichess: b.lichess ?? a.lichess,
     ratedLevel: switches(a, b).length ? b.ratedLevel : (a.ratedLevel ?? b.ratedLevel),
-    levelPick: a.levelPick ?? b.levelPick,
+    levelPick: a.levelPick === undefined ? b.levelPick : a.levelPick,
     level: a.level ?? b.level,
     noAccount: a.noAccount || b.noAccount,
   };

@@ -30,7 +30,8 @@ const saved = (more: Partial<Saved> = {}): Saved => ({
   ...more,
 });
 const meta: GameMeta = { id: "g1", source: "chesscom", pgn: "1. e4 e5 *", white: "Hikaru", black: "“Quote\"", result: "1-0", endTime: 1 };
-const review = { depth: 14, evals: [], moves: [], accuracy: { w: 90, b: 80 }, analysedAt: 1 };
+const move = { ply: 1, san: "e4", uci: "e2e4", color: "w", cls: "book", winBefore: 50, winAfter: 50, loss: 0, accuracy: 100, phase: "opening" };
+const review = { depth: 14, evals: [FEN, FEN].map((fen) => ({ fen, cp: 20, pv: ["e2e4"], depth: 14 })), moves: [move], accuracy: { w: 90, b: null }, analysedAt: 1 };
 const file = (s = saved()) => writeBackup(s, [{ meta: JSON.stringify(meta), review: JSON.stringify(review) }, { meta: JSON.stringify({ ...meta, id: "g2" }), review: null }], NOW);
 
 test("a backup reads back as it was written", () => {
@@ -119,7 +120,7 @@ test("recently opened: the newest time per item, newest first", () => {
 
 test("a game that has ended doesn't come back as unfinished", () => {
   const g = (id: string, playedAt: number) => ({ ...newGame({ bot: "800", side: "w" as const }, 1), id, playedAt });
-  expect(joinPlaying([g("a", 5)], [g("a", 9), g("b", 7), g("c", 8)], new Set(["b"])).map((x) => [x.id, x.playedAt])).toEqual([["a", 9], ["c", 8]]);
+  expect(joinPlaying([g("a", 5)], [g("a", 9), g("b", 7), g("c", 8)], new Set(["b"]), 12).map((x) => [x.id, x.playedAt])).toEqual([["a", 9], ["c", 8]]);
 });
 
 test("usernames: the backup's win, the phone's fill the gaps, and a change is known beforehand", () => {
@@ -131,4 +132,47 @@ test("usernames: the backup's win, the phone's fill the gaps, and a change is kn
 
 test("says what a backup holds", () => {
   expect(describeBackup(readBackup(file()))).toBe("2 games, 2 moments to review, 3 puzzles, 2 lessons and 2 days of training");
+});
+
+test("what a screen couldn't show is left out: it would fail again at every launch", () => {
+  const read = (change: (x: ReturnType<typeof JSON.parse>) => void) => {
+    const x = JSON.parse(file());
+    change(x);
+    return readBackup(JSON.stringify(x));
+  };
+  for (const book of [{}, { plies: 2, moves: ["e4", "zz", "e5"] }]) {
+    const [g] = read((x) => (x.progress.lessonGames[0].book = book)).progress.lessonGames;
+    expect(g.gameId).toBe("g1");
+    expect(g.book).toBeUndefined();
+  }
+  const book = { plies: 1, moves: ["e4", "a5"] };
+  expect(read((x) => (x.progress.lessonGames[0].book = book)).progress.lessonGames[0].book).toEqual(book);
+  // A theme from a later version.
+  const later = read((x) => {
+    x.progress.lessonGames[0].slips.push({ theme: "later", loss: 50 });
+    x.progress.deck[0].theme = "later";
+  }).progress;
+  expect(later.lessonGames[0].slips.map((s) => s.theme)).toEqual(["development"]);
+  expect(later.deck.map((c) => c.theme)).toEqual([undefined, undefined]);
+  expect(read((x) => (x.games[0].meta.timeClass = 5)).games).toHaveLength(1);
+  expect(read((x) => (x.playing[0].moves = ["zz"])).playing).toEqual([]);
+  expect(read((x) => (x.playing[0].start = "junk")).playing).toEqual([]);
+  expect(read((x) => (x.progress.deck[0].puzzle.fen = "junk")).progress.deck).toHaveLength(1);
+  // A damaged review goes, its game stays.
+  for (const bad of [{ accuracy: { w: {}, b: 1 } }, { moves: [null] }, { evals: [] }, { moves: [{ ...move, theme: "later" }] }]) {
+    const [g] = read((x) => Object.assign(x.games[0].review, bad)).games;
+    expect(g).toEqual({ meta });
+  }
+});
+
+test("the phone's own unfinished games all stay", () => {
+  const games = (name: string, at: number) => Array.from({ length: 12 }, (_, i) => ({ ...newGame({ bot: "800", side: "w" as const }, 1), id: `${name}${i}`, playedAt: at + i }));
+  const all = joinPlaying(games("mine", 0), games("theirs", 100), new Set(), 12);
+  expect(all.every((g) => g.id.startsWith("mine"))).toBe(true);
+  expect(joinPlaying(games("mine", 0).slice(0, 11), games("theirs", 100), new Set(), 12)[0].id).toBe("theirs11");
+});
+
+test("going back to following your rating isn't undone by an older backup", () => {
+  expect(joinIdentity({ levelPick: null }, { levelPick: "club" }).levelPick).toBeNull();
+  expect(joinIdentity({}, { levelPick: "club" }).levelPick).toBe("club");
 });

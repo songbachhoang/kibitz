@@ -217,8 +217,10 @@ Bach also asked for the strongest engine possible.
       on-device model was tried in slice 3 and not shipped (see the lesson slices below).
 - [x] **Cache evals per position** on the phone (SQLite), so a re-review is instant (2026-12-08, see
       "your own games on the phone" below).
-- [ ] **No accounts, no server copy:** games re-import from Chess.com/Lichess; Fix-it record and
-      progress back up as a file to iCloud Drive / Google Drive.
+- [x] **No accounts, no server copy:** games re-import from Chess.com/Lichess; progress backs up as a
+      file through the share sheet (iCloud Drive, Google Drive, a message) and is restored in Settings or
+      on the first-run screen, on iPhone or Android (2026-12-23). Restoring joins the file with what's on
+      the phone. Left out: engine evals, today's plan, unsaved Both sides moves, reminder permission.
 - [ ] **Share without a server:** on-device image card + PGN; short games ride inside a deep link;
       the only hosted thing is the static app-link file.
 - [x] **Retention without a server:** local scheduled reminders, background check for new games
