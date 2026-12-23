@@ -8,7 +8,7 @@ Product plan with mock-ups: https://claude.ai/artifact/9pjGpCzKEBooqV7WKsQfjU
 Native app plan, screens and style sample: https://claude.ai/artifact/4t523hxetx8Ypqs288cR66
 Review redesign plan, before/after notes and wireframes: https://claude.ai/artifact/6qrnPccmZa2XtXHzwgjjH1
 
-## 2026-12-23: play a bot, both sides, Chess960 (approved by Bach, "Build it", with the green options; stacks on #29)
+## 2026-12-23: play a bot, both sides, Chess960 (approved by Bach, "Build it", with the green options; merged 2026-12-23: #30, #31, #32)
 
 Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc45oQC1gaVfM2
 
@@ -29,7 +29,7 @@ Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc4
 - Known: Stockfish's rating setting starts at 1320, so easier bots choose among its candidate moves; chess.js 1.4 has
   no Chess960 castling, so that part is ours
 
-## 2026-12-23: opening lessons (approved by Bach, "build them all in parallel"; PR #29, stacks on #28, merge #28 first)
+## 2026-12-23: opening lessons (approved by Bach, "build them all in parallel"; merged 2026-12-23: #29)
 
 Plan with a playable Italian Game sample: https://claude.ai/artifact/T6o9Qh6xbHQENEQQ26BDNB
 
@@ -112,7 +112,7 @@ the 4 sample games (20 flagged notes) and a live review in the simulator:
     saved sample reviews without changing their evals; `scripts/print-notes.mts` writes
     `docs/notes-sample.md` (every note on 20 rated ≤1700 rapid games, beside its engine lines)
 - [ ] **Slice B: the review opens on what mattered (Bach: "Start slice B", 2026-12-23; branch
-      `review-moments`, waits for his OK to merge)**
+      `review-moments`, merged 2026-12-23: #28)**
   - summary (`mobile/app/game/[id]/index.tsx`): result, accuracy, the graph with the moments marked, the
     game in two lines, 2–4 moments (mistakes in order, then your best move), one Start button. All
     moves is one tap away (`moves.tsx`); the trap, opening and structure of the game are linked below
