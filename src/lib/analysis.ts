@@ -3,8 +3,8 @@ import type { Engine } from "./uci";
 import { cachedEval, type EvalCache } from "./eval-cache";
 import { bookPrefix } from "./openings";
 import { parseGame } from "./pgn";
-import { compareFor, joinReasons, type Theme } from "./positional";
-import { bestCapture, describeMotif, isBackRankMate, isDefended, motifOf, NAME, passTurn, VALUE } from "./tactics";
+import { explainMove } from "./explain";
+import { bestCapture, describeMotif, motifOf, NAME, passTurn, VALUE } from "./tactics";
 import type { MoveClass, MoveReview, PositionEval, Review, Side } from "./types";
 const MATE_CP = 100000;
 
@@ -20,7 +20,9 @@ export function moveAccuracy(loss: number) {
 }
 
 export function classify(loss: number, isBest: boolean): MoveClass {
-  if (isBest && loss < 2) return "best";
+  // The engine's own choice is never a mistake: a dip in its score there is the search changing its
+  // mind between depths, not something the move did wrong.
+  if (isBest) return "best";
   if (loss < 2) return "excellent";
   if (loss < 5) return "good";
   if (loss < 10) return "inaccuracy";
@@ -46,18 +48,6 @@ export function formatEval(e?: Pick<PositionEval, "cp" | "mate">) {
   if (e.cp !== undefined && Math.abs(e.cp) >= MATE_CP) return "#";
   const v = (e.cp ?? 0) / 100;
   return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
-}
-
-function material(fen: string, side: Side) {
-  const placement = fen.split(" ")[0];
-  let total = 0;
-  for (const ch of placement) {
-    const lower = ch.toLowerCase() as PieceSymbol;
-    if (!(lower in VALUE)) continue;
-    const isWhite = ch !== lower;
-    total += (isWhite === (side === "w") ? 1 : -1) * VALUE[lower];
-  }
-  return total;
 }
 
 function phaseOf(fen: string, ply: number): MoveReview["phase"] {
@@ -87,28 +77,6 @@ export function uciToSan(fen: string, uci?: string) {
   return playLine(fen, [uci], 1)[0]?.san;
 }
 
-/**
- * `side`'s material change across a line. A line can stop in the middle of a trade (a capture whose
- * recapture is past its end, or the recapture itself), so it takes the more cautious of the last two
- * points: the smaller gain when claiming a win, the smaller loss when claiming a loss.
- */
-function lineSwing(fen: string, line: Move[], side: Side, claim: "gain" | "loss") {
-  const at = (n: number) => material(n ? line[n - 1].after : fen, side) - material(fen, side);
-  let end = line.length;
-  if (end >= 2 && line[end - 1].captured) {
-    const [a, b] = [at(end), at(end - 1)];
-    if (claim === "gain" ? b < a : b > a) end--;
-  }
-  return { swing: at(end), moves: line.slice(0, end) };
-}
-
-/** The most valuable piece `byColor` takes in the line and keeps (not taken straight back). */
-function biggestCapture(moves: Move[], byColor: Side) {
-  return moves
-    .filter((m, i) => m.color === byColor && m.captured && !(moves[i + 1]?.captured && moves[i + 1].to === m.to))
-    .sort((a, b) => VALUE[b.captured!] - VALUE[a.captured!])[0];
-}
-
 function describe(m: Move) {
   if (m.san.includes("#")) return "delivers mate";
   const motif = motifOf(m);
@@ -125,98 +93,6 @@ function describe(m: Move) {
   if ((m.piece === "n" || m.piece === "b") && m.from[1] === backRank) return `develops your ${NAME[m.piece]}`;
   if (m.piece === "p") return `pushes the pawn to ${m.to}`;
   return `puts your ${NAME[m.piece]} on ${m.to}`;
-}
-
-/** The line in SAN with move numbers, up to and including the move that wins the piece. */
-function lineUpTo(moves: Move[], last: Move) {
-  return moves
-    .slice(0, moves.indexOf(last) + 1)
-    .map((m, i) => {
-      const n = Number(m.before.split(" ")[5]);
-      return m.color === "w" ? `${n}.${m.san}` : i === 0 ? `${n}…${m.san}` : m.san;
-    })
-    .join(" ");
-}
-
-function article(piece: PieceSymbol) {
-  return `your ${NAME[piece]}`;
-}
-
-export type Explanation = { text: string; theme: Theme };
-
-/** Plain-language reason for an inaccuracy, mistake or blunder, built from the engine's lines, and the lesson theme it belongs to. */
-export function explainMove(move: Move, before: PositionEval, after: PositionEval, winBefore: number, winAfter: number): Explanation {
-  const me = move.color;
-  const them: Side = me === "w" ? "b" : "w";
-  const best = before.best ? playLine(before.fen, [before.best], 1)[0] : undefined;
-  const bestLine = playLine(before.fen, before.pv, 10);
-  const replyLine = playLine(after.fen, after.pv, 10);
-  const reply = replyLine[0];
-  const bestText = best && best.san !== move.san ? ` ${best.san} was better: it ${describe(best)}.` : "";
-  const sign = me === "w" ? 1 : -1;
-
-  // 1. Walking into mate.
-  if (after.mate !== undefined && Math.sign(after.mate) === -sign && reply) {
-    const n = Math.abs(after.mate);
-    const backRank = isBackRankMate(replyLine);
-    return { text: `This allows ${backRank ? "a back-rank mate" : "mate"} in ${n}, starting with ${reply.san}.${bestText}`, theme: backRank ? "back-rank" : "king-attack" };
-  }
-  // 2. Missing a forced mate.
-  if (before.mate !== undefined && Math.sign(before.mate) === sign && best && (after.mate === undefined || Math.sign(after.mate) !== sign)) {
-    const backRank = isBackRankMate(bestLine);
-    return { text: `You had a forced ${backRank ? "back-rank mate" : "mate"} in ${Math.abs(before.mate)}, starting with ${best.san}.`, theme: backRank ? "back-rank" : "missed-tactic" };
-  }
-  // 3. Losing material to the reply.
-  const lost = lineSwing(after.fen, replyLine, me, "loss");
-  const baseline = material(before.fen, me) - material(after.fen, me); // what this move itself won (negative = gained)
-  const net = lost.swing - baseline;
-  if (reply && net <= -2) {
-    const cap = biggestCapture(lost.moves, them);
-    const motif = motifOf(reply);
-    if (motif) {
-      const wins = cap ? `, and you lose ${article(cap.captured!)}` : "";
-      return { text: `After ${reply.san}, the ${NAME[reply.piece]} ${describeMotif(motif, "your")}${wins}.${bestText}`, theme: motif.kind };
-    }
-    if (reply.captured && reply.to === move.to) {
-      if (!move.captured && !isDefended(after.fen, move.to))
-        return { text: `This leaves ${article(move.piece)} on ${move.to} undefended: ${reply.san} takes it.${bestText}`, theme: "loose-piece" };
-      const why = move.captured ? `Taking on ${move.to} looked free, but` : "After this,";
-      return { text: `${why} ${reply.san} wins ${article(reply.captured)} on ${move.to}.${bestText}`, theme: "bad-trade" };
-    }
-    if (reply.captured && !isDefended(after.fen, reply.to))
-      return { text: `After this, ${article(reply.captured)} on ${reply.to} is undefended, and ${reply.san} takes it.${bestText}`, theme: "loose-piece" };
-    if (cap) {
-      const loose = !isDefended(after.fen, cap.to);
-      return {
-        text: `After ${reply.san}, you lose ${article(cap.captured!)}${cap === reply ? "" : ` (${lineUpTo(lost.moves, cap)})`}.${bestText}`,
-        theme: loose ? "loose-piece" : "bad-trade",
-      };
-    }
-    return { text: `After ${reply.san}, you come out about ${Math.abs(Math.round(net))} pawns down.${bestText}`, theme: "bad-trade" };
-  }
-  // 4. Missing a material win.
-  const gain = lineSwing(before.fen, bestLine, me, "gain");
-  if (best && gain.swing >= 2) {
-    const cap = biggestCapture(gain.moves, me);
-    const motif = motifOf(best);
-    if (motif) return { text: `You missed ${best.san}, which ${describeMotif(motif, "the")}${cap ? ` and wins the ${NAME[cap.captured!]}` : ""}.`, theme: "missed-tactic" };
-    return {
-      text: `You missed ${best.san}, which wins ${cap ? `the ${NAME[cap.captured!]}` : "material"}${cap && cap !== gain.moves[0] ? ` (${lineUpTo(gain.moves, cap)})` : ""}.`,
-      theme: "missed-tactic",
-    };
-  }
-  // 5. Positional: say how much it cost, and why the engine's move is better in ideas, not numbers.
-  const swing = `Your winning chances drop from ${Math.round(winBefore)}% to ${Math.round(winAfter)}%.`;
-  if (best && best.san !== move.san) {
-    const bad = reply?.after ?? after.fen;
-    const good = (bestLine[0]?.lan === best.lan ? bestLine[1]?.after : undefined) ?? best.after;
-    const reasons = compareFor(bad, good, me, { opening: Number(move.before.split(" ")[5]) <= 12 });
-    if (reasons.length) {
-      const top = reasons.slice(0, 2).filter((r, i) => i === 0 || r.weight >= 1.5);
-      return { text: `${swing} ${best.san} was better: it ${joinReasons(top.map((r) => r.text))}.`, theme: top[0].theme };
-    }
-  }
-  return { text: `${swing}${reply ? ` Your opponent's best reply is ${reply.san}.` : ""}${bestText}`, theme: "prophylaxis" };
 }
 
 function toWhite(fen: string, line?: { cp?: number; mate?: number }) {
@@ -280,7 +156,15 @@ function positiveNote(cls: MoveClass, m: Move, before: PositionEval, winBefore: 
   return undefined;
 }
 
-export function buildMoves(moves: Move[], evals: PositionEval[], bookPlies = 0): MoveReview[] {
+/** Version of the move notes. A saved review with an older one gets its notes rebuilt from its evals. */
+export const NOTES_VERSION = 2;
+
+/**
+ * Labels and notes for every move, from the evals of the positions around it. `threats` holds, per
+ * ply, the engine's view of the position before that move with the other side to move (what they
+ * were threatening); notes use it when it's there.
+ */
+export function buildMoves(moves: Move[], evals: PositionEval[], bookPlies = 0, threats: Record<number, PositionEval> = {}): MoveReview[] {
   return moves.map((m, i) => {
     const before = evals[i];
     const after = evals[i + 1];
@@ -295,7 +179,7 @@ export function buildMoves(moves: Move[], evals: PositionEval[], bookPlies = 0):
     else if ((cls === "best" || cls === "excellent") && isBrilliant(m, winAfter)) cls = "brilliant";
     else if (cls === "best" && isGreat(m, moves[i - 1], before, winAfter)) cls = "great";
     const flagged = cls === "inaccuracy" || cls === "mistake" || cls === "blunder";
-    const why = flagged ? explainMove(m, before, after, winBefore, winAfter) : undefined;
+    const why = flagged ? explainMove({ move: m, before, after, winBefore, winAfter, threat: threats[i + 1] }) : undefined;
     return {
       ply: i + 1,
       san: m.san,
@@ -308,6 +192,7 @@ export function buildMoves(moves: Move[], evals: PositionEval[], bookPlies = 0):
       accuracy: cls === "book" ? 100 : moveAccuracy(loss),
       bestSan: uciToSan(before.fen, before.best),
       explanation: why ? why.text : positiveNote(cls, m, before, winBefore),
+      problem: why?.problem,
       theme: why?.theme,
       phase: phaseOf(before.fen, i + 1),
     };
@@ -337,10 +222,20 @@ export type ReviewOptions = {
    */
   moveTimeMs?: number;
   recheckTimeMs?: number;
+  /** At most this many "what were they threatening?" searches, one per flagged move. */
+  threatLimit?: number;
 };
 
 const BOOK_DEPTH = 10; // opening theory only needs a rough score for the graph
 const RECHECK: MoveClass[] = ["blunder", "mistake", "brilliant", "great", "inaccuracy"];
+const FLAGGED: MoveClass[] = ["blunder", "mistake", "inaccuracy"];
+
+/** A saved review with notes from an older version gets them rebuilt from its evals (no engine needed). */
+export function refreshNotes(review: Review, pgn: string): Review {
+  if ((review.notes ?? 0) >= NOTES_VERSION) return review;
+  const { moves } = parseGame(pgn);
+  return { ...review, moves: buildMoves(moves, review.evals, review.bookPlies ?? 0, review.threats), notes: NOTES_VERSION };
+}
 
 export async function reviewGame(
   pgn: string,
@@ -363,6 +258,7 @@ export async function reviewGame(
 
   // Second pass: search the positions around the critical moves deeper, so their labels are sharper.
   const recheckDepth = opts.recheckDepth;
+  let rechecked = 0;
   if (recheckDepth && recheckDepth > depth) {
     const order = [...reviewed].filter((m) => RECHECK.includes(m.cls)).sort((a, b) => RECHECK.indexOf(a.cls) - RECHECK.indexOf(b.cls));
     const plies = new Set<number>();
@@ -376,8 +272,26 @@ export async function reviewGame(
       evals[i] = await evalAt(fens[i], recheckDepth, opts.recheckTimeMs);
       onProgress(++done, total, evals);
     }
+    rechecked = plies.size;
     if (plies.size) reviewed = buildMoves(moves, evals, book.plies);
   }
+
+  // Third pass: for each flagged move, what was the opponent threatening before it? The same
+  // position with the other side to move, searched like a first-pass position. It lets a note say
+  // "they were already threatening…" instead of only what happened next.
+  const threats: Record<number, PositionEval> = {};
+  const flagged = reviewed
+    .filter((m) => FLAGGED.includes(m.cls))
+    .sort((a, b) => FLAGGED.indexOf(a.cls) - FLAGGED.indexOf(b.cls))
+    .slice(0, opts.threatLimit ?? 12);
+  const extra = flagged.map((m) => ({ ply: m.ply, fen: passTurn(fens[m.ply - 1]) })).filter((x): x is { ply: number; fen: string } => !!x.fen);
+  const base = fens.length + rechecked;
+  let done = 0;
+  for (const { ply, fen } of extra) {
+    threats[ply] = await evalAt(fen, depth, opts.moveTimeMs);
+    onProgress(base + ++done, base + extra.length, evals);
+  }
+  if (extra.length) reviewed = buildMoves(moves, evals, book.plies, threats);
 
   return {
     depth,
@@ -385,6 +299,8 @@ export async function reviewGame(
     bookPlies: book.plies,
     opening: book.opening,
     evals,
+    threats,
+    notes: NOTES_VERSION,
     moves: reviewed,
     accuracy: {
       w: sideAccuracy(reviewed, "w"),

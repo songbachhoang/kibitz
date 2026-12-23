@@ -9,9 +9,9 @@ import { setLessonSource } from '@/lib/lesson-source';
 import { MOVE_BADGE } from '@/lib/move-badge';
 import { getReview, startReview, useMyGames, type MyGame, type ReviewRun } from '@/lib/my-games';
 import { CLASS_LABEL } from '@lib/analysis';
-import { sanWords } from '@lib/levels';
+import { beginnerHabit, sanWords } from '@lib/levels';
 import { parseGame } from '@lib/pgn';
-import type { MoveReview, Review, Side } from '@lib/types';
+import type { MoveClass, MoveReview, Review, Side } from '@lib/types';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
@@ -22,6 +22,9 @@ import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
 
 const BOARD = { white: '#dfe6f2', black: '#7b93b8' };
 const OUTCOME = { win: 'Win', loss: 'Loss', draw: 'Draw' };
+const FLAGGED: MoveClass[] = ['inaccuracy', 'mistake', 'blunder'];
+/** Whether a note names the move ("3.e4", "12…Nf6"): then a separate "Best was" line only repeats it. */
+const names = (note: string | undefined, san: string) => !!note && new RegExp(`[.…]${san.replace(/[+=#]/g, '\\$&')}(?![\\w])`).test(note);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 type Run = { done: number; total: number; startedAt: number; finishedAt?: number; error?: string };
@@ -218,13 +221,21 @@ function GameView({ game }: { game: MyGame }) {
                 {side && <Text className="ml-auto text-xs text-muted-foreground">{mr.color === side ? 'You' : name(mr.color)}</Text>}
               </View>
               {beginner && <Text className="text-sm text-muted-foreground">{sanWords(mr.san)}</Text>}
-              {mr.bestSan && mr.bestSan !== mr.san && (
+              {mr.bestSan && mr.bestSan !== mr.san && FLAGGED.includes(mr.cls) && !names(beginner ? mr.problem : mr.explanation, mr.bestSan) && (
                 <Text className="text-sm text-green-700 dark:text-green-400">
                   Best was {mr.bestSan}
                   {beginner ? ` (${sanWords(mr.bestSan)})` : ''}
                 </Text>
               )}
-              {mr.explanation && <CardDescription>{mr.explanation}</CardDescription>}
+              {/* Just starting: the short note (what went wrong) and a habit, instead of the whole line. */}
+              {beginner && mr.problem ? (
+                <>
+                  <CardDescription>{mr.problem}</CardDescription>
+                  {mr.theme && mr.color === side && <Text className="text-sm">{beginnerHabit(mr.theme).habit}</Text>}
+                </>
+              ) : (
+                mr.explanation && <CardDescription>{mr.explanation}</CardDescription>
+              )}
             </CardHeader>
           </Card>
         )}

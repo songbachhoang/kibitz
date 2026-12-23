@@ -219,7 +219,10 @@ export function FixSession({
               {status !== "trying" && (
                 <div className="mt-4 space-y-2 rounded-lg bg-secondary p-4 text-sm">
                   <p className="font-medium text-primary">{describeUci(before.fen, before.best)}</p>
-                  {t.explanation && <p className="text-tertiary">Why {t.san} was a problem: {t.explanation.replace(/ \S+ was better: .*$/, "")}</p>}
+                  {/* Reviews saved before notes had a separate problem part: cut the better move off the whole note. */}
+                  {(t.problem ?? t.explanation) && (
+                    <p className="text-tertiary">Why {t.san} was a problem: {t.problem ?? t.explanation!.replace(/ \S+ was better: .*$/, "")}</p>
+                  )}
                 </div>
               )}
             </div>

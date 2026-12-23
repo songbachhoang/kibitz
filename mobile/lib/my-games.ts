@@ -1,5 +1,5 @@
 import { createNativeEngine, engineKind } from '@/engine/native-engine';
-import { reviewGame } from '@lib/analysis';
+import { refreshNotes, reviewGame } from '@lib/analysis';
 import { fetchGames, resultFor, SITE_NAME, userSide, type Site, type Usernames } from '@lib/importers';
 import type { Level } from '@lib/levels';
 import type { GameMeta, Review, Side } from '@lib/types';
@@ -136,9 +136,20 @@ export function getGame(id: string): MyGame | undefined {
   return listGames().find((g) => g.id === id);
 }
 
+/**
+ * A saved review. One saved before the current notes version gets its notes rebuilt from its evals
+ * (no engine needed) and saved again, quietly: this runs while a screen renders.
+ */
 export function getReview(id: string): Review | undefined {
-  const row = db.getFirstSync<{ review: string | null }>('SELECT review FROM games WHERE id = ?', id);
-  return row?.review ? (JSON.parse(row.review) as Review) : undefined;
+  const row = db.getFirstSync<{ review: string | null; meta: string }>('SELECT review, meta FROM games WHERE id = ?', id);
+  if (!row?.review) return undefined;
+  const saved = JSON.parse(row.review) as Review;
+  const review = refreshNotes(saved, (JSON.parse(row.meta) as GameMeta).pgn);
+  if (review !== saved) {
+    db.runSync('UPDATE games SET review = ?, summary = ? WHERE id = ?', JSON.stringify(review), JSON.stringify(summarize(review)), id);
+    queueMicrotask(changed); // after this render: the games list shows the new summary
+  }
+  return review;
 }
 
 /** Adds games not saved yet; returns the ones that were new. */

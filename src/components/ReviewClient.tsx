@@ -31,7 +31,8 @@ function praise(m: MoveReview) {
 
 /** Lines are only needed while writing the explanations, so the saved copy drops them to save space. */
 function trimForStorage(r: Review): Review {
-  return { ...r, evals: r.evals.map((e) => ({ ...e, pv: [] })) };
+  const threats = r.threats && Object.fromEntries(Object.entries(r.threats).map(([ply, e]) => [ply, { ...e, pv: [] }]));
+  return { ...r, evals: r.evals.map((e) => ({ ...e, pv: [] })), threats };
 }
 
 const STORAGE_FULL = "This browser's storage for Matewise is full, so this review won't be kept after you leave. Older reviews take the most space.";

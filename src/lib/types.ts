@@ -53,6 +53,8 @@ export type MoveReview = {
   accuracy: number; // 0..100
   bestSan?: string;
   explanation?: string;
+  /** The first part of a flagged move's note: what it did wrong. */
+  problem?: string;
   theme?: Theme; // lesson theme of an inaccuracy, mistake or blunder
   phase: "opening" | "middlegame" | "endgame";
 };
@@ -69,6 +71,10 @@ export type Review = {
   bookPlies?: number; // the first N plies follow opening theory
   opening?: { eco: string; name: string };
   evals: PositionEval[]; // length = plies + 1
+  /** Per flagged ply: the position before it with the other side to move, searched (their threat). */
+  threats?: Record<number, PositionEval>;
+  /** Version of the notes in `moves` (see NOTES_VERSION); missing on reviews from before notes v2. */
+  notes?: number;
   moves: MoveReview[];
   accuracy: { w: number | null; b: number | null }; // null when that side made no moves
   analysedAt: number;
