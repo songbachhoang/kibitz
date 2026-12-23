@@ -18,7 +18,7 @@ import { REVIEW, REVIEW_DEPTH } from '@/lib/review-settings';
 import { router, Stack } from 'expo-router';
 import * as React from 'react';
 import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
-import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
+import Chessboard, { type ChessboardRef } from '@/components/chess-board';
 
 // Development screen (from the home screen's footer in dev builds, and Settings): times a
 // full review of a sample game on this phone, with the same settings as reviews of your games.

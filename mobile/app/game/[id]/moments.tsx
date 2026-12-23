@@ -1,3 +1,4 @@
+import { CastleButtons } from '@/components/castle-buttons';
 import { BoardArrows, type Arrow } from '@/components/board-arrows';
 import { Footer, GradeBadge, MoveIcon, RunBar } from '@/components/game-ui';
 import { OUTCOME } from '@/components/puzzle-board';
@@ -32,7 +33,7 @@ import { Redirect, router, Stack, useFocusEffect, useLocalSearchParams } from 'e
 import { GitBranch } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-chessboard';
+import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
 
 // The moments of a review, one at a time: the position before your move, your try at a better one
 // (a wrong try shows what it runs into), then why, with your move and the better one as arrows. After
@@ -353,6 +354,7 @@ function MomentStep({
                   ? `You played ${m.label}${beginner ? ` (${sanWords(m.played.san)})` : ''} in the game. Drag a piece to try something else.`
                   : 'Drag a piece to play the move.'}
             </Text>
+            {trying === 'look' && <CastleButtons fen={m.fen} onCastle={(uci) => board.current?.move(sq(uci))} />}
             {hint >= 1 && trying === 'look' && (
               <Text className="font-semibold leading-6 text-gold">{hint >= 2 && piece ? `Move your ${NAME[piece.type]} on ${answer.from}.` : nudge(m)}</Text>
             )}

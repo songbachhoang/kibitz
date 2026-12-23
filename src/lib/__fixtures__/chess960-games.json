@@ -1,0 +1,163 @@
+{
+ "chesscom": {
+  "games": [
+   {
+    "url": "https://www.chess.com/game/daily/1037635268",
+    "pgn": "[Event \"The Inaugural Daily Chess960 event - Round 1 - Chess960\"]\n[Site \"Chess.com\"]\n[Date \"2026.10.01\"]\n[Round \"-\"]\n[White \"gm3t\"]\n[Black \"FormerProdigy\"]\n[Result \"1/2-1/2\"]\n[Variant \"Chess960\"]\n[SetUp \"1\"]\n[FEN \"bnrkqbnr/pppppppp/8/8/8/8/PPPPPPPP/BNRKQBNR w HChc - 0 1\"]\n[Tournament \"https://www.chess.com/tournament/redirect-to/842252\"]\n[CurrentPosition \"7R/1k2r2p/5n2/1PP5/1K6/8/8/8 w - - 7 38\"]\n[Timezone \"UTC\"]\n[UTCDate \"2026.10.01\"]\n[UTCTime \"16:19:49\"]\n[WhiteElo \"2244\"]\n[BlackElo \"2581\"]\n[TimeControl \"1/259200\"]\n[Termination \"Game drawn by agreement\"]\n[StartTime \"16:19:49\"]\n[EndDate \"2026.12.05\"]\n[EndTime \"11:48:46\"]\n[Link \"https://www.chess.com/game/daily/ed00f24c-bdb3-11f1-8feb-e4f19901000b\"]\n\n1. e4 {[%clk 4:18:26.1]} 1... e5 {[%clk 0:00:00]} 2. Nf3 {[%clk 6:59:31.4]} 2... b6 {[%clk 0:24:24.8]} 3. Bc4 {[%clk 6:53:30.5]} 3... f5 {[%clk 0:04:39.2]} 4. d3 {[%clk 6:47:42.8]} 4... Nf6 {[%clk 0:00:35.4]} 5. Nbd2 {[%clk 5:36:04.6]} 5... fxe4 {[%clk 0:03:20.3]} 6. dxe4 {[%clk 5:43:52.2]} 6... O-O-O {[%clk 0:00:00]} 7. O-O-O {[%clk 6:01:28.4]} 7... Nc6 {[%clk 0:00:00]} 8. b3 {[%clk 6:11:43.5]} 8... Bc5 {[%clk 0:01:07]} 9. Qe2 {[%clk 5:46:16.2]} 9... Kb8 {[%clk 0:05:28.7]} 10. Bb5 {[%clk 6:54:25.9]} 10... Nd4 {[%clk 0:01:42.7]} 11. Nxd4 {[%clk 6:22:42.3]} 11... Bxd4 {[%clk 0:00:00]} 12. Bxd4 {[%clk 0:00:14.1]} 12... exd4 {[%clk 0:00:00]} 13. Rhe1 {[%clk 6:43:41.6]} 13... Qe5 {[%clk 0:43:15.6]} 14. g3 {[%clk 1:49:07.7]} 14... Rhe8 {[%clk 0:29:11.7]} 15. f3 {[%clk 5:32:58.3]} 15... g5 {[%clk 2:33:13.7]} 16. a4 {[%clk 7:05:03.6]} 16... Re7 {[%clk 2:37:37.4]} 17. Nc4 {[%clk 6:59:24.4]} 17... Qc5 {[%clk 0:00:00]} 18. Qd2 {[%clk 0:00:01.6]} 18... a5 {[%clk 0:47:01.6]} 19. Qxd4 {[%clk 4:06:33.6]} 19... Qxd4 {[%clk 0:04:37.2]} 20. Rxd4 {[%clk 3:13:56.1]} 20... c6 {[%clk 0:00:00]} 21. Nxb6 {[%clk 0:00:02.2]} 21... cxb5 {[%clk 0:00:00]} 22. Nxa8 {[%clk 6:05:47.2]} 22... Kxa8 {[%clk 0:00:00]} 23. axb5 {[%clk 0:00:00.6]} 23... Rde8 {[%clk 0:10:38.8]} 24. Red1 {[%clk 4:41:53.1]} 24... g4 {[%clk 0:39:57.8]} 25. fxg4 {[%clk 5:47:09.4]} 25... Nxg4 {[%clk 0:02:12.3]} 26. Rxd7 {[%clk 5:49:47]} 26... Nxh2 {[%clk 0:00:00]} 27. c4 {[%clk 6:23:53.9]} 27... Ng4 {[%clk 0:22:50.5]} 28. Kb2 {[%clk 6:23:33.9]} 28... Nf2 {[%clk 0:20:22.9]} 29. Rd8+ {[%clk 2:58:49.4]} 29... Rxd8 {[%clk 0:00:00.1]} 30. Rxd8+ {[%clk 0:00:00.4]} 30... Kb7 {[%clk 0:02:26.5]} 31. b4 {[%clk 0:00:21]} 31... axb4 {[%clk 0:02:23.2]} 32. Kb3 {[%clk 0:02:49.1]} 32... Nxe4 {[%clk 0:01:28.9]} 33. Kxb4 {[%clk 1:19:30]} 33... Nxg3 {[%clk 0:09:47.3]} 34. c5 {[%clk 0:01:46.2]} 34... Ne4 {[%clk 0:01:17.5]} 35. Rh8 {[%clk 0:23:58.9]} 35... Nf6 {[%clk 0:27:41.1]} 36. Rf8 {[%clk 2:01:29.2]} 36... Ne4 {[%clk 0:02:31.4]} 37. Rh8 {[%clk 0:02:44.3]} 37... Nf6 {[%clk 0:01:30.6]} 1/2-1/2\n",
+    "time_control": "1/259200",
+    "end_time": 1796471326,
+    "rated": true,
+    "accuracies": {
+     "white": 95.68,
+     "black": 96.17
+    },
+    "uuid": "ed00f24c-bdb3-11f1-8feb-e4f19901000b",
+    "initial_setup": "bnrkqbnr/pppppppp/8/8/8/8/PPPPPPPP/BNRKQBNR w KQkq - 0 1",
+    "fen": "7R/1k2r2p/5n2/1PP5/1K6/8/8/8 w - - 7 38",
+    "start_time": 1790871589,
+    "time_class": "daily",
+    "rules": "chess960",
+    "white": {
+     "rating": 2244,
+     "result": "agreed",
+     "@id": "https://api.chess.com/pub/player/gm3t",
+     "username": "gm3t",
+     "uuid": "1b387798-68d5-11e4-805e-000000000000"
+    },
+    "black": {
+     "rating": 2581,
+     "result": "agreed",
+     "@id": "https://api.chess.com/pub/player/formerprodigy",
+     "username": "FormerProdigy",
+     "uuid": "83417b16-f9d4-11e8-800e-000000000000"
+    },
+    "tournament": "https://api.chess.com/pub/tournament/the-inaugural-daily-chess960-event"
+   }
+  ]
+ },
+ "lichess": [
+  {
+   "id": "zRfaoOiq",
+   "rated": true,
+   "variant": "chess960",
+   "speed": "bullet",
+   "perf": "chess960",
+   "createdAt": 1797619411821,
+   "lastMoveAt": 1797619562438,
+   "status": "outoftime",
+   "source": "lobby",
+   "players": {
+    "white": {
+     "user": {
+      "name": "emandr",
+      "flair": "smileys.cold-face",
+      "id": "emandr"
+     },
+     "rating": 2428,
+     "ratingDiff": -4
+    },
+    "black": {
+     "user": {
+      "name": "Trojanhorse2500",
+      "title": "GM",
+      "flair": "smileys.ghost",
+      "id": "trojanhorse2500"
+     },
+     "rating": 2746,
+     "ratingDiff": 4
+    }
+   },
+   "initialFen": "rnnkqrbb/pppppppp/8/8/8/8/PPPPPPPP/RNNKQRBB w KQkq - 0 1",
+   "winner": "black",
+   "moves": "e4 g5 Nc3 Nb6 Nb3 Nc6 f4 O-O-O fxg5 f6 gxf6 Bxf6 O-O-O Qh5 g3 Bxb3 axb3 Qa5 d3 Qa1+ Kd2 Qxb2 Ne2 Nb4 Rc1 Bg5+ Nf4 e5 h4 Bh6 Be3 exf4 gxf4 d5 Ke2 dxe4 Bxe4 Nxc2 Qd2 Nd4+ Ke1 Qxd2+ Bxd2 Nxb3 Rc3 Nxd2 Kxd2 Bxf4+ Kc2 Be5 Rxf8 Rxf8 Rc5 Rf2+ Kd1 Bd6 Rh5 Rf7 Ke2 Nd7 Ke3 Nf6 Rf5 Kd8 Kd4 c6 Bf3 Rf8 Be2 Nd7 Rh5 Be5+ Kc4 b5+ Kb3 Rf7 Rh6 Re7 Rxc6 Bc7 Bg4 Re3 Kc3 Rxd3+ Kxd3 Ne5+ Kd4 Nxc6+ Kc5 Ne7 Kxb5 h6 h5 Bb6 Ka6 Kc7 Be6 Kd6 Bf7 Ke5 Kb5 Kf6 Be8 Kg5 Ka6 Nf5 Bf7 Ng3 Bg6 Nxh5 Bf7 Nf4 Kb5 h5 Bxh5 Nxh5 Ka6 Nf4 Kb7 Nd5 Kc6 Nc7 Kb7 Kf5 Kc6 Ke4 Kb7 Kd3 Kc6 Kc4 Kd6 Kb4 Kc6 Ka4 Kb7 Kb5 Kb8 a5 Kc8 Bg1 Kb7 Na6 Ka8 Nb4",
+   "pgn": "[Event \"rated variant:chess960 game\"]\n[Site \"https://lichess.org/game/zRfaoOiq\"]\n[Date \"2026.12.18\"]\n[Round \"-\"]\n[White \"emandr\"]\n[Black \"Trojanhorse2500\"]\n[Result \"0-1\"]\n[GameId \"zRfaoOiq\"]\n[UTCDate \"2026.12.18\"]\n[UTCTime \"18:43:31\"]\n[WhiteElo \"2428\"]\n[BlackElo \"2746\"]\n[WhiteRatingDiff \"-4\"]\n[BlackRatingDiff \"+4\"]\n[BlackTitle \"GM\"]\n[Variant \"Chess960\"]\n[TimeControl \"60+0\"]\n[Termination \"Time forfeit\"]\n[FEN \"rnnkqrbb/pppppppp/8/8/8/8/PPPPPPPP/RNNKQRBB w KQkq - 0 1\"]\n[SetUp \"1\"]\n\n1. e4 g5 2. Nc3 Nb6 3. Nb3 Nc6 4. f4 O-O-O 5. fxg5 f6 6. gxf6 Bxf6 7. O-O-O Qh5 8. g3 Bxb3 9. axb3 Qa5 10. d3 Qa1+ 11. Kd2 Qxb2 12. Ne2 Nb4 13. Rc1 Bg5+ 14. Nf4 e5 15. h4 Bh6 16. Be3 exf4 17. gxf4 d5 18. Ke2 dxe4 19. Bxe4 Nxc2 20. Qd2 Nd4+ 21. Ke1 Qxd2+ 22. Bxd2 Nxb3 23. Rc3 Nxd2 24. Kxd2 Bxf4+ 25. Kc2 Be5 26. Rxf8 Rxf8 27. Rc5 Rf2+ 28. Kd1 Bd6 29. Rh5 Rf7 30. Ke2 Nd7 31. Ke3 Nf6 32. Rf5 Kd8 33. Kd4 c6 34. Bf3 Rf8 35. Be2 Nd7 36. Rh5 Be5+ 37. Kc4 b5+ 38. Kb3 Rf7 39. Rh6 Re7 40. Rxc6 Bc7 41. Bg4 Re3 42. Kc3 Rxd3+ 43. Kxd3 Ne5+ 44. Kd4 Nxc6+ 45. Kc5 Ne7 46. Kxb5 h6 47. h5 Bb6 48. Ka6 Kc7 49. Be6 Kd6 50. Bf7 Ke5 51. Kb5 Kf6 52. Be8 Kg5 53. Ka6 Nf5 54. Bf7 Ng3 55. Bg6 Nxh5 56. Bf7 Nf4 57. Kb5 h5 58. Bxh5 Nxh5 59. Ka6 Nf4 60. Kb7 Nd5 61. Kc6 Nc7 62. Kb7 Kf5 63. Kc6 Ke4 64. Kb7 Kd3 65. Kc6 Kc4 66. Kd6 Kb4 67. Kc6 Ka4 68. Kb7 Kb5 69. Kb8 a5 70. Kc8 Bg1 71. Kb7 Na6 72. Ka8 Nb4 0-1\n\n\n",
+   "clock": {
+    "initial": 60,
+    "increment": 0,
+    "totalTime": 60
+   }
+  },
+  {
+   "id": "n4Sg7KbO",
+   "rated": true,
+   "variant": "chess960",
+   "speed": "bullet",
+   "perf": "chess960",
+   "createdAt": 1796832048073,
+   "lastMoveAt": 1796832118670,
+   "status": "mate",
+   "source": "lobby",
+   "players": {
+    "white": {
+     "user": {
+      "name": "Trojanhorse2500",
+      "title": "GM",
+      "flair": "smileys.ghost",
+      "id": "trojanhorse2500"
+     },
+     "rating": 2738,
+     "ratingDiff": 3
+    },
+    "black": {
+     "user": {
+      "name": "Blagoslavlenny_Bogom",
+      "flair": "food-drink.pear",
+      "id": "blagoslavlenny_bogom"
+     },
+     "rating": 2415,
+     "ratingDiff": -2
+    }
+   },
+   "initialFen": "bbqnnrkr/pppppppp/8/8/8/8/PPPPPPPP/BBQNNRKR w KQkq - 0 1",
+   "winner": "white",
+   "moves": "Nf3 Nf6 b4 Ne6 Ne3 d5 Nf5 Qd7 Ne5 Qd8 c4 d4 d3 c5 Nf3 cxb4 N5xd4 Nxd4 Bxd4 Qd7 Qb2 O-O-O Qxb4 Bd6 Qa5 b6 Qa6+ Bb7 Qxa7 Qc6 Qxb6 Qd7 Qb2 g5 Bb6 g4 Nd4 e5 Nb5 Qc6 Na7+ Kd7 Nxc6 Kxc6 Bxd8 Rxd8 Qb5+ Kc7 c5 Nd7 cxd6+ Kxd6 Qxb7 Nc5 Qb6+ Kd7 Qxc5 Rc8 Qd5+ Kc7 Qxe5+ Kb7 d4 Rc6 Be4 Kc8 Bxc6 Kd8 Qc5 f6 Qd6+ Kc8 Qd7+ Kb8 Qb7#",
+   "pgn": "[Event \"rated variant:chess960 game\"]\n[Site \"https://lichess.org/game/n4Sg7KbO\"]\n[Date \"2026.12.09\"]\n[Round \"-\"]\n[White \"Trojanhorse2500\"]\n[Black \"Blagoslavlenny_Bogom\"]\n[Result \"1-0\"]\n[GameId \"n4Sg7KbO\"]\n[UTCDate \"2026.12.09\"]\n[UTCTime \"16:00:48\"]\n[WhiteElo \"2738\"]\n[BlackElo \"2415\"]\n[WhiteRatingDiff \"+3\"]\n[BlackRatingDiff \"-2\"]\n[WhiteTitle \"GM\"]\n[Variant \"Chess960\"]\n[TimeControl \"30+0\"]\n[Termination \"Normal\"]\n[FEN \"bbqnnrkr/pppppppp/8/8/8/8/PPPPPPPP/BBQNNRKR w KQkq - 0 1\"]\n[SetUp \"1\"]\n\n1. Nf3 Nf6 2. b4 Ne6 3. Ne3 d5 4. Nf5 Qd7 5. Ne5 Qd8 6. c4 d4 7. d3 c5 8. Nf3 cxb4 9. N5xd4 Nxd4 10. Bxd4 Qd7 11. Qb2 O-O-O 12. Qxb4 Bd6 13. Qa5 b6 14. Qa6+ Bb7 15. Qxa7 Qc6 16. Qxb6 Qd7 17. Qb2 g5 18. Bb6 g4 19. Nd4 e5 20. Nb5 Qc6 21. Na7+ Kd7 22. Nxc6 Kxc6 23. Bxd8 Rxd8 24. Qb5+ Kc7 25. c5 Nd7 26. cxd6+ Kxd6 27. Qxb7 Nc5 28. Qb6+ Kd7 29. Qxc5 Rc8 30. Qd5+ Kc7 31. Qxe5+ Kb7 32. d4 Rc6 33. Be4 Kc8 34. Bxc6 Kd8 35. Qc5 f6 36. Qd6+ Kc8 37. Qd7+ Kb8 38. Qb7# 1-0\n\n\n",
+   "clock": {
+    "initial": 30,
+    "increment": 0,
+    "totalTime": 30
+   }
+  },
+  {
+   "id": "NWOzhtap",
+   "rated": true,
+   "variant": "chess960",
+   "speed": "bullet",
+   "perf": "chess960",
+   "createdAt": 1795613070742,
+   "lastMoveAt": 1795613151755,
+   "status": "outoftime",
+   "source": "lobby",
+   "players": {
+    "white": {
+     "user": {
+      "name": "Rechits_Maxim",
+      "flair": "activity.soccer-ball",
+      "id": "rechits_maxim"
+     },
+     "rating": 2472,
+     "ratingDiff": -4
+    },
+    "black": {
+     "user": {
+      "name": "Trojanhorse2500",
+      "title": "GM",
+      "flair": "smileys.ghost",
+      "id": "trojanhorse2500"
+     },
+     "rating": 2733,
+     "ratingDiff": 3
+    }
+   },
+   "initialFen": "rkbqnbnr/pppppppp/8/8/8/8/PPPPPPPP/RKBQNBNR w KQkq - 0 1",
+   "winner": "black",
+   "moves": "b3 e5 Bb2 d6 g3 f5 Bg2 Ngf6 e3 e4 Ne2 d5 d3 Nd6 dxe4 dxe4 Qd2 Be7 c4 Be6 Nc2 Nf7 Qxd8+ Rxd8 Ncd4 Bd7 O-O c5 Nb5 a6 Nbc3 Bc6 Rfd1 Kc7 h3 Ne5 Nf4 Nd3 Nxd3 exd3 Bxc6 Kxc6 f3 Rd7 Kf2 Rad8 e4 fxe4 Nxe4 Nxe4+ fxe4 Bg5 h4 Bh6 g4 Bf4 Kf3 Rf7 Kg2 Be3 Rf1 Rxf1 Rxf1 d2 Rd1 Rf8 Bc3 Rf2+ Kg3 b5 cxb5+ axb5 Bxd2 Rxd2 Re1 Bf2+ Kf4 Bxe1 e5 Bxh4 e6 Be7 Kf5 Rd6 g5 Rd5+ Ke4 Rxg5 b4 Rh5 bxc5 Rh4+ Kf5 Rb4 a3 g6+ Ke5 Rc4 a4 Rxc5+ Ke4 bxa4 Kd3 Kd6 Ke4 Re5+ Kd3 Kxe6 Kd4 Re4+ Kxe4 Bf8 Kd4 Kf7 Kc3 g5 Kb2 h5 Ka2 Bg7",
+   "pgn": "[Event \"rated variant:chess960 game\"]\n[Site \"https://lichess.org/game/NWOzhtap\"]\n[Date \"2026.11.25\"]\n[Round \"-\"]\n[White \"Rechits_Maxim\"]\n[Black \"Trojanhorse2500\"]\n[Result \"0-1\"]\n[GameId \"NWOzhtap\"]\n[UTCDate \"2026.11.25\"]\n[UTCTime \"13:24:30\"]\n[WhiteElo \"2472\"]\n[BlackElo \"2733\"]\n[WhiteRatingDiff \"-4\"]\n[BlackRatingDiff \"+3\"]\n[BlackTitle \"GM\"]\n[Variant \"Chess960\"]\n[TimeControl \"30+0\"]\n[Termination \"Time forfeit\"]\n[FEN \"rkbqnbnr/pppppppp/8/8/8/8/PPPPPPPP/RKBQNBNR w KQkq - 0 1\"]\n[SetUp \"1\"]\n\n1. b3 e5 2. Bb2 d6 3. g3 f5 4. Bg2 Ngf6 5. e3 e4 6. Ne2 d5 7. d3 Nd6 8. dxe4 dxe4 9. Qd2 Be7 10. c4 Be6 11. Nc2 Nf7 12. Qxd8+ Rxd8 13. Ncd4 Bd7 14. O-O c5 15. Nb5 a6 16. Nbc3 Bc6 17. Rfd1 Kc7 18. h3 Ne5 19. Nf4 Nd3 20. Nxd3 exd3 21. Bxc6 Kxc6 22. f3 Rd7 23. Kf2 Rad8 24. e4 fxe4 25. Nxe4 Nxe4+ 26. fxe4 Bg5 27. h4 Bh6 28. g4 Bf4 29. Kf3 Rf7 30. Kg2 Be3 31. Rf1 Rxf1 32. Rxf1 d2 33. Rd1 Rf8 34. Bc3 Rf2+ 35. Kg3 b5 36. cxb5+ axb5 37. Bxd2 Rxd2 38. Re1 Bf2+ 39. Kf4 Bxe1 40. e5 Bxh4 41. e6 Be7 42. Kf5 Rd6 43. g5 Rd5+ 44. Ke4 Rxg5 45. b4 Rh5 46. bxc5 Rh4+ 47. Kf5 Rb4 48. a3 g6+ 49. Ke5 Rc4 50. a4 Rxc5+ 51. Ke4 bxa4 52. Kd3 Kd6 53. Ke4 Re5+ 54. Kd3 Kxe6 55. Kd4 Re4+ 56. Kxe4 Bf8 57. Kd4 Kf7 58. Kc3 g5 59. Kb2 h5 60. Ka2 Bg7 0-1\n\n\n",
+   "clock": {
+    "initial": 30,
+    "increment": 0,
+    "totalTime": 30
+   }
+  }
+ ]
+}

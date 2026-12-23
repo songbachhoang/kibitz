@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { startFen } from "./chess960";
 import { Engine, type EngineTransport } from "./uci";
 
 // A fake engine that answers the handshake and every "go" with one line and a best move.
@@ -72,6 +73,14 @@ describe("Engine.analyse", () => {
     expect(sent.filter((x) => x.startsWith("go"))).toHaveLength(2);
     expect(sent.filter((x) => x === "stop")).toHaveLength(1);
     c();
+  });
+
+  it("turns Chess960 castling on for its positions only", async () => {
+    const { engine, sent } = fake();
+    await engine.analyse(startFen(12), 14);
+    expect(sent.at(-3)).toBe("setoption name UCI_Chess960 value true");
+    await engine.analyse(START, 14);
+    expect(sent.at(-3)).toBe("setoption name UCI_Chess960 value false");
   });
 
   it("always starts a session at full strength", async () => {

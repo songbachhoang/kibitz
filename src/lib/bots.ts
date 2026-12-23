@@ -4,6 +4,7 @@
 // move only a little way ahead and pick among them: the better a move looks the likelier it is, and
 // `spread` says how forgiving that choice is. Measured against each other by scripts/bot-match.mts.
 import { Chess } from "chess.js";
+import { is960 } from "./chess960";
 import { bookGames, isBook } from "./openings";
 import { pliesBefore } from "./pgn";
 import type { Level, RatedLevel } from "./levels";
@@ -141,7 +142,7 @@ export async function botMove(engine: Engine, b: Bot, { start, moves, given = 0,
   const c = board ?? replay(start, moves);
   if (c.isGameOver()) return undefined;
   const ply = pliesBefore(start) + moves.length;
-  if (ply < Math.max(b.book, given && given + 3)) {
+  if (!is960(start) && ply < Math.max(b.book, given && given + 3)) {
     const m = bookChoice(c.fen(), random);
     if (m) return m;
   }

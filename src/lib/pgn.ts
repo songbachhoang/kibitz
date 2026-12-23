@@ -1,4 +1,5 @@
 import { Chess, type Move } from "chess.js";
+import { isPgn960, pgn960 } from "./chess960";
 import type { GameMeta } from "./types";
 
 export type ParsedGame = {
@@ -9,7 +10,7 @@ export type ParsedGame = {
 
 export function parseGame(pgn: string): ParsedGame {
   const chess = new Chess();
-  chess.loadPgn(pgn, { strict: false });
+  chess.loadPgn(pgn960(pgn), { strict: false });
   const moves = chess.history({ verbose: true });
   const fens = moves.length ? [moves[0].before, ...moves.map((m) => m.after)] : [chess.fen()];
   return { moves, fens, headers: chess.getHeaders() };
@@ -37,7 +38,7 @@ export const LICHESS_RESERVED = new Set(["analysis", "training", "practice", "tu
 function siteId(url?: string): Pick<GameMeta, "id" | "source"> | null {
   const cc = url && /chess\.com\/game\/(live|daily)\/(\d+)/.exec(url);
   if (cc) return { id: `chesscom-${cc[1]}-${cc[2]}`, source: "chesscom" };
-  const li = url && /lichess\.org\/([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?(?:[/?#]|$)/.exec(url);
+  const li = url && /lichess\.org\/(?:game\/)?([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?(?:[/?#]|$)/.exec(url);
   if (li && !LICHESS_RESERVED.has(li[1].toLowerCase())) return { id: `lichess-${li[1]}`, source: "lichess" };
   return null;
 }
@@ -68,6 +69,6 @@ export function metaFromPgn(pgn: string): GameMeta {
     blackElo: elo(h.BlackElo),
     result: h.Result ?? "*",
     endTime: Number.isNaN(t) ? Date.now() : t,
-    opening: h.Opening,
+    ...(isPgn960(pgn) ? { variant: "chess960" as const } : { opening: h.Opening }),
   };
 }

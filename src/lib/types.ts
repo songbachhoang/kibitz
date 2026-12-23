@@ -18,6 +18,8 @@ export type GameMeta = {
   endTime: number; // ms epoch
   timeClass?: string; // bullet | blitz | rapid | classical | daily
   opening?: string;
+  /** Missing for ordinary chess. */
+  variant?: "chess960";
   /** Your side, for a game played in the app. Elsewhere it comes from your username. */
   you?: Side;
   /** What a game played in the app was started from ("Italian Game"). */

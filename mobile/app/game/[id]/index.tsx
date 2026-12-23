@@ -11,6 +11,7 @@ import { getReview, startReview, useGame, type MyGame, type ReviewRun } from '@/
 import { noteReview, pickSide, useReplay, type Replay } from '@/lib/replay';
 import { BOARD_COLORS } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import { variantName } from '@lib/chess960';
 import { story, swing, type Moment } from '@lib/moments';
 import { yourOpening } from '@lib/opening-lesson';
 import { getOpeningLesson } from '@lib/opening-lessons';
@@ -23,7 +24,7 @@ import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
 import { BookOpen, ChevronRight, ListOrdered, Shapes, TriangleAlert } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
+import Chessboard, { type ChessboardRef } from '@/components/chess-board';
 
 // A game's review, opened on what mattered: how it went, and the two to four moments to replay
 // (moments.tsx). The first time, it's made here on the phone's Stockfish; the review is saved and every
@@ -156,7 +157,7 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
   const nobody = nobodys(game); // neither side is you
   const facts = [
     game.timeClass && game.timeClass[0].toUpperCase() + game.timeClass.slice(1),
-    review.opening?.name ?? game.opening,
+    review.opening?.name ?? game.opening ?? variantName(game),
     moves === 1 ? '1 move' : `${moves} moves`,
     game.from,
     game.help,

@@ -1,7 +1,7 @@
 import { BOARD_COLORS } from '@/components/puzzle-board';
 import * as React from 'react';
 import { View } from 'react-native';
-import Chessboard, { type ChessboardRef } from 'react-native-chessboard';
+import Chessboard, { type ChessboardRef } from '@/components/chess-board';
 
 type Square = Parameters<ChessboardRef['highlight']>[0]['square'];
 const NONE: string[] = [];

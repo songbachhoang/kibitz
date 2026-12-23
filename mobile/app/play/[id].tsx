@@ -1,4 +1,5 @@
 import { BoardArrows } from '@/components/board-arrows';
+import { CastleButtons } from '@/components/castle-buttons';
 import { BotChips, BotTile } from '@/components/bot-ui';
 import { Footer } from '@/components/game-ui';
 import { Button } from '@/components/ui/button';
@@ -21,7 +22,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Flag, Lightbulb, Undo2 } from 'lucide-react-native';
 import * as React from 'react';
 import { Alert, ScrollView, useWindowDimensions, View } from 'react-native';
-import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-chessboard';
+import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
 
 // A game against a bot. The game is its moves (src/lib/play.ts), saved after each of yours; the bot
 // answers whenever it's its turn. When it ends it joins your games, ready to review.
@@ -232,6 +233,7 @@ function Play({ initial }: { initial: PlayGame }) {
   const again = () => startPlay({ bot: g.bot, side: g.side, start: g.start, moves: g.moves.slice(0, g.given), from: g.from }, true);
   const piece = hint && chess.get(sq(hint.uci).from);
   const help = helpUsed(g);
+  const fen = chess.fen();
   const said = hint
     ? hint.arrow
       ? 'Follow the arrow.'
@@ -309,6 +311,7 @@ function Play({ initial }: { initial: PlayGame }) {
             <Text className={cn('font-semibold leading-6', hint && 'text-gold')} accessibilityLiveRegion="polite">
               {said}
             </Text>
+            {mine && !hinting && <CastleButtons fen={fen} onCastle={(uci) => board.current?.move(sq(uci))} />}
             {g.from?.plan && <Text className="text-sm leading-5 text-muted-foreground">{g.from.plan}</Text>}
           </Card>
         )}

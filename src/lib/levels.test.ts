@@ -30,6 +30,8 @@ describe("levels", () => {
     expect(levelFromGames([g(500, 1), g(520, 2), g(2000, 3, { timeClass: "bullet" }), g(540, 4)])).toEqual({ level: "beginner", site: "chesscom", rating: 520 });
     const black = { side: "b" as const, whiteElo: 3000 };
     expect(levelFromGames([g(0, 1, { ...black, blackElo: 1400 }), g(0, 2, { ...black, blackElo: 1450 }), g(0, 3, { ...black, blackElo: 1350 })])?.level).toBe("club");
+    // Chess960 has a rating of its own.
+    expect(levelFromGames([g(500, 1), g(2000, 2, { variant: "chess960" })])?.rating).toBe(500);
     // Only the last ten count.
     const old = Array.from({ length: 10 }, (_, i) => g(1500, i));
     const recent = Array.from({ length: 10 }, (_, i) => g(500, 100 + i));

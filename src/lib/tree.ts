@@ -1,7 +1,8 @@
 // A board where you move both sides: the moves with their side lines. It's kept as a tree (the first
 // move after each position is the main line, the others are side lines) and saved as a PGN with
 // variations, so a saved one is a game like any other: the review reads its main line.
-import { Chess, validateFen } from "chess.js";
+import { Chess } from "chess.js";
+import { checkFen, is960, pgn960, readRights } from "./chess960";
 import { bookPrefix, START_FEN } from "./openings";
 import { metaFromPgn, pliesBefore } from "./pgn";
 import type { GameMeta, Side } from "./types";
@@ -136,7 +137,7 @@ function readHeaders(pgn: string) {
 
 /** A PGN as a tree, side lines and comments included. Throws when a main-line move can't be played. */
 export function fromPgn(pgn: string): { tree: Tree; headers: Record<string, string> } {
-  const { headers, body } = readHeaders(pgn);
+  const { headers, body } = readHeaders(pgn960(pgn));
   const tree = newTree(headers.FEN ?? START_FEN);
   type Spot = { kids: TreeMove[]; fen: string };
   // One line being read: the board after its last move, that move, and where it was played from.
@@ -196,7 +197,9 @@ export function toPgn(t: Tree, headers: Record<string, string> = {}): string {
   const all: Record<string, string> = { ...headers };
   delete all.SetUp;
   delete all.FEN;
+  delete all.Variant;
   if (t.start !== START_FEN) Object.assign(all, { SetUp: "1", FEN: t.start });
+  if (is960(t.start)) all.Variant = "Chess960";
   const result = all.Result ?? "*";
   const names = [...ROSTER, ...Object.keys(all).filter((k) => !ROSTER.includes(k))];
   const head = names.map((k) => `[${k} "${(all[k] ?? (k === "Date" ? "????.??.??" : k === "Result" ? "*" : "?")).replace(/["\\]/g, "\\$&")}"]`);
@@ -232,8 +235,8 @@ const PLACEMENT = /^[pnbrqkPNBRQK1-8]+(\/[pnbrqkPNBRQK1-8]+){7}/;
 /** A position as pasted, with what's missing filled in. Throws with a readable message when it can't be played. */
 export function readFen(text: string): string {
   const [placement, turn = "w", castling = "-", ep = "-", half = "0", full = "1"] = text.trim().split(/\s+/);
-  const fen = [placement, turn, castling, ep, half, full].join(" ");
-  const check = validateFen(fen);
+  const fen = readRights([placement, turn, castling, ep, half, full].join(" "));
+  const check = checkFen(fen);
   if (!check.ok) throw new Error("That position can’t be set up. Copy the whole FEN again.");
   // Positions no game can reach stop the engine: too many pieces, or a king that could be taken.
   const count = (side: RegExp) => placement.replace(/[^a-zA-Z]/g, "").match(side)?.length ?? 0;
@@ -319,7 +322,7 @@ export function toSaved(b: Board, now: number): GameMeta {
     black: "Black",
     result,
     endTime: now,
-    opening: openingAt(b.tree, lineEnd(b.tree, [])),
+    ...(is960(b.tree.start) ? { variant: "chess960" as const } : { opening: openingAt(b.tree, lineEnd(b.tree, [])) }),
     from: b.game && !madeHere(b.game) ? `From ${b.game.white} vs ${b.game.black}` : "Both sides",
   };
 }

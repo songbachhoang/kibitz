@@ -1,4 +1,6 @@
+import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
+import { startFen } from "./chess960";
 import { START_FEN } from "./openings";
 import { parseGame } from "./pgn";
 import {
@@ -130,5 +132,32 @@ describe("saving a board", () => {
   it("keeps a pasted game's players and id", () => {
     const { tree, headers } = readPaste(`[Site "https://lichess.org/abcdefgh"]\n[White "A"]\n[Black "B"]\n[Result "0-1"]\n\n1. e4 e5 0-1`);
     expect(toSaved({ ...emptyBoard(), tree, headers, path: lineEnd(tree, []) }, now)).toMatchObject({ id: "lichess-abcdefgh", white: "A", result: "0-1" });
+  });
+
+  it("keeps a Chess960 game one, side lines and castling included", () => {
+    const start = startFen(500);
+    let b = emptyBoard(start);
+    for (let i = 0; i < 24; i++) {
+      const c = new Chess(fenAt(b.tree, b.path));
+      const ms = c.moves({ verbose: true });
+      const m = ms.find((x) => /[kq]/.test(x.flags)) ?? ms[(i * 7) % ms.length];
+      b = { ...b, ...playMove(b.tree, b.path, m.lan)! };
+    }
+    b = { ...b, ...playMove(b.tree, [], "a2a3")! };
+    const g = toSaved(b, now);
+    expect(g).toMatchObject({ variant: "chess960" });
+    expect(g.opening).toBeUndefined();
+    expect(g.pgn).toContain('[Variant "Chess960"]');
+    expect(fromPgn(g.pgn).tree).toEqual(b.tree);
+    expect(parseGame(g.pgn).fens[0]).toBe(start);
+    expect(readPaste(g.pgn).tree).toEqual(b.tree);
+  });
+
+  it("reads a pasted Chess960 position, and leaves ordinary ones alone", () => {
+    expect(readFen("rnnkqrbb/pppppppp/8/8/8/8/PPPPPPPP/RNNKQRBB w KQkq - 0 1")).toContain(" w FAfa ");
+    expect(readFen(START_FEN)).toBe(START_FEN);
+    // Rights left over after castling: nothing to castle with, so nothing changes.
+    const over = "rnbq1rk1/pppp1ppp/8/8/8/8/PPPPPPPP/RNBQK2R w KQkq - 0 1";
+    expect(readFen(over)).toBe(over);
   });
 });

@@ -20,9 +20,14 @@ Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc4
 - [x] **Both sides** (branch `both-sides`, `mobile/app/board.tsx`): move either side with Stockfish live beside it, side lines, paste a PGN or FEN,
   save and review; also from All moves and from an answered moment. Side lines are kept in the game's PGN (`src/lib/tree.ts`)
 - [x] TestFlight build 12 (bots) uploaded 2026-12-23. Checked on the iPhone simulator; not on Android
-- [ ] Chess960: play, analyse, review, and import from Chess.com and Lichess (skipped today)
+- [x] TestFlight build 13 (both sides) uploaded 2026-12-23
+- [x] **Chess960** (branch `chess960`): any of the 960 starting positions against a bot or both sides, review without opening
+      names, and import from Chess.com and Lichess. The rules are `src/lib/chess960.ts`, checked against Stockfish's move
+      counts for the starting positions; ordinary chess runs chess.js unchanged
+- [x] TestFlight build 14 (Chess960) uploaded 2026-12-23. Checked on the iPhone simulator; not on Android
+- Known: a phone that already has games only brings in Chess960 games newer than its last import
 - Known: Stockfish's rating setting starts at 1320, so easier bots choose among its candidate moves; chess.js 1.4 has
-  no Chess960 castling, so that part is ours to write (chessops, GPL-3, has it)
+  no Chess960 castling, so that part is ours
 
 ## 2026-12-23: opening lessons (approved by Bach, "build them all in parallel"; PR #29, stacks on #28, merge #28 first)
 

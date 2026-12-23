@@ -12,7 +12,7 @@ import { Chess, type Square } from 'chess.js';
 import * as Haptics from 'expo-haptics';
 import * as React from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
-import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-chessboard';
+import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
 
 // A famous game with the opening: it plays itself from one note to the next, and stops once for you to
 // find the move that was played.

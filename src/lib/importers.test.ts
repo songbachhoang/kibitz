@@ -12,8 +12,10 @@ import {
   userSide,
   type Fetch,
 } from "./importers";
-import { parseGame } from "./pgn";
+import { is960 } from "./chess960";
+import { metaFromPgn, parseGame } from "./pgn";
 import archives from "./__fixtures__/chesscom-archives.json";
+import chess960 from "./__fixtures__/chess960-games.json";
 import month from "./__fixtures__/chesscom-month.json";
 
 // Responses recorded from the public APIs on 2026-12-08 (Hikaru on Chess.com, DrNykterstein on
@@ -43,12 +45,14 @@ beforeEach(resetRateLimits);
 describe("Chess.com", () => {
   const games = parseChesscomMonth(month as never);
 
-  it("keeps standard chess only, newest first", () => {
+  it("keeps chess and Chess960, newest first", () => {
     expect(games.map((g) => g.id)).toEqual([
       "chesscom-live-189003544392",
       "chesscom-live-188957302926",
       "chesscom-live-188956866696",
+      "chesscom-live-9188463846084",
     ]);
+    expect(games.map((g) => g.variant)).toEqual([undefined, undefined, undefined, "chess960"]);
     expect(games.every((g) => g.endTime > 1.7e12)).toBe(true);
   });
 
@@ -114,12 +118,15 @@ describe("Lichess", () => {
       timeClass: "blitz",
       opening: "Polish Opening: King's Indian Variation",
     });
-    for (const g of games) expect(parseGame(g.pgn).moves.length).toBeGreaterThan(5);
+    for (const g of games) {
+      expect(parseGame(g.pgn).moves.length).toBeGreaterThan(5);
+      expect(metaFromPgn(g.pgn).id).toBe(g.id); // pasting it later finds the same game
+    }
   });
 
-  it("skips variants and games still being played", () => {
+  it("skips other variants and games still being played", () => {
     const [line] = lichessText.split("\n");
-    const variant = line.replace('"variant":"standard"', '"variant":"chess960"');
+    const variant = line.replace('"variant":"standard"', '"variant":"atomic"');
     const live = line.replace('"status":"resign"', '"status":"started"').replace('"winner":"black",', "");
     expect(parseLichessNdjson([variant, live].join("\n"))).toEqual([]);
   });
@@ -210,5 +217,37 @@ describe("which side you played", () => {
     expect(resultFor("1-0", "b")).toBe("loss");
     expect(resultFor("1/2-1/2", "b")).toBe("draw");
     expect(resultFor("*", "w")).toBeUndefined();
+  });
+});
+
+describe("Chess960 games", () => {
+  it("leaves out a game nobody moved in", () => {
+    const [g] = chess960.chesscom.games;
+    const empty = { ...g, pgn: `${g.pgn.split("\n\n")[0]}\n\n0-1` };
+    expect(parseChesscomMonth({ games: [empty] } as never)).toEqual([]);
+    const later = { ...empty, pgn: `${g.pgn.split("\n\n")[0]}\n\n12. e4 e5 0-1` }; // from a position set up at move 12
+    expect(parseChesscomMonth({ games: [later] } as never)).toHaveLength(1);
+  });
+
+  // Recorded on 2026-12-23 (FormerProdigy on Chess.com, Trojanhorse2500 on Lichess).
+  it("come in from Chess.com, castling included, to the position it says they ended in", () => {
+    const [g] = parseChesscomMonth(chess960.chesscom as never);
+    expect(g).toMatchObject({ variant: "chess960", white: "gm3t", result: "1/2-1/2" });
+    expect(g.opening).toBeUndefined();
+    const { moves, fens } = parseGame(g.pgn);
+    expect(moves.filter((m) => m.san.startsWith("O-O"))).toHaveLength(2);
+    expect(fens.at(-1)).toBe(chess960.chesscom.games[0].fen);
+  });
+
+  it("come in from Lichess, every move of them", () => {
+    const games = parseLichessNdjson(chess960.lichess.map((g) => JSON.stringify(g)).join("\n"));
+    expect(games).toHaveLength(3);
+    for (const [i, g] of games.entries()) {
+      expect(g).toMatchObject({ variant: "chess960" });
+      const { moves, fens } = parseGame(g.pgn);
+      expect(moves.map((m) => m.san)).toEqual(chess960.lichess[i].moves.split(" "));
+      expect(is960(fens[0])).toBe(true);
+      expect(metaFromPgn(g.pgn)).toMatchObject({ id: g.id, variant: "chess960" });
+    }
   });
 });

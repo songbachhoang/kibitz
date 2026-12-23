@@ -4,6 +4,7 @@
 // move) is what turns them into a reason. Every reason needs a clear difference, so a wrong reason is
 // rarer than a missing one.
 import { Chess, type PieceSymbol, type Square } from "chess.js";
+import { is960 } from "./chess960";
 import { NAME, passTurn } from "./tactics";
 
 type Color = "w" | "b";
@@ -67,9 +68,10 @@ export function features(fen: string, side: Color): Features {
   const kf = king ? fileOf(king) : -1;
   const kr = king ? rankOf(king) : -1;
   const homeRank = side === "w" ? 1 : 8;
-  const castled = !!king && kr === homeRank && (kf >= 6 || kf <= 2);
   const rights = fen.split(" ")[2] ?? "-";
-  const canCastle = side === "w" ? /[KQ]/.test(rights) : /[kq]/.test(rights);
+  const canCastle = side === "w" ? /[KQA-H]/.test(rights) : /[kqa-h]/.test(rights);
+  // A Chess960 king can start on those files: he hasn't castled while he still can.
+  const castled = !!king && kr === homeRank && (kf >= 6 || kf <= 2) && !(canCastle && is960(fen));
 
   let shield = 0;
   const openNearKing: string[] = [];
@@ -135,7 +137,9 @@ export function features(fen: string, side: Color): Features {
   const bishopPair = bishops.some((b) => (fileOf(b.square) + rankOf(b.square)) % 2 === 0) && bishops.some((b) => (fileOf(b.square) + rankOf(b.square)) % 2 === 1);
 
   const starts = side === "w" ? { n: ["b1", "g1"], b: ["c1", "f1"] } : { n: ["b8", "g8"], b: ["c8", "f8"] };
-  const undeveloped = mine.filter((p) => (p.type === "n" && starts.n.includes(p.square)) || (p.type === "b" && starts.b.includes(p.square))).length;
+  const atHome = (p: Piece) =>
+    is960(fen) ? (p.type === "n" || p.type === "b") && rankOf(p.square) === homeRank : (p.type === "n" && starts.n.includes(p.square)) || (p.type === "b" && starts.b.includes(p.square));
+  const undeveloped = mine.filter(atHome).length;
 
   let mobility: number | undefined;
   if (c.turn() === side) mobility = c.inCheck() ? undefined : c.moves().length; // in check, moves say nothing about activity

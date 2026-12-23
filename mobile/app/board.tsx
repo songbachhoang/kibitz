@@ -1,4 +1,5 @@
 import { BoardArrows } from '@/components/board-arrows';
+import { CastleButtons } from '@/components/castle-buttons';
 import { EvalBar, forBottom } from '@/components/eval-bar';
 import { Footer } from '@/components/game-ui';
 import { PlayItOut } from '@/components/play-it-out';
@@ -11,6 +12,7 @@ import { getLive, isSaved, keepBoard, openBoard, saveBoard, setLive, type OpenBo
 import { useLive } from '@/lib/live';
 import { BOARD_COLORS } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import { landing, startNumber, titleOf } from '@lib/chess960';
 import { forWhite, lineText, scoreText } from '@lib/live';
 import {
   emptyBoard,
@@ -37,7 +39,7 @@ import { usePreventRemove } from 'expo-router/react-navigation';
 import { ChevronLeft, ChevronRight, ClipboardPaste, CornerLeftUp, Plus, Save, Search, Trash2, FlipHorizontal2 } from 'lucide-react-native';
 import * as React from 'react';
 import { Alert, Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-chessboard';
+import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
 
 // Both sides: move either colour and see what Stockfish thinks. Go back and play something else and it
 // becomes a side line. Save it and it's a game like any other, review included.
@@ -85,7 +87,8 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
   const last = line.at(-1);
   const turn = fen.split(' ')[1] as Side;
   const over = React.useMemo(() => endOf(fen), [fen]);
-  const opening = React.useMemo(() => openingAt(tree, path), [tree, path]);
+  const number = React.useMemo(() => startNumber(tree.start), [tree.start]);
+  const opening = React.useMemo(() => openingAt(tree, path), [tree, path]) ?? (number === undefined ? undefined : titleOf(number));
   const { lines, failed } = useLive(on && !over ? fen : undefined);
   const next = kidsAt(tree, path)[0];
   const dirty = tree.kids.length > 0 && tree !== saved;
@@ -97,8 +100,9 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
     shown.current = { fen, length: path.length };
     if (was.fen === fen) return;
     const move = last ? squares(last.uci) : null;
-    board.current?.resetBoard(fen, { lastMove: move, slide: move && path.length === was.length + 1 ? move : undefined });
-  }, [fen, last, path.length]);
+    const forward = move && path.length === was.length + 1;
+    board.current?.resetBoard(fen, { lastMove: move, slide: forward ? { ...move, to: landing(fenAt(tree, path.slice(0, -1)), last!.uci) } : undefined });
+  }, [fen, last, tree, path]);
 
   // Kept as you go: "Both sides" opens on it again. Not when it was opened from a game, which would take
   // the place of the board you left there: that one asks before it closes instead.
@@ -232,6 +236,8 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
             <Text className="text-sm text-muted-foreground">Stockfish is looking…</Text>
           )}
         </View>
+
+        {!over && <CastleButtons fen={fen} onCastle={play} />}
 
         <Card className="gap-1 px-3 py-3">
           {opening && <Text className="px-1.5 text-xs font-bold text-muted-foreground">{opening}</Text>}

@@ -27,6 +27,12 @@ export function openBoard({ game, ply, side, fen }: OpenBoard): Board | undefine
   }
 }
 
+/** Whether the board "Both sides" would open on has moves that aren't saved. */
+export function hasUnsaved() {
+  const b = openBoard({});
+  return !!b && b.tree.kids.length > 0 && !isSaved(b);
+}
+
 export function keepBoard(b: Board) {
   Storage.setItemSync(KEY, JSON.stringify(b));
 }
