@@ -10,7 +10,7 @@ import { getBot } from '@lib/bots';
 import { LESSONS } from '@lib/opening-lessons';
 import { moveNumber, type PlayGame } from '@lib/play';
 import { router } from 'expo-router';
-import { BookOpen, Crown, Settings, Swords, X } from 'lucide-react-native';
+import { BookOpen, Crown, GitBranch, Settings, Swords, X } from 'lucide-react-native';
 import * as React from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
@@ -51,6 +51,16 @@ export default function PlayTab() {
           <Icon as={Swords} size={20} className="text-primary-foreground" />
           <Text>Play a bot</Text>
         </Button>
+      </View>
+
+      <View className="flex-row gap-2.5">
+        <Tile
+          title="Both sides"
+          detail="Move freely and see what Stockfish thinks"
+          color="#5b8cff"
+          icon={<GitBranch size={22} color="#0b1020" />}
+          onPress={() => router.push('/board')}
+        />
       </View>
 
       <View className="flex-row gap-2.5">

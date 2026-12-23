@@ -13,6 +13,8 @@ export type SearchOptions = {
   elo?: number;
   /** Moves played since `fen` (UCI), so the engine knows which positions have come up before. */
   moves?: string[];
+  /** The lines so far, each time the engine reports. */
+  onLines?: (lines: EngineLine[]) => void;
 };
 
 export type EngineTransport = {
@@ -31,6 +33,8 @@ export class Engine {
   private fail: ((e: Error) => void) | null = null;
   private dead: Error | null = null;
   private options = new Map<string, string>();
+  /** The search now running. */
+  private running: symbol | null = null;
 
   constructor(
     private transport: EngineTransport,
@@ -93,36 +97,65 @@ export class Engine {
    * the search also stops after that long, at whatever depth it has reached.
    */
   analyse(fen: string, depth: number, moveTimeMs?: number, opts: SearchOptions = {}): Promise<EngineResult> {
-    const job = this.queue.then(async () => {
-      await this.ready;
-      this.set("MultiPV", opts.multiPv ?? this.multiPv);
-      this.set("UCI_LimitStrength", !!opts.elo);
-      if (opts.elo) this.set("UCI_Elo", opts.elo);
-      const lines = new Map<number, EngineLine>();
-      let best: string | undefined;
-      this.send(`position fen ${fen}${opts.moves?.length ? ` moves ${opts.moves.join(" ")}` : ""}`);
-      await this.waitFor(
-        "bestmove",
-        () => this.send(`go depth ${depth}${moveTimeMs ? ` movetime ${Math.round(moveTimeMs)}` : ""}`),
-        (line) => {
-          if (line.startsWith("bestmove")) {
-            const m = line.split(" ")[1];
-            best = m && m !== "(none)" ? m : undefined;
-            return;
-          }
-          if (!line.startsWith("info") || !line.includes(" pv ") || /bound/.test(line)) return;
-          const d = Number(/ depth (\d+)/.exec(line)?.[1] ?? 0);
-          const k = Number(/ multipv (\d+)/.exec(line)?.[1] ?? 1);
-          const cp = / score cp (-?\d+)/.exec(line);
-          const mate = / score mate (-?\d+)/.exec(line);
-          const pv = line.split(" pv ")[1].trim().split(/\s+/);
-          lines.set(k, { depth: d, pv, cp: cp ? Number(cp[1]) : undefined, mate: mate ? Number(mate[1]) : undefined });
-        },
-      );
-      return { lines: [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l), best };
-    });
+    const job = this.queue.then(() => this.search(fen, depth, moveTimeMs, opts));
     this.queue = job.catch(() => undefined);
     return job;
+  }
+
+  private async search(fen: string, depth: number, moveTimeMs: number | undefined, opts: SearchOptions, cancelled?: () => boolean): Promise<EngineResult> {
+    await this.ready;
+    if (cancelled?.()) return { lines: [] };
+    this.set("MultiPV", opts.multiPv ?? this.multiPv);
+    this.set("UCI_LimitStrength", !!opts.elo);
+    if (opts.elo) this.set("UCI_Elo", opts.elo);
+    const lines = new Map<number, EngineLine>();
+    const sorted = () => [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l);
+    let best: string | undefined;
+    this.send(`position fen ${fen}${opts.moves?.length ? ` moves ${opts.moves.join(" ")}` : ""}`);
+    await this.waitFor(
+      "bestmove",
+      () => this.send(`go depth ${depth}${moveTimeMs ? ` movetime ${Math.round(moveTimeMs)}` : ""}`),
+      (line) => {
+        if (line.startsWith("bestmove")) {
+          const m = line.split(" ")[1];
+          best = m && m !== "(none)" ? m : undefined;
+          return;
+        }
+        if (!line.startsWith("info") || !line.includes(" pv ") || /bound/.test(line)) return;
+        const d = Number(/ depth (\d+)/.exec(line)?.[1] ?? 0);
+        const k = Number(/ multipv (\d+)/.exec(line)?.[1] ?? 1);
+        const cp = / score cp (-?\d+)/.exec(line);
+        const mate = / score mate (-?\d+)/.exec(line);
+        const pv = line.split(" pv ")[1].trim().split(/\s+/);
+        lines.set(k, { depth: d, pv, cp: cp ? Number(cp[1]) : undefined, mate: mate ? Number(mate[1]) : undefined });
+        opts.onLines?.(sorted());
+      },
+    );
+    return { lines: sorted(), best };
+  }
+
+  /**
+   * Live analysis: reports as the search goes deeper, until the returned function is called. Watching
+   * another position right after is fine: the first search ends at once, or never starts.
+   */
+  watch(fen: string, depth: number, moveTimeMs: number, opts: { multiPv: number; onLines: (lines: EngineLine[]) => void; onFail?: () => void }): () => void {
+    const id = Symbol();
+    let stopped = false;
+    const job = this.queue.then(async () => {
+      if (stopped) return;
+      this.running = id;
+      try {
+        await this.search(fen, depth, moveTimeMs, { multiPv: opts.multiPv, onLines: (l) => !stopped && opts.onLines(l) }, () => stopped);
+      } finally {
+        this.running = null;
+      }
+    });
+    this.queue = job.catch(() => !stopped && opts.onFail?.());
+    return () => {
+      if (stopped) return;
+      stopped = true;
+      if (this.running === id && !this.dead) this.send("stop");
+    };
   }
 
   terminate() {

@@ -46,6 +46,34 @@ describe("Engine.analyse", () => {
     expect(sent.slice(from)).toEqual(expect.arrayContaining(["setoption name MultiPV value 2", "setoption name UCI_LimitStrength value false"]));
   });
 
+  it("reports live, and stops when you look at another position", async () => {
+    const sent: string[] = [];
+    let out: (l: string) => void = () => {};
+    const engine = new Engine({
+      send: (c) => {
+        sent.push(c);
+        const say = c === "uci" ? "uciok" : c === "isready" ? "readyok" : c === "stop" ? "bestmove e2e4" : c.startsWith("go") ? "info depth 9 multipv 1 score cp 31 pv e2e4" : "";
+        if (say) queueMicrotask(() => out(say));
+      },
+      onLine: (cb) => (out = cb),
+      onFail: () => {},
+      close: () => {},
+    });
+    const seen: string[] = [];
+    const look = (name: string) => engine.watch(START, 30, 9000, { multiPv: 3, onLines: (l) => seen.push(`${name} ${l[0].pv[0]}`) });
+    const rest = () => new Promise((r) => setTimeout(r, 5));
+    const a = look("a");
+    await rest();
+    a();
+    look("b")(); // passed by before it started
+    const c = look("c");
+    await rest();
+    expect(seen).toEqual(["a e2e4", "c e2e4"]);
+    expect(sent.filter((x) => x.startsWith("go"))).toHaveLength(2);
+    expect(sent.filter((x) => x === "stop")).toHaveLength(1);
+    c();
+  });
+
   it("always starts a session at full strength", async () => {
     const { engine, sent } = fake();
     await engine.analyse(START, 14);

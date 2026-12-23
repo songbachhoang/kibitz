@@ -2,6 +2,7 @@ import { createNativeEngine, engineKind } from '@/engine/native-engine';
 import { refreshNotes, reviewGame } from '@lib/analysis';
 import { fetchGames, resultFor, SITE_NAME, userSide, type Site, type Usernames } from '@lib/importers';
 import { levelFromGames, settleLevel, type Level } from '@lib/levels';
+import { sameMainLine } from '@lib/tree';
 import type { GameMeta, Review, Side } from '@lib/types';
 import Storage from 'expo-sqlite/kv-store';
 import * as React from 'react';
@@ -146,6 +147,8 @@ const SAMPLES: MyGame[] = SAMPLE_GAMES.map((g) => ({ ...g, reviewed: false }));
 const sampleReviews = new Map<string, Review>();
 export const isSample = (id: string) => !getGame(id) && SAMPLES.some((g) => g.id === id);
 
+export const findGame = (id: string) => getGame(id) ?? SAMPLES.find((g) => g.id === id);
+
 /** One of your games, or a sample game. */
 export function useGame(id: string): MyGame | undefined {
   return useMyGames().find((g) => g.id === id) ?? SAMPLES.find((g) => g.id === id);
@@ -186,6 +189,19 @@ export function addGames(list: GameMeta[]): GameMeta[] {
   });
   if (added.length) changed();
   return added;
+}
+
+/**
+ * Saves a game from the analysis board. One that's here already gets its side lines, and keeps its
+ * review as long as its own moves are the same.
+ */
+export function putGame(g: GameMeta) {
+  const row = db.getFirstSync<{ meta: string }>('SELECT meta FROM games WHERE id = ?', g.id);
+  if (!row) return void addGames([g]);
+  const old = JSON.parse(row.meta) as GameMeta;
+  if (sameMainLine(old.pgn, g.pgn)) db.runSync('UPDATE games SET meta = ? WHERE id = ?', JSON.stringify({ ...old, pgn: g.pgn }), g.id);
+  else db.runSync('UPDATE games SET meta = ?, end_time = ?, review = NULL, summary = NULL WHERE id = ?', JSON.stringify(g), g.endTime, g.id);
+  changed();
 }
 
 /** Takes a game out again (one played in the app that you went on with after its end). */

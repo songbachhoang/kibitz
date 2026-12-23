@@ -5,6 +5,7 @@ import { PlayItOut } from '@/components/play-it-out';
 import { ScenarioButton, ScenarioCard, useScene } from '@/components/scenario';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { createNativeEngine } from '@/engine/native-engine';
 import { MOVE_COLOR } from '@/lib/move-badge';
@@ -27,9 +28,10 @@ import type { PositionEval } from '@lib/types';
 import type { Engine } from '@lib/uci';
 import { Chess, type Square } from 'chess.js';
 import * as Haptics from 'expo-haptics';
-import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { GitBranch } from 'lucide-react-native';
 import * as React from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Chessboard, { type ChessboardRef, type MoveResult } from 'react-native-chessboard';
 
 // The moments of a review, one at a time: the position before your move, your try at a better one
@@ -81,7 +83,13 @@ function Moments({ replay, at, fresh }: { replay: Replay; at: number; fresh: boo
 
   return (
     <View className="flex-1">
-      <Stack.Screen options={{ title: m ? `Moment ${i + 1} of ${moments.length}` : 'One thing to take away' }} />
+      <Stack.Screen
+        options={{
+          title: m ? `Moment ${i + 1} of ${moments.length}` : 'One thing to take away',
+          // Once it's answered: the board shows the best move.
+          headerRight: m && grades[m.ply] ? () => <TryHere replay={replay} moment={m} /> : undefined,
+        }}
+      />
       <View className="px-4 pb-3 pt-1">
         <RunBar done={i + (m && grades[m.ply] ? 1 : 0)} total={moments.length} />
       </View>
@@ -106,19 +114,36 @@ function Moments({ replay, at, fresh }: { replay: Replay; at: number; fresh: boo
   );
 }
 
+/** Opens the position on the board where you move both sides. */
+function TryHere({ replay, moment }: { replay: Replay; moment: Moment }) {
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/board', params: { game: replay.game.id, ply: String(moment.ply - 1), side: replay.side } })}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel="Try other moves here"
+      className="px-2">
+      <Icon as={GitBranch} size={22} className="text-foreground" />
+    </Pressable>
+  );
+}
+
 /**
  * The phone's Stockfish for judging tries, started with the screen so the first one doesn't wait for
  * it. Null when it can't answer: the try is then neither right nor wrong.
  */
 function useTryEngine() {
   const engine = React.useRef<Engine | null>(null);
-  React.useEffect(() => {
-    engine.current = createNativeEngine(1);
-    return () => {
-      engine.current?.terminate();
-      engine.current = null;
-    };
-  }, []);
+  // Held only while this screen is in front: the board and the bot, opened from here, use it too.
+  useFocusEffect(
+    React.useCallback(() => {
+      engine.current = createNativeEngine(1);
+      return () => {
+        engine.current?.terminate();
+        engine.current = null;
+      };
+    }, [])
+  );
   return React.useCallback(async (fen: string): Promise<PositionEval | null> => {
     const e = engine.current;
     if (!e) return null;

@@ -16,6 +16,7 @@ import { yourOpening } from '@lib/opening-lesson';
 import { getOpeningLesson } from '@lib/opening-lessons';
 import { moveLabel } from '@lib/opening-trainer';
 import { parseGame } from '@lib/pgn';
+import { nobodys } from '@lib/tree';
 import type { Review, Side } from '@lib/types';
 import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
@@ -151,10 +152,12 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
   const moveNo = (m: Moment) => m.fen.split(' ')[5];
   const open = (m: Moment, fresh?: boolean) =>
     router.push({ pathname: '/game/[id]/moments', params: { id: game.id, at: String(m.ply), ...(fresh && { fresh: '1' }) } });
+  const moves = Math.ceil(review.moves.length / 2);
+  const nobody = nobodys(game); // neither side is you
   const facts = [
     game.timeClass && game.timeClass[0].toUpperCase() + game.timeClass.slice(1),
     review.opening?.name ?? game.opening,
-    `${Math.ceil(review.moves.length / 2)} moves`,
+    moves === 1 ? '1 move' : `${moves} moves`,
     game.from,
     game.help,
   ];
@@ -166,7 +169,7 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
           <View className="flex-row gap-2">
             {(['w', 'b'] as const).map((s) => (
               <Button key={s} size="sm" variant={side === s ? 'secondary' : 'ghost'} className="flex-1" onPress={() => pickSide(game.id, s)}>
-                <Text numberOfLines={1}>{names.w === COLOR.w && names.b === COLOR.b ? `${COLOR[s]}’s side` : `I was ${names[s]}`}</Text>
+                <Text numberOfLines={1}>{nobody ? `${COLOR[s]}’s side` : `I was ${names[s]}`}</Text>
               </Button>
             ))}
           </View>
@@ -174,7 +177,11 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
 
         <View className="gap-1">
           <Text className="text-3xl font-black tracking-tight" accessibilityRole="header">
-            {lesson.result === 'unfinished' ? RESULT.unfinished : `${RESULT[lesson.result]} as ${COLOR[side]}`}
+            {lesson.result === 'unfinished'
+              ? RESULT.unfinished
+              : nobody
+                ? RESULT[lesson.result].replace('You', COLOR[side])
+                : `${RESULT[lesson.result]} as ${COLOR[side]}`}
           </Text>
           <Text className="text-sm font-semibold text-muted-foreground" numberOfLines={2}>
             {facts.filter(Boolean).join(' · ')}
@@ -188,7 +195,7 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
                 <AccuracyRing value={review.accuracy[s] ?? 0} size={52} stroke={5} />
                 <View className="flex-1">
                   <Text className="font-extrabold" numberOfLines={1}>
-                    {s === side ? 'You' : names[s]}
+                    {s === side && !nobody ? 'You' : names[s]}
                   </Text>
                   <Text className="text-xs text-muted-foreground">accuracy</Text>
                 </View>
