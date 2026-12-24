@@ -222,8 +222,13 @@ Bach also asked for the strongest engine possible.
       file through the share sheet (iCloud Drive, Google Drive, a message) and is restored in Settings or
       on the first-run screen, on iPhone or Android (2026-12-23). Restoring joins the file with what's on
       the phone. Left out: engine evals, today's plan, unsaved Both sides moves, reminder permission.
-- [ ] **Share without a server:** on-device image card + PGN; short games ride inside a deep link;
-      the only hosted thing is the static app-link file.
+- [ ] **Share without a server:** on-device image card + PGN; the whole game rides inside a link;
+      only a static page and the app-link files are hosted.
+      Plan with card samples: https://claude.ai/artifact/5SKCvdHoRKd5TSGevV5v82
+  - [x] Link format (`src/lib/share-link.ts`, 2026-12-24): any game fits, a 43-move one is 134 characters.
+        It sits after the "#", so whoever hosts the page never gets it.
+  - [ ] Waiting on Bach: the card's look, and whether `matewise.app` (registered 2026-12-23) is his.
+  - [ ] Card, share screen, opening a link in the app, the page for friends without it
 - [x] **Retention without a server:** local scheduled reminders, background check for new games
       (2026-12-08, below), spaced repetition of your own mistakes and the bundled CC0 Lichess puzzles
       (lesson slice 2).
