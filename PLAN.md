@@ -30,6 +30,7 @@ Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc4
       the clock and with its keyboard, buttons no longer read as disabled, reminder icon and categories, "iOS" in Settings, cut-off
       greeting. A 60-position review took about 10 s there. Still open: a real mid-range phone
 - [x] TestFlight build 15 (the Android fixes; iPhone looks the same) uploaded 2026-12-23
+- [x] TestFlight build 16 (backup and restore, PR #34) uploaded 2026-12-23. Still open: a restore on a real iPhone and Android phone
 - Known: a phone that already has games only brings in Chess960 games newer than its last import
 - Known: Stockfish's rating setting starts at 1320, so easier bots choose among its candidate moves; chess.js 1.4 has
   no Chess960 castling, so that part is ours
@@ -217,8 +218,10 @@ Bach also asked for the strongest engine possible.
       on-device model was tried in slice 3 and not shipped (see the lesson slices below).
 - [x] **Cache evals per position** on the phone (SQLite), so a re-review is instant (2026-12-08, see
       "your own games on the phone" below).
-- [ ] **No accounts, no server copy:** games re-import from Chess.com/Lichess; Fix-it record and
-      progress back up as a file to iCloud Drive / Google Drive.
+- [x] **No accounts, no server copy:** games re-import from Chess.com/Lichess; progress backs up as a
+      file through the share sheet (iCloud Drive, Google Drive, a message) and is restored in Settings or
+      on the first-run screen, on iPhone or Android (2026-12-23). Restoring joins the file with what's on
+      the phone. Left out: engine evals, today's plan, unsaved Both sides moves, reminder permission.
 - [ ] **Share without a server:** on-device image card + PGN; short games ride inside a deep link;
       the only hosted thing is the static app-link file.
 - [x] **Retention without a server:** local scheduled reminders, background check for new games

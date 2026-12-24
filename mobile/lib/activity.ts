@@ -1,3 +1,4 @@
+import type { Recent, RecentKind } from '@lib/backup';
 import Storage from 'expo-sqlite/kv-store';
 import * as React from 'react';
 import { dayOf } from './streak-math';
@@ -9,9 +10,7 @@ const DONE = 'matewise:done-today';
 const RECENT = 'matewise:recent';
 const KEEP = 8;
 
-/** Something you opened that can be picked up again; Home reads its progress from the stores. */
-export type RecentKind = 'theme' | 'easy' | 'endgame' | 'trap' | 'drill' | 'opening';
-export type Recent = { kind: RecentKind; id: string; at: number };
+export type { Recent, RecentKind };
 
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => {
@@ -61,4 +60,6 @@ export function noteOpened(kind: RecentKind, id: string) {
 }
 
 const NO_RECENT: Recent[] = [];
-export const useRecent = () => React.useSyncExternalStore(subscribe, () => snap<Recent[]>(RECENT, NO_RECENT));
+export const getRecent = () => snap<Recent[]>(RECENT, NO_RECENT);
+export const setRecent = (list: Recent[]) => write(RECENT, list.slice(0, KEEP));
+export const useRecent = () => React.useSyncExternalStore(subscribe, getRecent);

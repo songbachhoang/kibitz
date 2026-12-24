@@ -56,7 +56,11 @@ export default function YouScreen() {
             <Text className="text-4xl font-black tabular-nums text-gold">{streak.count}</Text>
             <Text className="font-bold">day streak</Text>
             <Text className="text-xs text-muted-foreground">
-              {streak.today ? 'Today counts. See you tomorrow.' : streak.count ? 'Review a game or train today to keep it.' : 'Review a game or train to start one.'}
+              {streak.today
+                ? 'Today counts. See you tomorrow.'
+                : streak.count
+                  ? 'Review a game or train today to keep it.'
+                  : 'Review a game or train to start one.'}
             </Text>
           </View>
         </View>
@@ -95,7 +99,7 @@ export default function YouScreen() {
 
       <SectionTitle>More</SectionTitle>
       <Card className="gap-0 py-1">
-        <Row label="Settings" detail="Level, usernames, reminders" onPress={() => router.push('/settings')} icon={Settings} />
+        <Row label="Settings" detail="Level, usernames, reminders, backup" onPress={() => router.push('/settings')} icon={Settings} />
         <View className="mx-4 h-px bg-border" />
         <Row label="About Matewise" detail="Stockfish, licence and source" onPress={() => router.push('/about')} icon={Info} />
       </Card>

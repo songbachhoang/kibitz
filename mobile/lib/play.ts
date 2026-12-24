@@ -1,6 +1,7 @@
 import { useLevelInfo } from '@/lib/level';
 import { addGames, removeGame } from '@/lib/my-games';
 import { recordActivity } from '@/lib/streak';
+import type { PlayPrefs } from '@lib/backup';
 import { firstBot, getBot, type Bot } from '@lib/bots';
 import { newGame, toMeta, worthKeeping, yourMoves, type PlayGame } from '@lib/play';
 import type { Side } from '@lib/types';
@@ -13,11 +14,12 @@ import * as React from 'react';
 
 const GAMES = 'matewise:playing';
 const PREFS = 'matewise:play-prefs';
-const KEEP = 12;
+/** Unfinished games kept. */
+export const KEEP = 12;
 
 export type PlaySide = Side | 'random';
 /** What you chose last. No bot until you pick one: the first follows your rating. */
-type Prefs = { bot?: string; side?: PlaySide };
+type Prefs = PlayPrefs;
 
 /** The side you get: drawn now when you chose random. */
 export const drawSide = (s: PlaySide): Side => (s === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : s);
@@ -47,6 +49,8 @@ function store(next: PlayGame[]) {
   listeners.forEach((l) => l());
 }
 
+export const getUnfinished = list;
+export const setUnfinished = store;
 /** Unfinished games, the last played first. */
 export const useUnfinished = () => React.useSyncExternalStore(subscribe, list);
 export const getPlay = (id: string) => fresh.get(id) ?? list().find((g) => g.id === id);
@@ -81,7 +85,7 @@ export function reopenPlay(g: PlayGame) {
   savePlay(g);
 }
 
-const getPrefs = () => (prefs ??= load<Prefs>(PREFS, {}));
+export const getPrefs = () => (prefs ??= load<Prefs>(PREFS, {}));
 export function setPrefs(patch: Prefs) {
   prefs = { ...getPrefs(), ...patch };
   Storage.setItemSync(PREFS, JSON.stringify(prefs));

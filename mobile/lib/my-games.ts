@@ -1,8 +1,9 @@
 import { createNativeEngine, engineKind } from '@/engine/native-engine';
 import { refreshNotes, reviewGame } from '@lib/analysis';
+import { joinIdentity, switches, type Identity, type SavedGame } from '@lib/backup';
 import { fetchGames, resultFor, SITE_NAME, userSide, type Site, type Usernames } from '@lib/importers';
 import { levelFromGames, settleLevel, type Level } from '@lib/levels';
-import { sameMainLine } from '@lib/tree';
+import { joinLines, sameMainLine } from '@lib/tree';
 import type { GameMeta, Review, Side } from '@lib/types';
 import Storage from 'expo-sqlite/kv-store';
 import * as React from 'react';
@@ -29,8 +30,8 @@ export type Account = Usernames & {
   newGames?: boolean;
   /** The level your rating gives, as of the last sync. */
   ratedLevel?: Level;
-  /** A level picked in Settings, over the rating's. */
-  levelPick?: Level;
+  /** A level picked in Settings, over the rating's. null: back to the rating's after a pick. */
+  levelPick?: Level | null;
   /** The answer to "how well do you know chess?", which the app used to ask. Counts only without a rating. */
   level?: Level | 'auto';
   /** Started without a Chess.com or Lichess account ("I don't have an account yet"). */
@@ -128,9 +129,7 @@ function toGame(r: Row, a: Account): MyGame {
 export function listGames(): MyGame[] {
   if (!games) {
     const a = getAccount();
-    games = db
-      .getAllSync<Row>('SELECT meta, summary, review IS NOT NULL AS reviewed FROM games ORDER BY end_time DESC')
-      .map((r) => toGame(r, a));
+    games = db.getAllSync<Row>('SELECT meta, summary, review IS NOT NULL AS reviewed FROM games ORDER BY end_time DESC').map((r) => toGame(r, a));
   }
   return games;
 }
@@ -208,6 +207,68 @@ export function putGame(g: GameMeta) {
 export function removeGame(id: string) {
   db.runSync('DELETE FROM games WHERE id = ?', id);
   changed();
+}
+
+/** Every game and review as stored, for a backup. */
+export const storedGames = () => db.getAllSync<{ meta: string; review: string | null }>('SELECT meta, review FROM games ORDER BY end_time DESC');
+
+/**
+ * Adds a backup's usernames, games and reviews. A site where the backup has another username than the
+ * phone changes to it, and the phone's games from there go, as when you change it in Settings. A game
+ * that's here already gets the side lines and the review it doesn't have.
+ */
+export function restoreGames(identity: Identity, list: SavedGame[]) {
+  const a = getAccount();
+  const next = joinIdentity(a, identity);
+  const lastSync = { ...a.lastSync };
+  for (const site of SITES) if (next[site]?.toLowerCase() !== a[site]?.toLowerCase()) delete lastSync[site];
+  const restored = { ...a, ...next, lastSync };
+  db.withTransactionSync(() => {
+    for (const site of switches(a, identity)) db.runSync('DELETE FROM games WHERE source = ?', site);
+    for (const { meta, review } of list) {
+      const stored = review ? [JSON.stringify(review), JSON.stringify(summarize(review))] : [null, null];
+      const added = db.runSync(
+        'INSERT OR IGNORE INTO games (id, source, end_time, meta, review, summary, added) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        meta.id,
+        meta.source,
+        meta.endTime,
+        JSON.stringify(meta),
+        ...stored,
+        Date.now()
+      );
+      if (added.changes) continue;
+      const row = db.getFirstSync<{ meta: string; reviewed: number }>('SELECT meta, review IS NOT NULL AS reviewed FROM games WHERE id = ?', meta.id);
+      if (!row) continue;
+      const here = JSON.parse(row.meta) as GameMeta;
+      const j = joinGame(here, meta);
+      if (!j) continue;
+      if (j.game !== here) db.runSync('UPDATE games SET meta = ?, end_time = ? WHERE id = ?', JSON.stringify(j.game), j.game.endTime, meta.id);
+      // A review is of the game's own moves: the phone's stays while those are the same.
+      if (row.reviewed && !j.longer) continue;
+      if (j.longer || review) db.runSync('UPDATE games SET review = ?, summary = ? WHERE id = ?', ...(j.same ? stored : [null, null]), meta.id);
+    }
+    // Together with the games, so a restore that fails leaves both as they were.
+    Storage.setItemSync(ACCOUNT, JSON.stringify(restored));
+  });
+  account = restored;
+  changed();
+}
+
+/**
+ * The phone's version of a game with what the backup's adds. `longer`: its own moves go on further now;
+ * `same`: they're the backup's. Undefined when the moves can't be compared: the phone's stays.
+ */
+function joinGame(here: GameMeta, theirs: GameMeta): { game: GameMeta; longer: boolean; same: boolean } | undefined {
+  if (here.pgn === theirs.pgn) return { game: here, longer: false, same: true };
+  try {
+    const pgn = joinLines(here.pgn, theirs.pgn);
+    if (!pgn) return { game: here, longer: false, same: sameMainLine(here.pgn, theirs.pgn) };
+    const longer = !sameMainLine(here.pgn, pgn);
+    const same = sameMainLine(pgn, theirs.pgn);
+    return { game: longer && same ? { ...theirs, pgn } : { ...here, pgn }, longer, same };
+  } catch {
+    return undefined;
+  }
 }
 
 function summarize(review: Review): GameSummary {

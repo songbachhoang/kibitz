@@ -1,3 +1,4 @@
+import type { BasicsStats, DrillStats, EndgameStats, PracticeStats, Progress, TrapStats } from '@lib/backup';
 import type { EasySet } from '@lib/easy-sets';
 import type { GameSummary } from '@lib/pattern';
 import type { LessonProgress } from '@lib/opening-lesson';
@@ -19,16 +20,7 @@ const TRAP_PROGRESS = 'kibitz:traps';
 const BASICS = 'kibitz:basics';
 const OPENING_LESSONS = 'matewise:opening-lessons';
 
-/** Trap school: per trap, whether you found the punish yourself (first try or after a miss). */
-export type TrapStats = Record<string, { found: boolean; firstTry: boolean; at: number }>;
-export type PracticeStats = Partial<Record<Theme, { solved: string[]; firstTry: number }>>;
-/** Per endgame: finished tries, the first time the goal was reached, and the fewest moves it took. */
-export type EndgameStats = Record<string, { tries: number; doneAt?: number; bestMoves?: number }>;
-/**
- * Opening drills, by line id and side ("italian:giuoco-pianissimo-canal-variation:w"). `plies`: how
- * long the line was at its last clean run (lines can grow when the book is rebuilt; see isLearned).
- */
-export type DrillStats = Record<string, { runs: number; clean: number; plies?: number }>;
+export type { BasicsStats, DrillStats, EndgameStats, PracticeStats, TrapStats };
 
 const EMPTY_DECK: Card[] = [];
 const EMPTY_GAMES: GameSummary[] = [];
@@ -58,6 +50,37 @@ function set<T>(key: string, value: T) {
   Storage.setItemSync(key, JSON.stringify(value));
   recordActivity(); // anything saved here is training done today
   cache.set(key, value);
+  listeners.forEach((l) => l());
+}
+
+/** All of it, for a backup. */
+export const getProgress = (): Progress => ({
+  deck: getDeck(),
+  lessonGames: getGames(),
+  practice: getPractice(),
+  endgames: get(ENDGAMES, EMPTY_ENDGAMES),
+  drills: get(DRILLS, EMPTY_DRILLS),
+  traps: getTraps(),
+  basics: getBasics(),
+  openings: get(OPENING_LESSONS, EMPTY_LESSONS),
+});
+
+/** Puts a restored backup in place. Not training done today, so the streak doesn't move. */
+export function setProgress(p: Progress) {
+  const all: [string, unknown][] = [
+    [DECK, p.deck],
+    [GAMES, p.lessonGames],
+    [PRACTICE, p.practice],
+    [ENDGAMES, p.endgames],
+    [DRILLS, p.drills],
+    [TRAP_PROGRESS, p.traps],
+    [BASICS, p.basics],
+    [OPENING_LESSONS, p.openings],
+  ];
+  for (const [key, value] of all) {
+    Storage.setItemSync(key, JSON.stringify(value));
+    cache.set(key, value);
+  }
   listeners.forEach((l) => l());
 }
 
@@ -136,14 +159,6 @@ export function recordTrap(id: string, outcome: 'first-try' | 'solved' | 'reveal
   set(TRAP_PROGRESS, { ...all, [id]: { found, firstTry, at: Date.now() } });
 }
 
-/**
- * The Start here path: lessons finished (with the fewest moves, for "take all the pawns" tasks) and
- * the beginners' puzzle sets, kept apart from the practice themes.
- */
-export type BasicsStats = {
-  lessons: Record<string, { at: number; moves?: number }>;
-  puzzles: Partial<Record<EasySet, { solved: string[]; firstTry: number }>>;
-};
 const EMPTY_BASICS: BasicsStats = { lessons: {}, puzzles: {} };
 
 export const getBasics = () => get(BASICS, EMPTY_BASICS);

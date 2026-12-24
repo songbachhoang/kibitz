@@ -1,4 +1,5 @@
 import { GameCard, lastAccuracies } from '@/components/game-cards';
+import { RestoreLink } from '@/components/backup';
 import { AccuracyBars, IconButton, ScreenHeader, StreakPill, Tile } from '@/components/game-ui';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -651,6 +652,7 @@ function FirstRun() {
       <Button variant="link" className="self-center px-0" onPress={() => router.push(SAMPLE_REVIEW)}>
         <Text>Try a sample game</Text>
       </Button>
+      <RestoreLink />
     </ScrollView>
   );
 }
