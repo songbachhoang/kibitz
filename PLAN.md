@@ -319,9 +319,9 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
       `SceneDelegate.swift`, no window in `AppDelegate`). Checked on the iOS 27.2 simulator: the old
       build dies with SIGTRAP; the new one launches, survives background/foreground, and deep links open the right screen both warm and from a cold start. Build 4
       carries it: on TestFlight 2026-12-08 (PR #16), confirmed launching on Bach's iPhone (iOS 27.0). **Remove the plugin when upgrading to SDK 58+** (its prebuild throws to remind you).
-- [ ] App Store 1.0.0 (build 18): listing complete in App Store Connect (2026-12-24, `docs/app-store/listing.md`). **Not submitted yet:**
-      Bach must confirm Apple's Canadian tax form (Part XX of the Income Tax Act; Matewise isn't a personal service), then submit.
-      Apple may ask for a screen recording from a real iPhone, as for other new apps on this account
+- [ ] App Store 1.0.0 (build 18): **submitted for review 2026-12-24** (`docs/app-store/listing.md`), goes live by itself once approved.
+      Apple may ask for a screen recording from a real iPhone, as for other new apps on this account: only Bach can record it.
+      Once live: set `storeUrl` for Matewise in LiveSoft's `src/sections/Apps/catalog.ts`
 - [ ] Waiting on Bach: `matewise.app` was registered on 2026-12-23, not needed now that links use LiveSoft; wider trademark
       check, Google + Expo accounts
 - [x] Icon, splash and Play feature graphic (2026-12-08): board corner with king, queen, rook and
