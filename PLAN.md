@@ -604,7 +604,7 @@ Still to do in this phase:
 ### Weeks 4–6 · Trap school
 40 common traps, taught from both sides; reviews name traps you fell for or missed; short clips.
 (Native slice 4c ships the first 19, engine-checked; see the lesson slices above.)
-- [x] **All 40 traps in** (2026-12-25, `feat/more-traps`, build 21): 21 new ones, every line checked with Stockfish 19 at
+- [x] **All 40 traps in** (merged 2026-12-25, PR #39; TestFlight build 21): 21 new ones, every line checked with Stockfish 19 at
       depth 20. "Traps in this opening" now shows on 13 opening pages (was 10).
       Greco's mate (Owen Defense) left out: it passed one engine run and failed the next. Also tried and dropped, all
       too small a mistake by the engine's count: Fried Liver (+1.3), Greco's Italian line (+1.4), 4.Ng5 Nxe4 (+1.5), Damiano
