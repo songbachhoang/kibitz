@@ -587,7 +587,13 @@ Still to do in this phase:
 - [ ] ~~Accounts + server copy of games~~ dropped 2026-12-07 (no backend; file backup instead)
 - [ ] ~~Shareable review link (needs the server copy)~~ → share card + deep link, no server
 - [ ] ~~Language-model explanations~~ → rule-based tactic explanations (see the $0 roadmap above)
-- [ ] Weighted / harmonic accuracy like Lichess; "book" moves for the first plies
+- [x] **Accuracy counted the way Lichess does** (2026-12-24, branch `feat/lichess-accuracy`, waiting for Bach's OK to
+      merge): halfway between a mean weighted by how much the game was swinging and a harmonic mean, so one blunder
+      costs a lot. Same number as Lichess for both sides in 15 analysed games (`accuracy.test.ts`; scores only, no
+      names). Numbers drop, most in games with blunders (a sample club game went from 87/89 to 44/51), so the ring turns
+      green from 80 and gold from 60. Book moves and the engine's own move count as 100. Saved reviews are counted
+      again at launch and after a restore, without the engine (60 long ones: 1.2 s on the simulator); the web does it
+      on reading. Book moves for the first plies came earlier. Not checked on Android or a real phone.
 - [x] Deploy: private repo songbachhoang/kibitz, Vercel project `kibitz` (team `on-startup-studio` since
       2026-12-14; pass `--scope on-startup-studio`, the CLI's default team is still `oss-free`), live at
       https://kibitz-lac.vercel.app (first deploy 2026-12-06 from the CLI)

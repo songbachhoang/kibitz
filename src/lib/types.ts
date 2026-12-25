@@ -88,6 +88,8 @@ export type Review = {
   notes?: number;
   moves: MoveReview[];
   accuracy: { w: number | null; b: number | null }; // null when that side made no moves
+  /** How `accuracy` was counted (see ACCURACY_VERSION); missing on reviews from before version 2. */
+  accuracyVersion?: number;
   analysedAt: number;
 };
 

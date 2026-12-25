@@ -1,5 +1,5 @@
 import { getRecent, setRecent } from '@/lib/activity';
-import { getAccount, listGames, restoreGames, storedGames, syncGames } from '@/lib/my-games';
+import { getAccount, listGames, refreshOldAccuracy, restoreGames, storedGames, syncGames } from '@/lib/my-games';
 import { getPrefs, getUnfinished, KEEP, setPrefs, setUnfinished } from '@/lib/play';
 import { getProgress, setProgress } from '@/lib/store';
 import { dayOf, getDays, setDays } from '@/lib/streak';
@@ -56,5 +56,6 @@ export function restoreBackup(b: Backup, now = Date.now()) {
     b.identity,
     b.games.filter((g) => !playing.has(g.meta.id))
   );
+  refreshOldAccuracy().catch(() => undefined); // the file may come from an older version
   syncGames({ force: true }).catch(() => undefined);
 }

@@ -1,5 +1,5 @@
 import { createNativeEngine, engineKind } from '@/engine/native-engine';
-import { refreshNotes, reviewGame } from '@lib/analysis';
+import { ACCURACY_VERSION, refreshAccuracy, refreshNotes, reviewGame } from '@lib/analysis';
 import { joinIdentity, switches, type Identity, type SavedGame } from '@lib/backup';
 import { fetchGames, resultFor, SITE_NAME, userSide, type Site, type Usernames } from '@lib/importers';
 import { levelFromGames, settleLevel, type Level } from '@lib/levels';
@@ -184,20 +184,46 @@ export function useGame(id: string): MyGame | undefined {
 }
 
 /**
- * A saved review. One saved before the current notes version gets its notes rebuilt from its evals
- * (no engine needed) and saved again, quietly: this runs while a screen renders.
+ * A saved review. One saved before the current versions gets its notes and accuracy rebuilt from its
+ * evals (no engine needed) and saved again, quietly: this runs while a screen renders.
  */
 export function getReview(id: string): Review | undefined {
   const row = db.getFirstSync<{ review: string | null; meta: string }>('SELECT review, meta FROM games WHERE id = ?', id);
   if (!row) return sampleReviews.get(id);
   if (!row.review) return undefined;
   const saved = JSON.parse(row.review) as Review;
-  const review = refreshNotes(saved, (JSON.parse(row.meta) as GameMeta).pgn);
+  const review = refreshAccuracy(refreshNotes(saved, (JSON.parse(row.meta) as GameMeta).pgn));
   if (review !== saved) {
-    db.runSync('UPDATE games SET review = ?, summary = ? WHERE id = ?', JSON.stringify(review), JSON.stringify(summarize(review)), id);
+    writeReview(id, review);
     queueMicrotask(changed); // after this render: the games list shows the new summary
   }
   return review;
+}
+
+function writeReview(id: string, review: Review) {
+  db.runSync('UPDATE games SET review = ?, summary = ? WHERE id = ?', JSON.stringify(review), JSON.stringify(summarize(review)), id);
+}
+
+/**
+ * Counts accuracy again in every review from an older version, so the games list and the averages,
+ * which only read summaries, compare like with like. Notes wait until the review is opened: rebuilding
+ * them is slow.
+ */
+export async function refreshOldAccuracy() {
+  const old = await db.getAllAsync<{ id: string }>(
+    "SELECT id FROM games WHERE review IS NOT NULL AND ifnull(json_extract(review, '$.accuracyVersion'), 1) < ?",
+    ACCURACY_VERSION
+  );
+  for (const { id } of old) {
+    await new Promise((r) => setTimeout(r, 0)); // room for taps between games
+    try {
+      const row = db.getFirstSync<{ review: string | null }>('SELECT review FROM games WHERE id = ?', id);
+      if (row?.review) writeReview(id, refreshAccuracy(JSON.parse(row.review) as Review));
+    } catch {
+      // A review that can't be read stays as it was.
+    }
+  }
+  if (old.length) changed();
 }
 
 /** Adds games not saved yet; returns the ones that were new. */

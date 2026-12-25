@@ -15,8 +15,61 @@ export function winPct(e: Pick<PositionEval, "cp" | "mate">): number {
   return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
 }
 
-export function moveAccuracy(loss: number) {
-  return Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
+// ---- Accuracy: Lichess's published method (lichess.org/page/accuracy) ----------------------------
+
+/** For accuracy, +10 is as won as it gets: slower wins from there, or missing a mate, cost nothing. */
+const accuracyWin = (e: Pick<PositionEval, "cp" | "mate">) => Math.max(winPct({ cp: -1000 }), Math.min(winPct({ cp: 1000 }), winPct(e)));
+
+/** Version of the accuracy numbers: 1 was a plain average of the moves. Older ones are counted again (`refreshAccuracy`). */
+export const ACCURACY_VERSION = 2;
+
+/** One move's accuracy (0..100) from the evals around it. The extra point allows for the engine's own noise. */
+export function moveAccuracy(before: PositionEval, after: PositionEval, color: Side) {
+  const loss = (accuracyWin(before) - accuracyWin(after)) * (color === "w" ? 1 : -1);
+  return loss <= 0 ? 100 : Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.043544 * loss) - 3.1669 + 1));
+}
+
+/**
+ * Each side's accuracy for the game: halfway between two averages of its moves. The first counts a move
+ * more when the game was swinging around it (the spread of winning chances over the moves before and at
+ * it), so holding a won game for 30 moves doesn't hide the moment that mattered. The second, a harmonic
+ * mean, lets one terrible move pull the number down. `evals` has one more entry than `moves`.
+ */
+export function gameAccuracy(moves: Pick<MoveReview, "color" | "accuracy">[], evals: PositionEval[]): Review["accuracy"] {
+  const wins = evals.map(accuracyWin);
+  const size = Math.max(2, Math.min(8, Math.floor(moves.length / 10)));
+  // The first few moves share the opening window; after that the window ends on the move's result.
+  const weights = moves.map((_, i) => {
+    const start = Math.max(0, i + 2 - size);
+    return Math.max(0.5, Math.min(12, spread(wins.slice(start, start + size))));
+  });
+  const side = (color: Side) => {
+    const mine = moves.flatMap((m, i) => (m.color === color ? [{ accuracy: m.accuracy, weight: weights[i] }] : []));
+    if (!mine.length) return null;
+    const weighted = sum(mine.map((m) => m.accuracy * m.weight)) / sum(mine.map((m) => m.weight));
+    const harmonic = mine.length / sum(mine.map((m) => 1 / Math.max(1, m.accuracy)));
+    return Math.round((weighted + harmonic) / 2);
+  };
+  return { w: side("w"), b: side("b") };
+}
+
+/** A book move, or the engine's own: never at fault, whatever the score did between searches (see classify). */
+const faultless = (cls: MoveClass, uci: string, before: PositionEval) => cls === "book" || cls === "best" || cls === "great" || before.best === uci;
+
+/** A saved review with accuracy from an older version gets it counted again from its evals: no engine, and quick. */
+export function refreshAccuracy(review: Review): Review {
+  if ((review.accuracyVersion ?? 1) >= ACCURACY_VERSION) return review;
+  const { evals } = review;
+  const moves = review.moves.map((m, i) => ({ ...m, accuracy: faultless(m.cls, m.uci, evals[i]) ? 100 : moveAccuracy(evals[i], evals[i + 1], m.color) }));
+  return { ...review, moves, accuracy: gameAccuracy(moves, evals), accuracyVersion: ACCURACY_VERSION };
+}
+
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+/** Standard deviation. */
+function spread(xs: number[]) {
+  const mean = sum(xs) / xs.length;
+  return Math.sqrt(sum(xs.map((x) => (x - mean) ** 2)) / xs.length);
 }
 
 export function classify(loss: number, isBest: boolean): MoveClass {
@@ -189,7 +242,7 @@ export function buildMoves(moves: Move[], evals: PositionEval[], bookPlies = 0, 
       winBefore,
       winAfter,
       loss: cls === "book" ? 0 : loss,
-      accuracy: cls === "book" ? 100 : moveAccuracy(loss),
+      accuracy: faultless(cls, m.lan, before) ? 100 : moveAccuracy(before, after, m.color),
       bestSan: uciToSan(before.fen, before.best),
       explanation: why ? why.text : positiveNote(cls, m, before, winBefore),
       problem: why?.problem,
@@ -197,15 +250,6 @@ export function buildMoves(moves: Move[], evals: PositionEval[], bookPlies = 0, 
       phase: phaseOf(before.fen, pliesBefore(before.fen) + 1),
     };
   });
-}
-
-function sideAccuracy(moves: MoveReview[], side: Side): number | null {
-  const xs = moves.filter((m) => m.color === side).map((m) => m.accuracy);
-  return xs.length ? Math.round(mean(xs)) : null;
-}
-
-function mean(xs: number[]) {
-  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
 }
 
 export type ReviewOptions = {
@@ -302,10 +346,8 @@ export async function reviewGame(
     threats,
     notes: NOTES_VERSION,
     moves: reviewed,
-    accuracy: {
-      w: sideAccuracy(reviewed, "w"),
-      b: sideAccuracy(reviewed, "b"),
-    },
+    accuracy: gameAccuracy(reviewed, evals),
+    accuracyVersion: ACCURACY_VERSION,
     analysedAt: Date.now(),
   };
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useSyncExternalStore } from "react";
+import { refreshAccuracy } from "./analysis";
 import { userSide } from "./importers";
 import type { GameMeta, Side, StoredGame } from "./types";
 
@@ -37,8 +38,12 @@ function notifyChange() {
 export const getSettings = () => read<Settings>(SETTINGS, {});
 export const saveSettings = (s: Settings) => write(SETTINGS, s);
 
+/** A review from an older version shows accuracy counted as today's are, so averages compare like with like. */
+const current = (g: StoredGame): StoredGame => (g.review ? { ...g, review: refreshAccuracy(g.review) } : g);
+
 export function getGame(id: string): StoredGame | undefined {
-  return read<StoredGame | undefined>(GAME + id, undefined);
+  const g = read<StoredGame | undefined>(GAME + id, undefined);
+  return g && current(g);
 }
 
 export function listGames(): StoredGame[] {
@@ -108,7 +113,7 @@ function rawItem(key: string) {
 /** undefined while rendering on the server, null if the game isn't saved in this browser. */
 export function useStoredGame(id: string): StoredGame | null | undefined {
   const raw = useSyncExternalStore(subscribe, () => rawItem(GAME + id) ?? "", () => undefined);
-  return useMemo(() => (raw === undefined ? undefined : raw ? (JSON.parse(raw) as StoredGame) : null), [raw]);
+  return useMemo(() => (raw === undefined ? undefined : raw ? current(JSON.parse(raw) as StoredGame) : null), [raw]);
 }
 
 export function useSettings(): Settings {

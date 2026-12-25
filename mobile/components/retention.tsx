@@ -1,4 +1,4 @@
-import { useAccount, syncGames } from '@/lib/my-games';
+import { refreshOldAccuracy, syncGames, useAccount } from '@/lib/my-games';
 import { registerNewGamesCheck, scheduleReminders } from '@/lib/notifications';
 import { useDeck } from '@/lib/store';
 import * as Notifications from 'expo-notifications';
@@ -9,7 +9,8 @@ import { AppState } from 'react-native';
 /**
  * Keeps the local notifications in step with the app, with no screen of its own: reschedules the
  * due-card reminders when the deck changes, keeps the background new-games check registered,
- * fetches new games when the app comes to the front, and opens the right screen from a notification.
+ * fetches new games when the app comes to the front, counts accuracy again in reviews from an older version,
+ * and opens the right screen from a notification.
  */
 export function Retention() {
   const deck = useDeck();
@@ -29,6 +30,10 @@ export function Retention() {
       if (s === 'active') syncGames().catch(() => undefined);
     });
     return () => sub.remove();
+  }, []);
+
+  React.useEffect(() => {
+    refreshOldAccuracy().catch(() => undefined);
   }, []);
 
   const response = Notifications.useLastNotificationResponse();
