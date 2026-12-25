@@ -10,6 +10,7 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { TextArea } from "@/components/base/textarea/textarea";
 import { LICHESS_RESERVED, metaFromPgn } from "@/lib/pgn";
+import { BASE_PATH } from "@/lib/site";
 import { getSettings, saveSettings, upsertImported, upsertMany, useSettings } from "@/lib/storage";
 import type { GameMeta, Source } from "@/lib/types";
 import { formatDate, useGames, userResult } from "@/lib/useGames";
@@ -19,7 +20,7 @@ type Site = Exclude<Source, "pgn" | "matewise">;
 const SITE_NAME: Record<Site, string> = { chesscom: "Chess.com", lichess: "Lichess" };
 
 async function fetchGames(path: string): Promise<GameMeta[]> {
-  const res = await fetch(path);
+  const res = await fetch(`${BASE_PATH}${path}`);
   let body: { games?: GameMeta[]; error?: string };
   try {
     body = await res.json();

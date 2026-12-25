@@ -23,7 +23,7 @@ export const TAGLINE = 'Free, unlimited chess game review that turns into lesson
 export const APP_SOURCE_URL = 'https://github.com/songbachhoang/kibitz';
 
 /** Hosted on the web demo (src/app/privacy, src/app/support); the store listing uses the same URLs. */
-export const WEB_URL = 'https://matewise-app.vercel.app';
+export const WEB_URL = 'https://www.livesoft.ca/matewise';
 export const PRIVACY_URL = `${WEB_URL}/privacy`;
 export const SUPPORT_URL = `${WEB_URL}/support`;
 
