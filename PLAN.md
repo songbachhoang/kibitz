@@ -32,6 +32,7 @@ Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc4
 - [x] TestFlight build 15 (the Android fixes; iPhone looks the same) uploaded 2026-12-23
 - [x] TestFlight build 16 (backup and restore, PR #34, merged) uploaded 2026-12-23. Still open: a restore on a real iPhone and Android phone
 - [x] TestFlight build 17 (sharing, PR #35) uploaded 2026-12-24; PR merged and the web page deployed the same day
+- [x] TestFlight build 18 (links from www.livesoft.ca, PR #36) uploaded 2026-12-24
 - Known: a phone that already has games only brings in Chess960 games newer than its last import
 - Known: Stockfish's rating setting starts at 1320, so easier bots choose among its candidate moves; chess.js 1.4 has
   no Chess960 castling, so that part is ours
@@ -235,13 +236,14 @@ Bach also asked for the strongest engine possible.
   - [x] Opening a link in the app (2026-12-24): the game on a board, or the move to find, checked by the phone's
         own Stockfish. It joins your games only when saved, and a friend's game never counts in your numbers.
   - [x] Web page `/g` for friends without the app, the iPhone app-link file and a link preview image (2026-12-24).
-        Live at https://matewise-app.vercel.app/g since 2026-12-24 (PR #35 merged the same day).
+        Live since 2026-12-24 (PR #35), now at https://www.livesoft.ca/matewise/g.
   - [x] Checked on the iPhone simulator, an Android 14 emulator and in the browser. With the page live, https links
         open build 17 on the iPhone simulator, app closed or already open. Not checked: a real phone.
-  - [ ] Links come from LiveSoft (Bach, 2026-12-24): `https://www.livesoft.ca/matewise/g#…`. LiveSoft keeps phone apps on
+  - [x] Links come from LiveSoft (Bach, 2026-12-24; live the same day, PR #36): `https://www.livesoft.ca/matewise/g#…`. LiveSoft keeps phone apps on
         www and browser games on game.livesoft.ca. This site moves under `/matewise` (`BASE_PATH`), livesoftca's
         `vercel.json` passes that folder on to it and holds the iPhone app-link file, and the old addresses forward.
-        **Go-live order:** merge livesoftca, deploy this, then upload build 18 (its links need the new address).
+        Checked live: every page, forwarding from both old addresses, and links opening build 18 on the iPhone simulator.
+        Right after an install iOS needs up to a minute before links open the app; until then they open the web page.
         Games saved in a browser at the old address don't move; the app is not affected.
   - [ ] Android https links: need the Play signing key; until then the page's button opens the app.
 - [x] **Retention without a server:** local scheduled reminders, background check for new games
