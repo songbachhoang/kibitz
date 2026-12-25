@@ -4,8 +4,9 @@
 import { Chess, type Move } from "chess.js";
 import type { EasySet } from "./easy-sets";
 
-/** Take every black pawn with your piece. Black never moves: it is always your turn again. */
-export type CollectTask = { kind: "collect"; fen: string; prompt: string };
+/** Take every black pawn with your piece. Black never moves: it is always your turn again. `best` is the
+ *  fewest moves it takes, kept here because working it out is slow on a phone (the tests check it). */
+export type CollectTask = { kind: "collect"; fen: string; prompt: string; best: number };
 /** Play one move that does what the prompt asks. */
 export type MoveTask = { kind: "move"; fen: string; prompt: string; goal: Goal; lastMove?: string };
 /** Look at the position and pick the right answer. */
@@ -30,44 +31,44 @@ export type Unit = { id: string; title: string; summary: string; items: UnitItem
 /** An easy puzzle set counts as done for the path after this many solves (of 40). */
 export const EASY_SET_DONE = 10;
 
-const collect = (fen: string, prompt = "Take all the black pawns."): CollectTask => ({ kind: "collect", fen: `${fen} w - - 0 1`, prompt });
+const collect = (fen: string, best: number, prompt = "Take all the black pawns."): CollectTask => ({ kind: "collect", fen: `${fen} w - - 0 1`, prompt, best });
 
 const PIECE_LESSONS: BasicsLesson[] = [
   {
     id: "rook",
     title: "The rook",
     idea: "The rook moves in straight lines: up, down, left or right, as far as it likes. It can't jump over anything, and it takes by landing on a piece.",
-    tasks: [collect("7k/8/p7/8/8/8/8/R6K", "Take the pawn."), collect("7k/8/p3p3/8/8/4p3/8/R6K")],
+    tasks: [collect("7k/8/p7/8/8/8/8/R6K", 1, "Take the pawn."), collect("7k/8/p3p3/8/8/4p3/8/R6K", 3)],
   },
   {
     id: "bishop",
     title: "The bishop",
     idea: "The bishop moves diagonally, as far as it likes. It stays on squares of one colour all game, so this one can only ever reach the dark squares.",
-    tasks: [collect("7k/8/8/6p1/8/8/8/2B4K", "Take the pawn."), collect("7k/4p3/8/6p1/1p6/8/8/2B4K")],
+    tasks: [collect("7k/8/8/6p1/8/8/8/2B4K", 1, "Take the pawn."), collect("7k/4p3/8/6p1/1p6/8/8/2B4K", 3)],
   },
   {
     id: "queen",
     title: "The queen",
     idea: "The queen moves like a rook and a bishop together: any straight line or diagonal, as far as it likes. She is your strongest piece, worth about nine pawns.",
-    tasks: [collect("7k/8/8/3p3p/8/8/8/3Q3K"), collect("7k/8/8/p2p4/8/8/p7/3Q3K")],
+    tasks: [collect("7k/8/8/3p3p/8/8/8/3Q3K", 2), collect("7k/8/8/p2p4/8/8/p7/3Q3K", 3)],
   },
   {
     id: "king",
     title: "The king",
     idea: "The king moves one square in any direction. He can never move onto a square the other side attacks. Kings are never taken: the game ends when one is trapped.",
-    tasks: [collect("7k/8/8/8/8/4p3/8/4K3", "Take the pawn."), collect("7k/8/8/8/8/3p1p2/8/4K3")],
+    tasks: [collect("7k/8/8/8/8/4p3/8/4K3", 2, "Take the pawn."), collect("7k/8/8/8/8/3p1p2/8/4K3", 4)],
   },
   {
     id: "knight",
     title: "The knight",
     idea: "The knight jumps in an L: two squares one way, then one square to the side. It's the only piece that can jump over others.",
-    tasks: [collect("7k/8/8/4p3/8/8/8/6NK", "Take the pawn."), collect("7k/8/5p2/8/4p3/8/8/1N5K")],
+    tasks: [collect("7k/8/8/4p3/8/8/8/6NK", 2, "Take the pawn."), collect("7k/8/5p2/8/4p3/8/8/1N5K", 3)],
   },
   {
     id: "pawn",
     title: "The pawn",
     idea: "A pawn moves straight forward one square, or two from its starting square. It never moves backwards, and it takes differently from how it moves: one square diagonally forward.",
-    tasks: [collect("7k/8/8/2p5/8/3p4/4P3/7K")],
+    tasks: [collect("7k/8/8/2p5/8/3p4/4P3/7K", 3)],
   },
   {
     id: "promotion",
@@ -220,6 +221,20 @@ export const unitOf = (lessonId: string) => UNITS.find((u) => u.items.some((i) =
 export function nextLesson(id: string): BasicsLesson | undefined {
   const i = LESSONS.findIndex((l) => l.id === id);
   return i >= 0 ? LESSONS[i + 1] : undefined;
+}
+
+// ---- Stars ------------------------------------------------------------------------------------
+
+/** The fewest moves for a lesson's "take the pawns" tasks together; 0 when it has none. */
+export const lessonBest = (lesson: BasicsLesson) => lesson.tasks.reduce((n, t) => n + (t.kind === "collect" ? t.best : 0), 0);
+
+/** Stars for a finished lesson: 3 for the shortest way, 2 for one or two moves more, 1 for getting there. 0 when
+ *  the moves weren't counted (finished before stars); undefined when the lesson has nothing to count. */
+export function lessonStars(lesson: BasicsLesson, moves?: number): number | undefined {
+  const best = lessonBest(lesson);
+  if (!best) return undefined;
+  if (moves === undefined) return 0;
+  return moves <= best ? 3 : moves <= best + 2 ? 2 : 1;
 }
 
 // ---- Rules ------------------------------------------------------------------------------------

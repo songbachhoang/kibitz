@@ -5,7 +5,7 @@ import { THEME } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { MoveReview } from '@lib/types';
 import * as Haptics from 'expo-haptics';
-import { Flame } from 'lucide-react-native';
+import { Flame, Star } from 'lucide-react-native';
 import * as React from 'react';
 import { Platform, Pressable, View, type PressableProps } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
@@ -67,6 +67,19 @@ export function StreakPill({ onPress }: { onPress?: () => void }) {
       <Flame size={18} color={lit ? night.gold : night.mutedForeground} fill={lit ? night.gold : 'transparent'} />
       <Text className={cn('font-extrabold tabular-nums', lit ? 'text-gold' : 'text-muted-foreground')}>{streak.count}</Text>
     </Pressable>
+  );
+}
+
+/** Stars won out of three, gold for the ones you have. `pop` brings them in one by one. */
+export function Stars({ count, size = 16, pop }: { count: number; size?: number; pop?: boolean }) {
+  return (
+    <View className="flex-row gap-0.5" accessible accessibilityRole="image" accessibilityLabel={`${count} of 3 stars`}>
+      {[0, 1, 2].map((i) => (
+        <Animated.View key={i} entering={pop && i < count ? ZoomIn.delay(150 + i * 180) : undefined}>
+          <Star size={size} color={i < count ? night.gold : night.mutedForeground} fill={i < count ? night.gold : 'transparent'} />
+        </Animated.View>
+      ))}
+    </View>
   );
 }
 

@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
-import { collectMoves, goalMove, judgeGoal, LESSONS, nextLesson, shortestCollect, UNITS, whiteAgain } from "./basics";
+import { collectMoves, goalMove, getLesson, judgeGoal, lessonBest, LESSONS, lessonStars, nextLesson, shortestCollect, UNITS, whiteAgain } from "./basics";
 import { CONCEPTS } from "./concepts";
 import { EASY_SETS } from "./easy-sets";
 import { ENDGAMES } from "./endgames";
@@ -20,11 +20,23 @@ describe("Start here lessons", () => {
     for (const t of tasks.filter((t) => t.kind === "collect")) {
       const best = shortestCollect(t.fen);
       expect(best, `${t.lesson}: ${t.fen}`).toBeDefined();
+      expect(t.best, `${t.lesson}: ${t.fen}`).toBe(best!.moves);
       expect(best!.moves, t.lesson).toBeGreaterThan(0);
       expect(best!.moves, t.lesson).toBeLessThanOrEqual(6);
       // The white king is never in check at the start, so every piece can move.
       expect(new Chess(t.fen).isCheck(), t.lesson).toBe(false);
     }
+  });
+
+  it("stars count a lesson's moves against the shortest way", () => {
+    const rook = getLesson("rook")!;
+    expect(lessonBest(rook)).toBe(4);
+    expect([4, 5, 6, 7, 30].map((n) => lessonStars(rook, n))).toEqual([3, 2, 2, 1, 1]);
+    // Finished before stars existed: nothing counted yet, so there are three to win.
+    expect(lessonStars(rook)).toBe(0);
+    // Nothing to count in a lesson of single moves and questions.
+    expect(lessonStars(getLesson("checkmate")!, 3)).toBeUndefined();
+    expect(LESSONS.filter((l) => lessonBest(l)).map((l) => l.id)).toEqual(["rook", "bishop", "queen", "king", "knight", "pawn"]);
   });
 
   it("a collect task never lets you take the king", () => {

@@ -294,8 +294,11 @@ and style sample: https://claude.ai/artifact/98LhrqzKEiwgFVFa8gdQ12
       stalemate lesson (quiz, the stalemate trap move, the mate), an easy puzzle, Training at
       Just starting and Club, Settings switch, library tags.
 - [ ] Not yet seen on a device: a beginner's game review (needs a username with games)
-- [ ] Not built from the plan: stars for finishing a lesson by the shortest route (each task says
-      "the shortest way" instead)
+- [x] **Stars for the piece lessons** (2026-12-24, branch `feat/lesson-stars`, waiting for Bach's OK to merge): the
+      "take all the pawns" lessons (rook, bishop, queen, king, knight, pawn) count your moves against the shortest way:
+      3 stars for the shortest, 2 for one or two more, 1 for getting there. "Show me" counts as a move. The unit list shows
+      your best; lessons finished before this show three empty stars. Kept as `moves` in `kibitz:basics`, which backups
+      already carried. A solved task now scrolls to its next button. Checked on two iPhone simulators; not on Android.
 
 ### 2026-12-08: store readiness (merged 2026-12-08, PR #9; everything short of Bach's decisions)
 

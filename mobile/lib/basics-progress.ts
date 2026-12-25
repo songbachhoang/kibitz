@@ -1,5 +1,5 @@
 import { useBasics, useEndgames, useOpeningProgress, useTraps, type BasicsStats, type EndgameStats, type TrapStats } from '@/lib/store';
-import { EASY_SET_DONE, UNITS, type Unit, type UnitItem } from '@lib/basics';
+import { EASY_SET_DONE, lessonStars, UNITS, type Unit, type UnitItem } from '@lib/basics';
 import { getConcept } from '@lib/concepts';
 import { EASY_SETS, easyPuzzles, type EasySet } from '@lib/easy-sets';
 import { ENDGAMES } from '@lib/endgames';
@@ -11,7 +11,7 @@ import * as React from 'react';
 
 // Where you are on the Start here path: each item's title, screen and whether it's done.
 
-export type ItemView = { key: string; title: string; href: Href; done: boolean; aside?: string };
+export type ItemView = { key: string; title: string; href: Href; done: boolean; aside?: string; stars?: number };
 export type UnitView = { unit: Unit; items: ItemView[]; done: number; total: number };
 export type PathView = { units: UnitView[]; next?: { unit: UnitView; item: ItemView; index: number }; done: number; total: number; finished: boolean };
 
@@ -22,8 +22,16 @@ const SET_SIZE = Object.fromEntries((Object.keys(EASY_SETS) as EasySet[]).map((s
 
 function itemView(item: UnitItem, basics: BasicsStats, endgames: EndgameStats, traps: TrapStats, openings: LessonProgress): ItemView {
   switch (item.kind) {
-    case 'lesson':
-      return { key: item.lesson.id, title: item.lesson.title, href: `/basics/lesson/${item.lesson.id}`, done: !!basics.lessons[item.lesson.id] };
+    case 'lesson': {
+      const was = basics.lessons[item.lesson.id];
+      return {
+        key: item.lesson.id,
+        title: item.lesson.title,
+        href: `/basics/lesson/${item.lesson.id}`,
+        done: !!was,
+        stars: was && lessonStars(item.lesson, was.moves),
+      };
+    }
     case 'easy': {
       const solved = basics.puzzles[item.set]?.solved.length ?? 0;
       return { key: `easy:${item.set}`, title: EASY_SETS[item.set].title, href: `/easy/${item.set}`, done: solved >= EASY_SET_DONE, aside: `${solved}/${SET_SIZE[item.set]}` };
