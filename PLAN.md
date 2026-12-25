@@ -238,7 +238,11 @@ Bach also asked for the strongest engine possible.
         Live at https://matewise-app.vercel.app/g since 2026-12-24 (PR #35 merged the same day).
   - [x] Checked on the iPhone simulator, an Android 14 emulator and in the browser. With the page live, https links
         open build 17 on the iPhone simulator, app closed or already open. Not checked: a real phone.
-  - [ ] Waiting on Bach: whether `matewise.app` (registered 2026-12-23) is his. Links use matewise-app.vercel.app until then.
+  - [ ] Links come from LiveSoft (Bach, 2026-12-24): `https://www.livesoft.ca/matewise/g#…`. LiveSoft keeps phone apps on
+        www and browser games on game.livesoft.ca. This site moves under `/matewise` (`BASE_PATH`), livesoftca's
+        `vercel.json` passes that folder on to it and holds the iPhone app-link file, and the old addresses forward.
+        **Go-live order:** merge livesoftca, deploy this, then upload build 18 (its links need the new address).
+        Games saved in a browser at the old address don't move; the app is not affected.
   - [ ] Android https links: need the Play signing key; until then the page's button opens the app.
 - [x] **Retention without a server:** local scheduled reminders, background check for new games
       (2026-12-08, below), spaced repetition of your own mistakes and the bundled CC0 Lichess puzzles
@@ -313,7 +317,7 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
       `SceneDelegate.swift`, no window in `AppDelegate`). Checked on the iOS 27.2 simulator: the old
       build dies with SIGTRAP; the new one launches, survives background/foreground, and deep links open the right screen both warm and from a cold start. Build 4
       carries it: on TestFlight 2026-12-08 (PR #16), confirmed launching on Bach's iPhone (iOS 27.0). **Remove the plugin when upgrading to SDK 58+** (its prebuild throws to remind you).
-- [ ] Waiting on Bach: register `matewise.app` (free on 2026-12-08; `.com` taken), wider trademark
+- [ ] Waiting on Bach: `matewise.app` was registered on 2026-12-23, not needed now that links use LiveSoft; wider trademark
       check, Google + Expo accounts
 - [x] Icon, splash and Play feature graphic (2026-12-08): board corner with king, queen, rook and
       knight; all images from

@@ -13,7 +13,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.matewise.ios",
-      "associatedDomains": ["applinks:matewise-app.vercel.app"],
+      "associatedDomains": ["applinks:www.livesoft.ca"],
       "infoPlist": {
         "NSPhotoLibraryAddUsageDescription": "Lets you save the picture of a game to your photos."
       },
@@ -54,7 +54,7 @@
           }
         ]
       },
-      "buildNumber": "17"
+      "buildNumber": "18"
     },
     "android": {
       "adaptiveIcon": {

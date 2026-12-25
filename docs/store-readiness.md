@@ -38,8 +38,8 @@ These block submission and only Bach can settle them.
 - [x] **Privacy policy and support URL** (live 2026-12-08, text approved by Bach):
       `https://matewise-app.vercel.app/privacy` and `/support`, served by the web demo
       (`src/app/privacy`, `src/app/support`; contact `info@livesoft.ca` in `src/lib/site.ts`). The
-      About screen links both. Move to `matewise.app` if it's registered (`WEB_URL` in
-      `mobile/lib/brand.ts`).
+      About screen links both. From build 18 they are at `https://www.livesoft.ca/matewise/privacy` and
+      `/support`; the old addresses forward there.
 - [ ] **Store category**: suggested Games → Board (primary) with Education (secondary); Bach's call.
 
 ## Done in the repo
@@ -260,9 +260,8 @@ Fields with their limits.
   > Matewise is free software (GPL-3) and uses Stockfish. Source: https://github.com/songbachhoang/kibitz
 
   Add the import line (Chess.com / Lichess usernames) once phone import ships.
-- **Support URL**, **marketing URL**, **privacy policy URL**: `https://matewise-app.vercel.app/support`,
-  `https://matewise-app.vercel.app`, `https://matewise-app.vercel.app/privacy` (move to `matewise.app`
-  once registered, and update `WEB_URL` in `mobile/lib/brand.ts`).
+- **Support URL**, **marketing URL**, **privacy policy URL**: `https://www.livesoft.ca/matewise/support`,
+  `https://www.livesoft.ca/matewise`, `https://www.livesoft.ca/matewise/privacy` (`WEB_URL` in `mobile/lib/brand.ts`).
 - **Age rating:** 4+ (App Store) / Everyone (IARC questionnaire on Play): no user content, no
   chat, no ads, no purchases.
 - **App Privacy ("nutrition label")**: likely *Data Not Collected*. **Play Data safety:** likely no

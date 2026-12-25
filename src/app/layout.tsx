@@ -11,7 +11,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
+  // The host only: Next adds the folder itself.
+  metadataBase: new URL(new URL(SITE_URL).origin),
   title: { default: "Matewise: free chess game review that teaches", template: "%s · Matewise" },
   description:
     "Unlimited free game reviews for Chess.com and Lichess games. Fix each mistake on the spot and track your patterns over months.",
