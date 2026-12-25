@@ -69,6 +69,8 @@ describe("find the move", () => {
     const line = (uci: string, cp?: number, mate?: number) => ({ pv: [uci], cp, mate, depth: 12 });
     expect(goodMoves([line("d8h4", 500), line("a7a6", 460), line("h2h8", 20)])).toEqual(["d8h4", "a7a6"]);
     expect(goodMoves([line("a1a8", undefined, 2), line("b1b8", undefined, -1)])).toEqual(["a1a8"]);
+    const every = [line("a7a6", 480), line("b7b6", 470), line("d8h4", 465), line("h2h8", 10)];
+    expect(findPuzzle("x", "fen", undefined, [line("d8h4", 500), line("a7a6", 460)], every)).toMatchObject({ line: ["d8h4"], alsoFirst: ["a7a6", "b7b6"] });
     expect(findPuzzle("x", "fen", undefined, [])).toBeUndefined();
   });
 });

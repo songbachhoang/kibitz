@@ -227,8 +227,18 @@ Bach also asked for the strongest engine possible.
       Plan with card samples: https://claude.ai/artifact/5SKCvdHoRKd5TSGevV5v82
   - [x] Link format (`src/lib/share-link.ts`, 2026-12-24): any game fits, a 43-move one is 134 characters.
         It sits after the "#", so whoever hosts the page never gets it.
-  - [ ] Waiting on Bach: the card's look, and whether `matewise.app` (registered 2026-12-23) is his.
-  - [ ] Card, share screen, opening a link in the app, the page for friends without it
+  - [x] Share screen (2026-12-24): from a review or a solved moment. Two pictures, 1080×1350: "The move" (Bach's
+        pick: your best move, or the end of the game when none stood out) and "Find the move" (a moment you've
+        solved, as a question; never shows the answer). Also a link and the moves as a PGN. With "Show player
+        names" off, the names, ratings and the game's address on its site go out nowhere.
+  - [x] Opening a link in the app (2026-12-24): the game on a board, or the move to find, checked by the phone's
+        own Stockfish. It joins your games only when saved, and a friend's game never counts in your numbers.
+  - [x] Web page `/g` for friends without the app, the iPhone app-link file and a link preview image (2026-12-24).
+        **Not live yet:** needs Bach's yes to deploy to matewise-app.vercel.app; until then links open nothing in a browser.
+  - [x] Checked on the iPhone simulator, an Android 14 emulator and in the browser. Not checked: https links opening
+        the app (needs the page live), a real phone.
+  - [ ] Waiting on Bach: whether `matewise.app` (registered 2026-12-23) is his. Links use matewise-app.vercel.app until then.
+  - [ ] Android https links: need the Play signing key; until then the page's button opens the app.
 - [x] **Retention without a server:** local scheduled reminders, background check for new games
       (2026-12-08, below), spaced repetition of your own mistakes and the bundled CC0 Lichess puzzles
       (lesson slice 2).

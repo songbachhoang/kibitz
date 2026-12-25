@@ -98,8 +98,11 @@ export function goodMoves(lines: EngineLine[]): string[] {
   return lines.filter((l) => l.pv[0] && best - winPct(l) < GOOD_ENOUGH).map((l) => l.pv[0]);
 }
 
-/** The position from a "find the move" link as a puzzle, once an engine has looked at it. */
-export function findPuzzle(id: string, fen: string, lastMove: string | undefined, lines: EngineLine[]): Puzzle | undefined {
-  const [first, ...also] = goodMoves(lines);
+/**
+ * The position from a "find the move" link as a puzzle, once an engine has looked at it: for the `best`
+ * move, and quickly at `every` move, so all the good ones count.
+ */
+export function findPuzzle(id: string, fen: string, lastMove: string | undefined, best: EngineLine[], every: EngineLine[] = []): Puzzle | undefined {
+  const [first, ...also] = new Set([...goodMoves(best), ...goodMoves(every)]);
   return first ? { id, fen, lastMove, line: [first], alsoFirst: also } : undefined;
 }

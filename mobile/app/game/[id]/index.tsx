@@ -231,7 +231,7 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
 
         {moments.length > 0 ? (
           <>
-            <SectionTitle>{toFix ? 'The moments that mattered' : 'Your best moments'}</SectionTitle>
+            <SectionTitle>{toFix ? 'The moments that mattered' : nobody ? 'The best moments' : 'Your best moments'}</SectionTitle>
             <Card className="gap-0 overflow-hidden py-0">
               {moments.map((m, i) => (
                 <MomentRow key={m.ply} moment={m} grade={tried[m.ply]} first={i === 0} onPress={() => open(m)} />

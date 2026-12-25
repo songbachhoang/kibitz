@@ -109,11 +109,11 @@ function Game({ shared, link }: { shared: Shared; link: string }) {
         </div>
       )}
       <div className="mt-8 flex flex-col gap-3">
-        <Button size="lg" href={`matewise:/${SHARE_PATH}#${link}`}>
-          Open in the Matewise app
-        </Button>
-        <Button color="secondary" size="lg" onClick={review}>
+        <Button size="lg" onClick={review}>
           Review it in this browser
+        </Button>
+        <Button color="secondary" size="lg" href={`matewise:/${SHARE_PATH}#${link}`}>
+          Have the app? Open it there
         </Button>
         <Button color="tertiary" size="lg" onClick={copy}>
           {copied ? "Copied" : "Copy the moves"}

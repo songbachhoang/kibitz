@@ -10,14 +10,14 @@ import { createNativeEngine } from '@/engine/native-engine';
 import { openGuest, type MyGame, useGame } from '@/lib/my-games';
 import { tellFrom } from '@/lib/replay';
 import { BOARD_COLORS } from '@/lib/theme';
+import { uciToSan } from '@lib/analysis';
 import { variantName } from '@lib/chess960';
 import { parseGame, pliesBefore } from '@lib/pgn';
 import type { Puzzle } from '@lib/practice';
-import { findPuzzle, goodMoves, whoWon } from '@lib/share';
+import { findPuzzle, whoWon } from '@lib/share';
 import { unpackGame, type Shared } from '@lib/share-link';
 import type { Grade } from '@lib/srs';
 import { plyLabel } from '@lib/traps';
-import { Chess, type Square } from 'chess.js';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import * as React from 'react';
@@ -61,7 +61,6 @@ function Opening({ link }: { link?: string }) {
 }
 
 const useBoardSize = () => Math.floor((useWindowDimensions().width - 32) / 8) * 8;
-const sq = (uci: string) => ({ from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square });
 
 /** What's left to do with the game, on every screen here. */
 function Next({ game }: { game: MyGame }) {
@@ -125,36 +124,32 @@ function LookAtIt({ shared, game }: { shared: Shared; game: MyGame }) {
   );
 }
 
-/** How long the phone looks at the position before you can try, and then at every other move in it. */
-const LOOK = { depth: 20, ms: 1200, lines: 3 };
-const REST = { depth: 14, ms: 2500, lines: 40 };
+/**
+ * How long the phone looks at the position before you can try: for the best move, then at every move in
+ * it, so that one as good as the best is never called wrong.
+ */
+const BEST = { depth: 20, ms: 900, lines: 3 };
+const EVERY = { depth: 14, ms: 1100, lines: 40 };
 
 /** The position as a puzzle, judged by this phone's Stockfish. Null when it can't: then there's nothing to check a try with. */
 function useFind(id: string, fen: string, lastMove?: string) {
   const [puzzle, setPuzzle] = React.useState<Puzzle | null>();
-  const have = React.useRef(false);
+  const known = puzzle !== undefined;
   useFocusEffect(
     React.useCallback(() => {
-      if (have.current) return;
-      const engine = createNativeEngine(LOOK.lines);
+      if (known) return;
+      const engine = createNativeEngine(BEST.lines);
       let live = true;
       (async () => {
-        const first = await engine.analyse(fen, LOOK.depth, LOOK.ms);
-        const found = findPuzzle(id, fen, lastMove, first.lines);
-        if (!live) return;
-        setPuzzle(found ?? null);
-        if (!found) return;
-        // Then the moves it hadn't got to: one as good as the best is never called wrong.
-        const rest = await engine.analyse(fen, REST.depth, REST.ms, { multiPv: REST.lines });
-        if (!live) return;
-        have.current = true;
-        setPuzzle({ ...found, alsoFirst: [...new Set([...(found.alsoFirst ?? []), ...goodMoves(rest.lines)])].filter((m) => m !== found.line[0]) });
-      })().catch(() => live && setPuzzle((p) => p ?? null));
+        const best = await engine.analyse(fen, BEST.depth, BEST.ms);
+        const every = await engine.analyse(fen, EVERY.depth, EVERY.ms, { multiPv: EVERY.lines });
+        if (live) setPuzzle(findPuzzle(id, fen, lastMove, best.lines, every.lines) ?? null);
+      })().catch(() => live && setPuzzle(null));
       return () => {
         live = false;
         engine.terminate();
       };
-    }, [id, fen, lastMove])
+    }, [known, id, fen, lastMove])
   );
   return puzzle;
 }
@@ -168,7 +163,7 @@ function FindIt({ shared, game }: { shared: Shared; game: MyGame }) {
   const [grade, setGrade] = React.useState<Grade>();
   const mover = played.color === 'w' ? 'White' : 'Black';
   const label = plyLabel(pliesBefore(fens[0]) + shared.ply, played.san);
-  const best = React.useMemo(() => (puzzle ? new Chess(fen).move({ ...sq(puzzle.line[0]), promotion: puzzle.line[0][4] }).san : undefined), [puzzle, fen]);
+  const best = React.useMemo(() => uciToSan(fen, puzzle?.line[0]), [puzzle, fen]);
   return (
     <>
       <Stack.Screen options={{ title: 'Find the move' }} />
