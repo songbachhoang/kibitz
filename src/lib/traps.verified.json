@@ -87,6 +87,61 @@
   },
   "best": "Nf3"
  },
+ "wayward-queen-fork": {
+  "key": "e4 e5 Qh5 g6|Qxe5+|Qe7 Qxh8|Nc6",
+  "depth": 20,
+  "before": {
+   "cp": -22
+  },
+  "after": {
+   "cp": 725
+  },
+  "best": "d6"
+ },
+ "berlin-discovered-check": {
+  "key": "e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 Re1 Nd6 Nxe5 Nxb5|Nxc6+|Be7 Nxd8|Be7",
+  "depth": 20,
+  "before": {
+   "cp": 18
+  },
+  "after": {
+   "cp": 911
+  },
+  "best": "Nxe5"
+ },
+ "exchange-ruy-h-file": {
+  "key": "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O Bg4 h3 h5 hxg4 hxg4 Nxe5|Qh4||d3",
+  "depth": 20,
+  "before": {
+   "cp": -67
+  },
+  "after": {
+   "mate": -4
+  },
+  "best": "d3"
+ },
+ "petrov-pinned-knight": {
+  "key": "e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 Nc3 Bf5|Qe2|Qe7 Nd5|Nxc3",
+  "depth": 20,
+  "before": {
+   "cp": 5
+  },
+  "after": {
+   "cp": 594
+  },
+  "best": "Nxc3"
+ },
+ "ponziani-check": {
+  "key": "e4 e5 Nf3 Nc6 c3 Nf6 d4 Nxe4 d5 Ne7 Nxe5 d6|Bb5+|c6 dxc6 bxc6 Nxc6|Ng6",
+  "depth": 20,
+  "before": {
+   "cp": 47
+  },
+  "after": {
+   "cp": 671
+  },
+  "best": "Nf6"
+ },
  "siberian": {
   "key": "e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 e6 Bc4 Qc7 O-O Nf6 Qe2 Ng4 h3|Nd4|Nxd4 Qh2#|Rd1",
   "depth": 20,
@@ -119,6 +174,105 @@
    "mate": 1
   },
   "best": "Ndf6"
+ },
+ "scandinavian-pin": {
+  "key": "e4 d5 exd5 Qxd5 Nc3 Qc6|Bb5|Qxb5 Nxb5|Qa5",
+  "depth": 20,
+  "before": {
+   "cp": 81
+  },
+  "after": {
+   "cp": 813
+  },
+  "best": "Qd6"
+ },
+ "dragon-knight-raid": {
+  "key": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Ng4|Bb5+|Bd7 Qxg4|Bg7",
+  "depth": 20,
+  "before": {
+   "cp": 76
+  },
+  "after": {
+   "cp": 551
+  },
+  "best": "Nc6"
+ },
+ "sicilian-queen-check": {
+  "key": "e4 c5 Nf3 d6 c3 Nf6 Be2 Nxe4|Qa4+|Nc6 Qxe4|Nc6",
+  "depth": 20,
+  "before": {
+   "cp": 16
+  },
+  "after": {
+   "cp": 452
+  },
+  "best": "Bd7"
+ },
+ "wing-gambit-fork": {
+  "key": "e4 c5 b4 cxb4 a3 d5 exd5 Qxd5 axb4|Qe5+|Ne2 Qxa1|Nf3",
+  "depth": 20,
+  "before": {
+   "cp": -22
+  },
+  "after": {
+   "cp": -584
+  },
+  "best": "Nf3"
+ },
+ "morra-queen-snatch": {
+  "key": "e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6 Bc4 Nf6 e5 Nxe5|Nxe5|dxe5 Bxf7+|dxe5",
+  "depth": 20,
+  "before": {
+   "cp": 12
+  },
+  "after": {
+   "cp": 534
+  },
+  "best": "Ng4"
+ },
+ "french-advance-queen-trap": {
+  "key": "e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 Bd3 cxd4 cxd4 Nxd4|Nxd4|Qxd4 Bb5+|Bd7",
+  "depth": 20,
+  "before": {
+   "cp": 0
+  },
+  "after": {
+   "cp": 547
+  },
+  "best": "Bd7"
+ },
+ "caro-kann-greedy-pawn": {
+  "key": "e4 c6 Nf3 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Ne5 Bh7 Qh5 g6 Bc4 gxh5|Bxf7#||e6",
+  "depth": 20,
+  "before": {
+   "cp": 221
+  },
+  "after": {
+   "mate": 1
+  },
+  "best": "e6"
+ },
+ "caro-kann-f7-sacrifice": {
+  "key": "e4 c6 Nf3 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Ne5 Bh7 Qh5 g6 Bc4 e6 Qe2 Nf6|Nxf7|Kxf7 Qxe6+ Kg7 Qf7#|Qe7",
+  "depth": 20,
+  "before": {
+   "cp": 201
+  },
+  "after": {
+   "cp": 796
+  },
+  "best": "Qe7"
+ },
+ "modern-smothered-queen": {
+  "key": "e4 g6 d4 Bg7 Nf3 d6 Bc4 Nd7|Bxf7+|Kxf7 Ng5+|e6",
+  "depth": 20,
+  "before": {
+   "cp": 47
+  },
+  "after": {
+   "cp": 633
+  },
+  "best": "Nf6"
  },
  "elephant": {
   "key": "d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5|Nxd5|Bxd8 Bb4+ Qd2 Bxd2+ Kxd2 Kxd8|e3",
@@ -186,6 +340,72 @@
   },
   "best": "d5"
  },
+ "trompowsky-loose-bishop": {
+  "key": "d4 Nf6 Bg5 c6 e3|Qa5+|Nd2 Qxg5|Nf3",
+  "depth": 20,
+  "before": {
+   "cp": 20
+  },
+  "after": {
+   "cp": -600
+  },
+  "best": "Nf3"
+ },
+ "dutch-early-mate": {
+  "key": "d4 f5 Bg5 h6 Bh4 g5 e4 gxh4|Qh5#||Bg7",
+  "depth": 20,
+  "before": {
+   "cp": 24
+  },
+  "after": {
+   "mate": 1
+  },
+  "best": "Bg7"
+ },
+ "london-poisoned-pawn": {
+  "key": "d4 d5 Bf4 c5 e3 Qb6 Nc3 Qxb2|Nxd5||Nf6",
+  "depth": 20,
+  "before": {
+   "cp": 81
+  },
+  "after": {
+   "cp": 636
+  },
+  "best": "e6"
+ },
+ "cambridge-springs": {
+  "key": "d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 e3 c6 Nf3 Qa5 Nd2 Bb4 Qc2 O-O Bd3|dxc4|Bxf6 cxd3|Be2",
+  "depth": 20,
+  "before": {
+   "cp": 39
+  },
+  "after": {
+   "cp": -618
+  },
+  "best": "Be2"
+ },
+ "rubinstein": {
+  "key": "d4 d5 Nf3 Nf6 c4 e6 Bg5 Nbd7 e3 Be7 Nc3 O-O Rc1 Re8 Qc2 a6 cxd5 exd5 Bd3 c6 O-O Ne4 Bf4 f5|Nxd5|cxd5 Bc7|Ndf6",
+  "depth": 20,
+  "before": {
+   "cp": 42
+  },
+  "after": {
+   "cp": 509
+  },
+  "best": "Ndf6"
+ },
+ "fajarowicz": {
+  "key": "d4 Nf6 c4 e5 dxe5 Ne4 a3 d6 exd6 Bxd6 g3|Nxf2|Kxf2 Bxg3+|Nd2",
+  "depth": 20,
+  "before": {
+   "cp": 34
+  },
+  "after": {
+   "cp": -626
+  },
+  "best": "Nd2"
+ },
  "froms-gambit": {
   "key": "f4 e5 fxe5 d6 exd6 Bxd6 Nc3|Qh4+|g3 Qxg3+ hxg3 Bxg3#|Nf3",
   "depth": 20,
@@ -207,5 +427,16 @@
    "cp": 521
   },
   "best": "c6"
+ },
+ "fools-mate": {
+  "key": "f3 e5 g4|Qh4#||e4",
+  "depth": 20,
+  "before": {
+   "cp": -91
+  },
+  "after": {
+   "mate": -1
+  },
+  "best": "e3"
  }
 }

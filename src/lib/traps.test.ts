@@ -27,14 +27,63 @@ const hitsOf = (pgn: string) => {
   );
 };
 
+const SAN = String.raw`(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)[+#]?`;
+
+/**
+ * The numbered moves in an explanation that can't be played: "11.Bxf7 is mate" when it's move 10, or
+ * a "mate" that isn't one. A move may start from the trap's line, from a move the text gave earlier,
+ * or one unnamed reply after either ("Black answers the check, and 4.Qxh8…").
+ */
+function wrongMoves(line: string[], text: string): string[] {
+  const at: string[][] = [[new Chess().fen()]];
+  const add = (ply: number, fen: string) => (at[ply] ??= []).push(fen);
+  const play = (fen: string, san: string) => {
+    const c = new Chess(fen);
+    try {
+      c.move(san);
+      return c;
+    } catch {
+      return undefined;
+    }
+  };
+  line.forEach((san, i) => add(i + 1, play(at[i][0], san)!.fen()));
+  const wrong: string[] = [];
+  for (const m of text.matchAll(new RegExp(String.raw`(\d+)(\.|…)(${SAN}(?: ${SAN})*)( is mate)?`, "g"))) {
+    let ply = 2 * Number(m[1]) - (m[2] === "." ? 1 : 0);
+    const sans = m[3].split(" ");
+    sans.forEach((san, k) => {
+      const mate = san.endsWith("#") || (!!m[4] && k === sans.length - 1);
+      const works = (fens: string[] = []) => fens.map((f) => play(f, san)).filter((c) => c && (!mate || c.isCheckmate()));
+      let hits = works(at[ply - 1]);
+      if (!hits.length) hits = works((at[ply - 2] ?? []).flatMap((f) => new Chess(f).moves().map((r) => play(f, r)!.fen())));
+      if (!hits.length) wrong.push(m[0]);
+      hits.forEach((c) => add(ply, c!.fen()));
+      ply++;
+    });
+  }
+  return wrong;
+}
+
 describe("the traps", () => {
-  it("has about 20 traps with unique ids", () => {
-    expect(TRAPS.length).toBeGreaterThanOrEqual(18);
+  it("has the 40 traps planned, with unique ids", () => {
+    expect(TRAPS.length).toBeGreaterThanOrEqual(40);
     expect(new Set(TRAPS.map((t) => t.id)).size).toBe(TRAPS.length);
+  });
+
+  it("spots a wrong move number and a mate that isn't one", () => {
+    const line = "e4 e5 Qh5 Nc6 Bc4 Nf6 Qxf7#".split(" ");
+    expect(wrongMoves(line, "4.Qxf7 is mate, but 3…g6 4.Qf3 Nf6 holds.")).toEqual([]);
+    expect(wrongMoves(line, "5.Qxf7 is mate.")).toEqual(["5.Qxf7 is mate"]);
+    expect(wrongMoves(line, "3.Bc4 is mate.")).toEqual(["3.Bc4 is mate"]);
   });
 
   for (const t of TRAPS) {
     describe(t.name, () => {
+      it("explains it with moves that can be played", () => {
+        const line = [t.moves, t.punish, t.then ?? ""].join(" ").trim().split(" ");
+        expect(wrongMoves(line, [t.bait, t.point, t.avoid].join(" "))).toEqual([]);
+      });
+
       it("plays legally, and the punish ends on the trapper's move", () => {
         const l = trapLine(t);
         expect(l.ply).toBe(t.moves.split(" ").length);
