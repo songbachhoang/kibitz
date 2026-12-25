@@ -587,8 +587,7 @@ Still to do in this phase:
 - [ ] ~~Accounts + server copy of games~~ dropped 2026-12-07 (no backend; file backup instead)
 - [ ] ~~Shareable review link (needs the server copy)~~ → share card + deep link, no server
 - [ ] ~~Language-model explanations~~ → rule-based tactic explanations (see the $0 roadmap above)
-- [x] **Accuracy counted the way Lichess does** (2026-12-24, branch `feat/lichess-accuracy`, waiting for Bach's OK to
-      merge): halfway between a mean weighted by how much the game was swinging and a harmonic mean, so one blunder
+- [x] **Accuracy counted the way Lichess does** (merged 2026-12-24, PR #38): halfway between a mean weighted by how much the game was swinging and a harmonic mean, so one blunder
       costs a lot. Same number as Lichess for both sides in 15 analysed games (`accuracy.test.ts`; scores only, no
       names). Numbers drop, most in games with blunders (a sample club game went from 87/89 to 44/51), so the ring turns
       green from 80 and gold from 60. Book moves and the engine's own move count as 100. Saved reviews are counted
