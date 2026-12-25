@@ -7,8 +7,9 @@ import { metaFromPgn } from "./pgn";
 import { fromPgn, mainLine, newTree, readFen, toPgn, type TreeMove } from "./tree";
 import type { GameMeta, Side } from "./types";
 
-/** What a link opens: the game, and where and from whose side to look at it. */
-export type Shared = { game: GameMeta; ply: number; side?: Side };
+/** Where a link opens its game, and from whose side. `find`: the move at `ply` is there to be found. */
+export type LinkSpot = { ply?: number; side?: Side; find?: boolean };
+export type Shared = { game: GameMeta; ply: number; side?: Side; find: boolean };
 
 /** The links end in this path; the site's app-link files name it, so it can't change once links are out. */
 export const SHARE_PATH = "/g";
@@ -136,14 +137,14 @@ const index = <T>(list: readonly T[], x: T) => Math.max(0, list.indexOf(x));
 const cut = (name: string) => [...name.replace(/[\p{Cc}\p{Cf}"\\]/gu, "").trim()].slice(0, MAX_NAME).join("");
 
 /** The game as link text. Its own moves only: side lines and clock times stay on the phone. */
-export function packGame(game: GameMeta, at: { ply?: number; side?: Side } = {}): string {
+export function packGame(game: GameMeta, at: LinkSpot = {}): string {
   const { tree } = fromPgn(game.pgn);
   const moves = mainLine(tree);
   const start = tree.start === START_FEN ? undefined : tree.start;
   const site = SITES.findIndex((s) => s && game.id.startsWith(s));
   const w = writer();
   w.num(VERSION);
-  w.num(index(RESULTS, game.result) + 4 * index(SIDES, at.side) + 12 * (start ? 1 : 0) + 24 * Math.max(0, site));
+  w.num(index(RESULTS, game.result) + 4 * index(SIDES, at.side) + 12 * (start ? 1 : 0) + 24 * Math.max(0, site) + 96 * (at.find ? 1 : 0));
   // Chess960 can start from the ordinary position too, so the position alone doesn't say it.
   w.num(index(PACE, game.timeClass) + (game.variant ? 8 : 0));
   w.num(at.ply ?? 0);
@@ -169,7 +170,8 @@ export function unpackGame(link: string): Shared {
   const flags = r.num();
   const result = RESULTS[flags % 4];
   const side = SIDES[Math.floor(flags / 4) % 3];
-  const site = SITES[Math.floor(flags / 24)];
+  const site = SITES[Math.floor(flags / 24) % 4];
+  const find = flags >= 96;
   const kind = r.num();
   const timeClass = PACE[kind % 8];
   const ply = r.num();
@@ -189,5 +191,5 @@ export function unpackGame(link: string): Shared {
   if (url) headers.Link = url;
   const game = metaFromPgn(toPgn(tree, headers));
   if (kind >= 8) Object.assign(game, { variant: "chess960", opening: undefined });
-  return { game: { ...game, ...(timeClass && { timeClass }) }, ply: Math.min(ply, count), side };
+  return { game: { ...game, ...(timeClass && { timeClass }) }, ply: Math.min(ply, count), side, find: find && ply > 0 };
 }

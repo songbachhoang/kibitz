@@ -21,10 +21,11 @@ describe("a game in a link", () => {
   });
 
   it.each(games.map((g) => [`${g.white} vs ${g.black} ${g.id}`, g] as const))("comes back whole: %s", (_, g) => {
-    const { game, ply, side } = unpackGame(`https://example.com/g#${packGame(g, { ply: 3, side: "b" })}`);
+    const { game, ply, side, find } = unpackGame(`https://example.com/g#${packGame(g, { ply: 3, side: "b", find: true })}`);
     expect(lans(game)).toEqual(lans(g));
     expect(parseGame(game.pgn).fens[0]).toBe(parseGame(g.pgn).fens[0]);
-    expect({ ply, side }).toEqual({ ply: 3, side: "b" });
+    expect({ ply, side, find }).toEqual({ ply: 3, side: "b", find: true });
+    expect(unpackGame(packGame(g))).toMatchObject({ ply: 0, side: undefined, find: false });
     for (const k of ["white", "black", "whiteElo", "blackElo", "result", "timeClass", "variant"] as const) expect(game[k]).toEqual(g[k]);
     // The other player opening it gets their own copy, not a second one.
     if (/^(lichess-|chesscom-(live|daily)-)/.test(g.id)) expect(game.id).toBe(g.id);

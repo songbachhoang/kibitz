@@ -10,5 +10,8 @@ export const CONTACT_EMAIL = "info@livesoft.ca";
 export const SOURCE_URL = "https://github.com/songbachhoang/kibitz";
 export const ISSUES_URL = `${SOURCE_URL}/issues`;
 
+/** Where the site lives, for link preview images. The app's links use the same address (mobile/lib/brand.ts). */
+export const SITE_URL = "https://matewise-app.vercel.app";
+
 /** Last change to the privacy policy's substance. */
 export const PRIVACY_UPDATED = "December 8, 2026";

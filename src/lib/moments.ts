@@ -39,8 +39,8 @@ export function reviewMoments(review: Pick<Review, "moves" | "evals">, lesson: P
   return out;
 }
 
-const STATES = ["losing", "worse", "about level", "better", "winning"] as const;
-const stateOf = (win: number) => (win >= 90 ? 4 : win >= 65 ? 3 : win > 35 ? 2 : win > 10 ? 1 : 0);
+export const STATES = ["losing", "worse", "about level", "better", "winning"] as const;
+export const stateOf = (win: number) => (win >= 90 ? 4 : win >= 65 ? 3 : win > 35 ? 2 : win > 10 ? 1 : 0);
 
 /** What a mistake did to the game, without saying what was better: "From winning to worse". */
 export function swing(m: Pick<Moment, "kind" | "cls" | "winBefore" | "winAfter" | "escaped">): string {
@@ -94,13 +94,13 @@ export function nudge(m: Pick<Moment, "kind" | "cls" | "theme">): string {
 const listed = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
 /** The game in two lines: how the opening went, and what it turned on. */
-export function story(review: Pick<Review, "moves" | "evals">, lesson: Pick<Lesson, "side">, moments: Moment[]): string {
+export function story(review: Pick<Review, "moves" | "evals">, lesson: Pick<Lesson, "side">, moments: Moment[], who?: string): string {
   const parts: string[] = [];
   const next = review.moves.findIndex((m) => m.phase !== "opening"); // the first move after the opening
-  if (next > 0) parts.push(`You came out of the opening ${STATES[stateOf(forSide(review.evals[next], lesson.side))]}.`);
+  if (next > 0) parts.push(`${who ?? "You"} came out of the opening ${STATES[stateOf(forSide(review.evals[next], lesson.side))]}.`);
   const bad = moments.filter((m) => m.kind === "mistake").map((m) => `${m.label}${m.mark}`);
   if (bad.length) parts.push(`The game turned on ${listed(bad)}.`);
-  else parts.push("No mistake of yours changed the game.");
+  else parts.push(`No mistake of ${who ? `${who}’s` : "yours"} changed the game.`);
   return parts.join(" ");
 }
 

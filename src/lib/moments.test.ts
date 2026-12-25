@@ -59,6 +59,7 @@ describe("what's said", () => {
   it("tells the game in two lines", () => {
     const { review, lesson, moments } = open("club", "b");
     expect(story(review, lesson, moments)).toBe("You came out of the opening about level. The game turned on 15…g4?, 18…Rxh2+?? and 20…Qxg4+?.");
+    expect(story(review, lesson, [], "tomh")).toBe("tomh came out of the opening about level. No mistake of tomh’s changed the game.");
   });
 
   it("says what a mistake did to the game", () => {

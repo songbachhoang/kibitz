@@ -18,6 +18,8 @@ type Tried = Record<number, Grade>;
 const NONE: Tried = {};
 
 const picked = new Map<string, Side>();
+/** The side a shared game was sent from. Unlike a side you pick, it doesn't make the game yours. */
+const sentFrom = new Map<string, Side>();
 const sampleTried = new Map<string, Tried>();
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => {
@@ -45,15 +47,18 @@ export function pickSide(id: string, side: Side) {
   changed();
 }
 
+/** A game from a link opens from its sender's side, until you pick another. */
+export const tellFrom = (id: string, side: Side) => void sentFrom.set(id, side);
+
 export function useReplay(game: MyGame, review: Review | undefined): Replay | null {
   const beginner = useLevel() === 'beginner';
   const choice = React.useSyncExternalStore(subscribe, () => picked.get(game.id));
   const kept = React.useSyncExternalStore(subscribe, () => sampleTried.get(game.id));
   const saved = useGames().find((g) => g.gameId === game.id)?.tried;
-  // A board nobody played is never yours; a pasted game is once you've said who you were.
+  // A board nobody played and a friend's game are never yours; a pasted game is once you've said who you were.
   const sample = isSample(game.id) || nobodys(game) || (!game.side && !choice);
-  // Your side; otherwise the side that lost, which has the most to look at.
-  const side = game.side ?? choice ?? (game.result === '1-0' ? 'b' : 'w');
+  // Your side; otherwise the sender's, or the side that lost, which has the most to look at.
+  const side = game.side ?? choice ?? sentFrom.get(game.id) ?? (game.result === '1-0' ? 'b' : 'w');
   const told = React.useMemo(() => {
     if (!review) return null;
     const lesson = buildLesson(review, side, game.result);
