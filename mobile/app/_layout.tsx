@@ -15,6 +15,9 @@ export {
   ErrorBoundary,
 } from 'expo-router';
 
+// A link opens its screen on top of Home, so there's a way back.
+export const unstable_settings = { anchor: '(tabs)' };
+
 // The app is dark-only: the night-board palette in global.css.
 colorScheme.set('dark');
 

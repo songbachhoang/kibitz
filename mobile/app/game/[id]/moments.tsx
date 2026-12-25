@@ -25,12 +25,13 @@ import { judge } from '@lib/practice';
 import { scenarios, type Scenario } from '@lib/scenarios';
 import type { Grade } from '@lib/srs';
 import { NAME } from '@lib/tactics';
+import { nobodys } from '@lib/tree';
 import type { PositionEval } from '@lib/types';
 import type { Engine } from '@lib/uci';
 import { Chess, type Square } from 'chess.js';
 import * as Haptics from 'expo-haptics';
 import { Redirect, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { GitBranch } from 'lucide-react-native';
+import { GitBranch, Share2 } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
@@ -88,7 +89,15 @@ function Moments({ replay, at, fresh }: { replay: Replay; at: number; fresh: boo
         options={{
           title: m ? `Moment ${i + 1} of ${moments.length}` : 'One thing to take away',
           // Once it's answered: the board shows the best move.
-          headerRight: m && grades[m.ply] ? () => <TryHere replay={replay} moment={m} /> : undefined,
+          headerRight:
+            m && grades[m.ply]
+              ? () => (
+                  <View className="flex-row gap-3">
+                    <ShareMoment replay={replay} moment={m} />
+                    <TryHere replay={replay} moment={m} />
+                  </View>
+                )
+              : undefined,
         }}
       />
       <View className="px-4 pb-3 pt-1">
@@ -112,6 +121,20 @@ function Moments({ replay, at, fresh }: { replay: Replay; at: number; fresh: boo
         <Takeaway replay={replay} grades={grades} />
       )}
     </View>
+  );
+}
+
+/** Sends the position to a friend as a question. */
+function ShareMoment({ replay, moment }: { replay: Replay; moment: Moment }) {
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/game/[id]/share', params: { id: replay.game.id, at: String(moment.ply) } })}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel="Share this position"
+      className="px-2">
+      <Icon as={Share2} size={22} className="text-foreground" />
+    </Pressable>
   );
 }
 
@@ -177,7 +200,7 @@ function MomentStep({
   last: boolean;
   onNext: () => void;
 }) {
-  const { review, side, beginner } = replay;
+  const { game, review, side, beginner } = replay;
   const { width } = useWindowDimensions();
   const size = Math.floor((width - 32) / 8) * 8;
   const board = React.useRef<ChessboardRef>(null);
@@ -351,7 +374,7 @@ function MomentStep({
               {trying === 'checking'
                 ? 'Checking your move…'
                 : m.kind === 'mistake'
-                  ? `You played ${m.label}${beginner ? ` (${sanWords(m.played.san)})` : ''} in the game. Drag a piece to try something else.`
+                  ? `${nobodys(game) ? (side === 'w' ? game.white : game.black) : 'You'} played ${m.label}${beginner ? ` (${sanWords(m.played.san)})` : ''} in the game. Drag a piece to try something else.`
                   : 'Drag a piece to play the move.'}
             </Text>
             {trying === 'look' && <CastleButtons fen={m.fen} onCastle={(uci) => board.current?.move(sq(uci))} />}

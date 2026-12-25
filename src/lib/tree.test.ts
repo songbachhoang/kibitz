@@ -2,9 +2,9 @@ import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
 import { startFen } from "./chess960";
 import { START_FEN } from "./openings";
-import { parseGame } from "./pgn";
+import { metaFromPgn, parseGame } from "./pgn";
 import {
-  boardOfGame, emptyBoard, fenAt, fromPgn, joinLines, lineEnd, mainLine, makeMain, movesTo, newTree, onMainLine, openingAt, playMove, readFen, readPaste, removeMove, sameMainLine, tokens, toPgn, toSaved, type Path, type Tree,
+  boardOfGame, emptyBoard, fenAt, fromPgn, joinLines, lineEnd, mainLine, makeMain, movesTo, newTree, nobodys, onMainLine, openingAt, playMove, readFen, readPaste, removeMove, sameMainLine, tokens, toPgn, toSaved, type Path, type Tree,
 } from "./tree";
 
 const run = (moves: string[], tree: Tree = newTree(), path: Path = []) =>
@@ -171,5 +171,15 @@ describe("two versions of one game", () => {
     expect(t.kids.map((m) => m.san)).toEqual(["e4", "d4", "c4"]);
     expect(mainLine(t).map((m) => m.san)).toEqual(["e4", "e5", "Nf3"]);
     expect(joinLines(both, "1. e4 (1. c4) 1... e5 2. Nf3 *")).toBeUndefined();
+  });
+});
+
+describe("whose game it is", () => {
+  const game = metaFromPgn('[White "maya_k"]\n[Black "tomh"]\n\n1. e4 e5 *');
+
+  it("is nobody's when it came from a friend, unless you're a player in it", () => {
+    expect(nobodys(game)).toBe(false); // pasted: you may say which side you were
+    expect(nobodys({ ...game, shared: true })).toBe(true);
+    expect(nobodys({ ...game, shared: true, side: "b" })).toBe(false);
   });
 });

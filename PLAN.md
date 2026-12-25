@@ -31,6 +31,7 @@ Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc4
       greeting. A 60-position review took about 10 s there. Still open: a real mid-range phone
 - [x] TestFlight build 15 (the Android fixes; iPhone looks the same) uploaded 2026-12-23
 - [x] TestFlight build 16 (backup and restore, PR #34, merged) uploaded 2026-12-23. Still open: a restore on a real iPhone and Android phone
+- [x] TestFlight build 17 (sharing, PR #35) uploaded 2026-12-24
 - Known: a phone that already has games only brings in Chess960 games newer than its last import
 - Known: Stockfish's rating setting starts at 1320, so easier bots choose among its candidate moves; chess.js 1.4 has
   no Chess960 castling, so that part is ours
@@ -222,8 +223,23 @@ Bach also asked for the strongest engine possible.
       file through the share sheet (iCloud Drive, Google Drive, a message) and is restored in Settings or
       on the first-run screen, on iPhone or Android (2026-12-23). Restoring joins the file with what's on
       the phone. Left out: engine evals, today's plan, unsaved Both sides moves, reminder permission.
-- [ ] **Share without a server:** on-device image card + PGN; short games ride inside a deep link;
-      the only hosted thing is the static app-link file.
+- [ ] **Share without a server:** on-device image card + PGN; the whole game rides inside a link;
+      only a static page and the app-link files are hosted.
+      Plan with card samples: https://claude.ai/artifact/5SKCvdHoRKd5TSGevV5v82
+  - [x] Link format (`src/lib/share-link.ts`, 2026-12-24): any game fits, a 43-move one is 134 characters.
+        It sits after the "#", so whoever hosts the page never gets it.
+  - [x] Share screen (2026-12-24): from a review or a solved moment. Two pictures, 1080×1350: "The move" (Bach's
+        pick: your best move, or the end of the game when none stood out) and "Find the move" (a moment you've
+        solved, as a question; never shows the answer). Also a link and the moves as a PGN. With "Show player
+        names" off, the names, ratings and the game's address on its site go out nowhere.
+  - [x] Opening a link in the app (2026-12-24): the game on a board, or the move to find, checked by the phone's
+        own Stockfish. It joins your games only when saved, and a friend's game never counts in your numbers.
+  - [x] Web page `/g` for friends without the app, the iPhone app-link file and a link preview image (2026-12-24).
+        **Not live yet:** needs Bach's yes to deploy to matewise-app.vercel.app; until then links open nothing in a browser.
+  - [x] Checked on the iPhone simulator, an Android 14 emulator and in the browser. Not checked: https links opening
+        the app (needs the page live), a real phone.
+  - [ ] Waiting on Bach: whether `matewise.app` (registered 2026-12-23) is his. Links use matewise-app.vercel.app until then.
+  - [ ] Android https links: need the Play signing key; until then the page's button opens the app.
 - [x] **Retention without a server:** local scheduled reminders, background check for new games
       (2026-12-08, below), spaced repetition of your own mistakes and the bundled CC0 Lichess puzzles
       (lesson slice 2).

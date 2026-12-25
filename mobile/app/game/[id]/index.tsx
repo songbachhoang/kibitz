@@ -1,6 +1,7 @@
 import { EvalGraph } from '@/components/eval-graph';
 import { AccuracyRing, Footer, GradeBadge, MoveIcon, SectionTitle } from '@/components/game-ui';
 import { OUTCOME } from '@/components/puzzle-board';
+import { SaveGuest } from '@/components/save-guest';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
@@ -21,7 +22,7 @@ import { nobodys } from '@lib/tree';
 import type { Review, Side } from '@lib/types';
 import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
-import { BookOpen, ChevronRight, ListOrdered, Shapes, TriangleAlert } from 'lucide-react-native';
+import { BookOpen, ChevronRight, ListOrdered, Shapes, Share2, TriangleAlert } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Chessboard, { type ChessboardRef } from '@/components/chess-board';
@@ -96,13 +97,31 @@ function GameReview({ game }: { game: MyGame }) {
   const opponent = game.side ? (game.side === 'w' ? game.black : game.white) : undefined;
   return (
     <>
-      <Stack.Screen options={{ title: opponent ? `vs ${opponent}` : `${game.white} vs ${game.black}` }} />
+      <Stack.Screen
+        options={{
+          title: opponent ? `vs ${opponent}` : `${game.white} vs ${game.black}`,
+          headerRight: replay && !running ? () => <ShareButton id={game.id} /> : undefined,
+        }}
+      />
       {run && (running || (run.error && !replay)) ? (
         <Reviewing run={run} fens={parsed.fens} flipped={game.side === 'b'} onRetry={begin} />
       ) : replay ? (
         <Summary replay={replay} failed={run?.error} onAgain={begin} />
       ) : null}
     </>
+  );
+}
+
+function ShareButton({ id }: { id: string }) {
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/game/[id]/share', params: { id } })}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel="Share"
+      className="px-2">
+      <Icon as={Share2} size={22} className="text-foreground" />
+    </Pressable>
   );
 }
 
@@ -170,7 +189,7 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
           <View className="flex-row gap-2">
             {(['w', 'b'] as const).map((s) => (
               <Button key={s} size="sm" variant={side === s ? 'secondary' : 'ghost'} className="flex-1" onPress={() => pickSide(game.id, s)}>
-                <Text numberOfLines={1}>{nobody ? `${COLOR[s]}’s side` : `I was ${names[s]}`}</Text>
+                <Text numberOfLines={1}>{nobody ? `${names[s]}’s side` : `I was ${names[s]}`}</Text>
               </Button>
             ))}
           </View>
@@ -181,7 +200,7 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
             {lesson.result === 'unfinished'
               ? RESULT.unfinished
               : nobody
-                ? RESULT[lesson.result].replace('You', COLOR[side])
+                ? RESULT[lesson.result].replace('You', () => names[side])
                 : `${RESULT[lesson.result]} as ${COLOR[side]}`}
           </Text>
           <Text className="text-sm font-semibold text-muted-foreground" numberOfLines={2}>
@@ -205,14 +224,14 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
               </View>
             ))}
           </View>
-          <EvalGraph evals={review.evals} side={side} marks={moments} />
+          <EvalGraph evals={review.evals} side={side} marks={moments} who={nobody ? names[side] : undefined} />
           {/* The word joiner keeps "25…Nb5" on one line. */}
-          <Text className="leading-6">{story(review, lesson, moments).replaceAll('…', '…\u2060')}</Text>
+          <Text className="leading-6">{story(review, lesson, moments, nobody ? names[side] : undefined).replaceAll('…', '…\u2060')}</Text>
         </Card>
 
         {moments.length > 0 ? (
           <>
-            <SectionTitle>{toFix ? 'The moments that mattered' : 'Your best moments'}</SectionTitle>
+            <SectionTitle>{toFix ? 'The moments that mattered' : nobody ? 'The best moments' : 'Your best moments'}</SectionTitle>
             <Card className="gap-0 overflow-hidden py-0">
               {moments.map((m, i) => (
                 <MomentRow key={m.ply} moment={m} grade={tried[m.ply]} first={i === 0} onPress={() => open(m)} />
@@ -233,6 +252,8 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
           <Icon as={ListOrdered} size={20} className="text-foreground" />
           <Text>All moves</Text>
         </Button>
+
+        <SaveGuest id={game.id} />
 
         <GoDeeper game={game} lesson={lesson} beginner={beginner} />
 

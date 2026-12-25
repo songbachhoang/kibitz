@@ -146,6 +146,36 @@ const SAMPLES: MyGame[] = SAMPLE_GAMES.map((g) => ({ ...g, reviewed: false }));
 const sampleReviews = new Map<string, Review>();
 export const isSample = (id: string) => !getGame(id) && SAMPLES.some((g) => g.id === id);
 
+/** A game opened from someone's link and not saved. */
+export const isGuest = (id: string) => isSample(id) && !SAMPLE_GAMES.some((g) => g.id === id);
+
+/**
+ * Opens a game from a link. One that's in your games is that one; any other stays out of them until you
+ * save it, like a sample game. Your side is known when you're one of its players.
+ */
+export function openGuest(meta: GameMeta): MyGame {
+  const mine = getGame(meta.id);
+  if (mine) return mine;
+  const at = SAMPLES.findIndex((g) => g.id === meta.id);
+  if (at >= 0 && !isGuest(meta.id)) return SAMPLES[at]; // someone shared a sample game
+  const side = userSide(meta, getAccount());
+  const guest: MyGame = { ...meta, shared: true, side, outcome: side && resultFor(meta.result, side), reviewed: false };
+  if (at >= 0) SAMPLES[at] = guest;
+  else SAMPLES.push(guest);
+  return guest;
+}
+
+/** Puts a game from a link in your games, with the review it already has. */
+export function saveGuest(id: string) {
+  const guest = SAMPLES.find((g) => g.id === id);
+  if (!guest) return;
+  const { side: _side, outcome: _outcome, reviewed: _reviewed, summary: _summary, ...meta } = guest;
+  const review = sampleReviews.get(id);
+  addGames([meta]);
+  if (review) db.runSync('UPDATE games SET review = ?, summary = ? WHERE id = ?', JSON.stringify(review), JSON.stringify(summarize(review)), id);
+  changed();
+}
+
 export const findGame = (id: string) => getGame(id) ?? SAMPLES.find((g) => g.id === id);
 
 /** One of your games, or a sample game. */
@@ -358,7 +388,8 @@ async function doSync({ force = false }): Promise<SyncResult> {
     if (!name) continue;
     const last = a.lastSync?.[site];
     if (!force && last && Date.now() - last < REFRESH_EVERY_MS) continue;
-    const newest = db.getFirstSync<{ t: number | null }>('SELECT MAX(end_time) AS t FROM games WHERE source = ?', site)?.t ?? undefined;
+    // Yours only: a friend's newer game, saved from a link or pasted, must not hide the ones before it.
+    const newest = listGames().find((g) => g.source === site && g.side)?.endTime;
     try {
       const got = await fetchGames(site, name, { since: newest });
       if (getAccount()[site] !== name) continue; // the username changed while this was in flight

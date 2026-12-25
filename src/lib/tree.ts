@@ -315,8 +315,11 @@ function resultOf(t: Tree): string {
   return c.isStalemate() || c.isInsufficientMaterial() ? "1/2-1/2" : "*";
 }
 
-/** A board nobody played: made here with both sides moved, or pasted without players. */
-export const nobodys = (g: GameMeta) => !g.you && g.white === "White" && g.black === "Black";
+/**
+ * A game neither side of which is you: made here with both sides moved, pasted without players, or sent by
+ * someone. `side` is yours when your username is one of its players.
+ */
+export const nobodys = (g: GameMeta & { side?: Side }) => !g.you && ((g.white === "White" && g.black === "Black") || (!!g.shared && !g.side));
 
 export const madeHere = (g: GameMeta) => g.id.startsWith("board-");
 

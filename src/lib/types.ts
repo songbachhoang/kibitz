@@ -26,6 +26,8 @@ export type GameMeta = {
   from?: string;
   /** Help you had in a game played in the app ("1 hint"). */
   help?: string;
+  /** Opened from someone's link. */
+  shared?: true;
 };
 
 /** Engine view of one position, always from White's point of view. */

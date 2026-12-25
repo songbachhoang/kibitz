@@ -7,7 +7,9 @@ import { View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 /** Your winning chances across the game, with the review's moments marked in their label's colour. */
-export function EvalGraph({ evals, side, marks }: { evals: PositionEval[]; side: Side; marks: { ply: number; cls: MoveClass }[] }) {
+type Props = { evals: PositionEval[]; side: Side; marks: { ply: number; cls: MoveClass }[]; /** Whose side it is, when it isn't you. */ who?: string };
+
+export function EvalGraph({ evals, side, marks, who = 'you' }: Props) {
   const [w, setW] = React.useState(0);
   const h = 72;
   const pad = 5; // room for a dot at the very top, bottom or end
@@ -26,7 +28,7 @@ export function EvalGraph({ evals, side, marks }: { evals: PositionEval[]; side:
           </Svg>
         )}
       </View>
-      <Text className="text-xs text-muted-foreground">How the game swung: up is good for you.</Text>
+      <Text className="text-xs text-muted-foreground">How the game swung: up is good for {who}.</Text>
     </View>
   );
 }
