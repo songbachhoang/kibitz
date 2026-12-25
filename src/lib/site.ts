@@ -14,4 +14,4 @@ export const ISSUES_URL = `${SOURCE_URL}/issues`;
 export const SITE_URL = "https://matewise-app.vercel.app";
 
 /** Last change to the privacy policy's substance. */
-export const PRIVACY_UPDATED = "December 8, 2026";
+export const PRIVACY_UPDATED = "December 24, 2026";

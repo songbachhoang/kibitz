@@ -43,6 +43,9 @@ export default function PrivacyPage() {
           on your phone and never go online. There is no notification server and no push token.
         </li>
         <li>
+          <strong>Sharing a game.</strong> When you share a game, the link contains the game itself. We don&rsquo;t receive or store it.
+        </li>
+        <li>
           <strong>The web demo.</strong> On this site, imports pass through our server, hosted by Vercel, which forwards the username to
           Chess.com or Lichess. Like any web host, Vercel keeps short-lived request logs, including IP addresses, to run the service. We
           don&rsquo;t use them to identify or track anyone.
