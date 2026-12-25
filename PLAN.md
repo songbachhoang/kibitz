@@ -31,7 +31,7 @@ Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc4
       greeting. A 60-position review took about 10 s there. Still open: a real mid-range phone
 - [x] TestFlight build 15 (the Android fixes; iPhone looks the same) uploaded 2026-12-23
 - [x] TestFlight build 16 (backup and restore, PR #34, merged) uploaded 2026-12-23. Still open: a restore on a real iPhone and Android phone
-- [x] TestFlight build 17 (sharing, PR #35) uploaded 2026-12-24
+- [x] TestFlight build 17 (sharing, PR #35) uploaded 2026-12-24; PR merged and the web page deployed the same day
 - Known: a phone that already has games only brings in Chess960 games newer than its last import
 - Known: Stockfish's rating setting starts at 1320, so easier bots choose among its candidate moves; chess.js 1.4 has
   no Chess960 castling, so that part is ours
@@ -235,9 +235,9 @@ Bach also asked for the strongest engine possible.
   - [x] Opening a link in the app (2026-12-24): the game on a board, or the move to find, checked by the phone's
         own Stockfish. It joins your games only when saved, and a friend's game never counts in your numbers.
   - [x] Web page `/g` for friends without the app, the iPhone app-link file and a link preview image (2026-12-24).
-        **Not live yet:** needs Bach's yes to deploy to matewise-app.vercel.app; until then links open nothing in a browser.
-  - [x] Checked on the iPhone simulator, an Android 14 emulator and in the browser. Not checked: https links opening
-        the app (needs the page live), a real phone.
+        Live at https://matewise-app.vercel.app/g since 2026-12-24 (PR #35 merged the same day).
+  - [x] Checked on the iPhone simulator, an Android 14 emulator and in the browser. With the page live, https links
+        open build 17 on the iPhone simulator, app closed or already open. Not checked: a real phone.
   - [ ] Waiting on Bach: whether `matewise.app` (registered 2026-12-23) is his. Links use matewise-app.vercel.app until then.
   - [ ] Android https links: need the Play signing key; until then the page's button opens the app.
 - [x] **Retention without a server:** local scheduled reminders, background check for new games
@@ -576,7 +576,8 @@ Still to do in this phase:
 - [ ] ~~Shareable review link (needs the server copy)~~ → share card + deep link, no server
 - [ ] ~~Language-model explanations~~ → rule-based tactic explanations (see the $0 roadmap above)
 - [ ] Weighted / harmonic accuracy like Lichess; "book" moves for the first plies
-- [x] Deploy: private repo songbachhoang/kibitz, Vercel project `oss-free/kibitz`, live at
+- [x] Deploy: private repo songbachhoang/kibitz, Vercel project `kibitz` (team `on-startup-studio` since
+      2026-12-14; pass `--scope on-startup-studio`, the CLI's default team is still `oss-free`), live at
       https://kibitz-lac.vercel.app (first deploy 2026-12-06 from the CLI)
 - [ ] (parked: web is demo-only) Connect the Vercel GitHub app to the repo (needs the repo added to the app's access list on
       GitHub), so every PR gets a preview; then a CI smoke test against the preview
