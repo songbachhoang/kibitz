@@ -31,6 +31,7 @@ Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc4
       greeting. A 60-position review took about 10 s there. Still open: a real mid-range phone
 - [x] TestFlight build 15 (the Android fixes; iPhone looks the same) uploaded 2026-12-23
 - [x] TestFlight build 16 (backup and restore, PR #34, merged) uploaded 2026-12-23. Still open: a restore on a real iPhone and Android phone
+- [x] TestFlight build 17 (sharing, PR #35) uploaded 2026-12-24
 - Known: a phone that already has games only brings in Chess960 games newer than its last import
 - Known: Stockfish's rating setting starts at 1320, so easier bots choose among its candidate moves; chess.js 1.4 has
   no Chess960 castling, so that part is ours
