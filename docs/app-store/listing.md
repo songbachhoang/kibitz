@@ -1,0 +1,73 @@
+# App Store listing, version 1.0.0
+
+What is entered in App Store Connect (2026-12-24). Pictures are in this folder, 1320×2868, in store order.
+
+- **Name:** Matewise: Chess Review
+- **Subtitle:** Turn mistakes into lessons
+- **Categories:** Games (Board, Strategy); second: Education
+- **Age rating:** 4+
+- **Price:** free, 174 countries (mainland China is off)
+- **App privacy:** Data Not Collected
+- **Release:** automatic after approval
+- **Keywords:** `analysis,lessons,puzzles,openings,tactics,coach,blunder,trainer,engine,learn,endgame,chess960,bot`
+
+## Promotional text
+
+Review every game you play with a full chess engine on your phone, free and unlimited. Then replay the moments that decided it until they stick.
+
+## Description
+
+Matewise reviews your chess games for free, as many as you like, and turns your mistakes into short lessons. The Stockfish chess engine runs on your phone. There is no account to make, and your games and progress stay on your device.
+
+REVIEW YOUR GAMES
+Bring in your games with your Chess.com or Lichess username, or paste one in. Every review opens on the few moments that decided the game. Try to find the better move yourself, then read in plain words why it was better.
+
+• Accuracy for both sides and a label on every move, from best to blunder
+• What your opponent was threatening, and what your move allowed
+• Play out any line on the board
+
+YOUR MISTAKES COME BACK
+The moves you missed return as short exercises until you find them. Each day has three short things to do.
+
+LEARN 27 OPENINGS
+Play each move with the reason for it, see what to do against the main replies, and follow a famous game that used the opening.
+
+START FROM ZERO
+New to chess? Learn how the pieces move, then practise easy puzzles and basic checkmates.
+
+PLAY
+Eight bots, from someone who just learned the rules up to full strength. Play Chess960, or move both sides and see what the engine thinks. Every game can be reviewed.
+
+SHARE
+Send a review as a link or a picture. The link opens in any browser.
+
+Matewise is free, with no ads and no purchases. It is open source under GPL-3 and uses the Stockfish chess engine and the Lichess puzzle database. Source code: https://github.com/songbachhoang/kibitz
+Matewise is not affiliated with Chess.com or Lichess.
+
+## Notes for App Review
+
+No sign-in is needed and there is no account to create.
+
+QUICKEST WAY TO SEE THE APP
+1. Open the app and tap "Try a sample game". The review runs on the device and takes a few seconds.
+2. Tap "Start with move 17", then drag a piece to try a move, or tap "Show me".
+3. Go back to the first screen and tap "I don't have an account yet" to see Home, Play (bots, Chess960, analysis board) and Train (lessons, puzzles, openings).
+4. To import games, enter any public Chess.com or Lichess username. Only the username is asked for, never a password.
+
+PURPOSE AND AUDIENCE
+Matewise is for chess players from beginner to club level. It finds the few moments that decided a game, explains them in plain words, and turns them into exercises, so players learn from their own games.
+
+EXTERNAL SERVICES
+The app has no server of its own, no analytics and no AI service. It calls the public Chess.com and Lichess APIs only when a player enters a username or a game link. The Stockfish chess engine runs on the device. Shared links open a page at www.livesoft.ca/matewise; the game is inside the link itself.
+
+REGIONS
+The app works the same in every region.
+
+THIRD-PARTY MATERIAL
+Stockfish is used under GPL-3.0. Matewise is open source under GPL-3.0-or-later: https://github.com/songbachhoang/kibitz. Puzzles come from the Lichess puzzle database (CC0).
+
+PURCHASES
+None. The app is free, with no in-app purchases, subscriptions or ads.
+
+BACKGROUND USE
+Background fetch checks for new games on the username the player entered, and is used for optional reminders. Reminders are local notifications.
