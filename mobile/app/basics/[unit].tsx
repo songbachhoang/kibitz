@@ -1,3 +1,4 @@
+import { Stars } from '@/components/game-ui';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { usePath } from '@/lib/basics-progress';
@@ -38,10 +39,14 @@ export default function UnitScreen() {
                 <Text className={`text-xs font-semibold ${item.done ? 'text-primary-foreground' : 'text-muted-foreground'}`}>{item.done ? '✓' : i + 1}</Text>
               </View>
               <Text className="flex-1 font-bold">{item.title}</Text>
+              {item.stars !== undefined && <Stars count={item.stars} />}
               {item.aside && <Text className="text-sm tabular-nums text-muted-foreground">{item.aside}</Text>}
             </Pressable>
           ))}
         </Card>
+        {u.items.some((i) => i.stars !== undefined) && (
+          <Text className="text-xs text-muted-foreground">Three stars: every pawn taken in the fewest moves. Do a lesson again to win more.</Text>
+        )}
         {u.items.some((i) => i.key.startsWith('easy:')) && (
           <Text className="text-xs text-muted-foreground">A puzzle set counts as done after 10 solved; the rest are there for practice.</Text>
         )}

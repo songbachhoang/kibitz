@@ -1,10 +1,11 @@
 import { TaskView } from '@/components/basics-task';
+import { Stars } from '@/components/game-ui';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { recordLesson } from '@/lib/store';
-import { getLesson, nextLesson, unitOf, UNITS } from '@lib/basics';
+import { getLesson, lessonBest, lessonStars, nextLesson, unitOf, UNITS } from '@lib/basics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
@@ -17,6 +18,8 @@ export default function BasicsLessonScreen() {
   const boardSize = Math.floor((width - 32) / 8) * 8;
   const [step, setStep] = React.useState(0);
   const [done, setDone] = React.useState<Record<number, boolean>>({});
+  // The fewest moves for each task that counts them, this time through.
+  const [counted, setCounted] = React.useState<Record<number, number>>({});
   const scroll = React.useRef<ScrollView>(null);
 
   if (!lesson) {
@@ -38,13 +41,25 @@ export default function BasicsLessonScreen() {
   const next = nextLesson(lesson.id);
   const nextInUnit = next && unitOf(next.id) === unit;
 
-  function taskDone() {
+  const sum = (c: Record<number, number>) => Object.values(c).reduce((a, b) => a + b, 0) || undefined;
+  const best = lessonBest(lesson);
+  const moves = sum(counted);
+  const stars = lessonStars(lesson, moves);
+
+  function taskDone(n?: number) {
+    const now = n === undefined ? counted : { ...counted, [step]: Math.min(n, counted[step] ?? Infinity) };
+    setCounted(now);
     setDone((d) => ({ ...d, [step]: true }));
-    if (step === total - 1) recordLesson(lesson!.id);
+    if (step === total - 1) recordLesson(lesson!.id, sum(now));
+    // The next button appears under the board, off the bottom of most phones.
+    setTimeout(() => scroll.current?.scrollToEnd(), 100);
   }
 
   function go(to: number) {
-    if (to === 0) setDone({});
+    if (to === 0) {
+      setDone({});
+      setCounted({});
+    }
     setStep(to);
     scroll.current?.scrollTo({ y: 0, animated: false });
   }
@@ -83,6 +98,16 @@ export default function BasicsLessonScreen() {
         {finished && (
           <>
             <Card className="gap-1 px-4 py-4">
+              {!!stars && (
+                <View className="items-center gap-2 pb-3">
+                  <Stars count={stars} size={40} pop />
+                  <Text className="text-center text-sm text-muted-foreground">
+                    {stars === 3
+                      ? `${moves} moves in all: the shortest way.`
+                      : `${moves} moves in all. The shortest way is ${best}: do it again for three stars.`}
+                  </Text>
+                </View>
+              )}
               <CardTitle>{lesson.title}: done ✓</CardTitle>
               <CardDescription>{nextInUnit ? `Next: ${next!.title}.` : `That's the end of unit ${unitNo}.`}</CardDescription>
             </Card>

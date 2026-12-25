@@ -17,17 +17,20 @@ const REACH = 'rgba(15, 23, 42, 0.3)';
 const HINT = 'rgba(255, 200, 61, 0.55)';
 const sq = (uci?: string) => (uci ? { from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square } : null);
 
-export function TaskView({ task, size, onDone }: { task: Task; size: number; onDone: () => void }) {
+/** `onDone` gets the moves it took when the task counts them. */
+export function TaskView({ task, size, onDone }: { task: Task; size: number; onDone: (moves?: number) => void }) {
   if (task.kind === 'collect') return <Collect task={task} size={size} onDone={onDone} />;
   if (task.kind === 'move') return <MoveGoal task={task} size={size} onDone={onDone} />;
   return <Quiz task={task} size={size} onDone={onDone} />;
 }
 
-function Collect({ task, size, onDone }: { task: CollectTask; size: number; onDone: () => void }) {
+function Collect({ task, size, onDone }: { task: CollectTask; size: number; onDone: (moves: number) => void }) {
   const board = React.useRef<ChessboardRef>(null);
-  const best = React.useMemo(() => shortestCollect(task.fen), [task.fen]);
   const [fen, setFen] = React.useState(task.fen);
+  // Moves played, plus one for each hint: otherwise "Show me" would play the shortest way for you.
   const [moves, setMoves] = React.useState(0);
+  const [hints, setHints] = React.useState(0);
+  const [hinted, setHinted] = React.useState(false);
   const [message, setMessage] = React.useState<string>();
   const [finished, setFinished] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
@@ -64,15 +67,18 @@ function Collect({ task, size, onDone }: { task: CollectTask; size: number; onDo
     const next = whiteAgain(move.after);
     const n = moves + 1;
     setMoves(n);
+    setHinted(false);
     setFen(next);
     if (!pawnsLeft(next)) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setFinished(true);
       setBusy(false);
       setMessage(
-        best && n <= best.moves ? `All taken in ${n} ${n === 1 ? 'move' : 'moves'}: the shortest way.` : `All taken in ${n} moves. It can be done in ${best?.moves}.`
+        n <= task.best
+          ? `All taken in ${n} ${n === 1 ? 'move' : 'moves'}: the shortest way.`
+          : `All taken in ${n} moves${hints ? ', counting hints' : ''}. It can be done in ${task.best}.`
       );
-      onDone();
+      onDone(n);
       return;
     }
     setMessage(move.captured ? `Got one. ${pawnsLeft(next)} to go.` : undefined);
@@ -87,6 +93,8 @@ function Collect({ task, size, onDone }: { task: CollectTask; size: number; onDo
   function restart() {
     setFen(task.fen);
     setMoves(0);
+    setHints(0);
+    setHinted(false);
     setFinished(false);
     setMessage(undefined);
     board.current?.resetBoard(task.fen);
@@ -102,7 +110,12 @@ function Collect({ task, size, onDone }: { task: CollectTask; size: number; onDo
     }
     board.current?.resetBoard(fen);
     shade(fen, route.first);
-    setMessage('Try the yellow move.');
+    if (!hinted) {
+      setHinted(true);
+      setHints((h) => h + 1);
+      setMoves((m) => m + 1);
+    }
+    setMessage('Try the yellow move. A hint counts as a move.');
   }
 
   return (
