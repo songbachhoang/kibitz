@@ -99,11 +99,14 @@ export function MoveIcon({ cls, size = 22 }: { cls: MoveReview['cls']; size?: nu
   );
 }
 
+// For Lichess's way of counting, where most games land between 60 and 90 and one bad blunder costs a lot.
+const accuracyColor = (value: number) => (value >= 80 ? night.primary : value >= 60 ? night.gold : '#ff8a3d');
+
 /** Accuracy as a ring that fills up, with the number in the middle. */
 export function AccuracyRing({ value, size = 48, stroke = 5 }: { value: number; size?: number; stroke?: number }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const color = value >= 85 ? night.primary : value >= 70 ? night.gold : '#ff8a3d';
+  const color = accuracyColor(value);
   return (
     <View style={{ width: size, height: size }} className="items-center justify-center" accessibilityLabel={`${value}% accuracy`}>
       <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
@@ -242,14 +245,14 @@ export function LevelRow({
 export function AccuracyBars({ values }: { values: number[] }) {
   return (
     <View className="h-16 flex-row items-end gap-1.5">
-      {/* Ten slots, so two games don't fill the card; heights from 40% accuracy up, where games differ. */}
+      {/* Ten slots, so two games don't fill the card; heights from 20% accuracy up, where games differ. */}
       {Array.from({ length: 10 }, (_, i) => values[i]).map((v, i) =>
         v == null ? (
           <View key={i} className="h-2 flex-1 rounded-md bg-secondary" />
         ) : (
           <View
             key={i}
-            style={{ height: `${Math.max(10, ((v - 40) / 60) * 100)}%`, backgroundColor: v >= 85 ? night.primary : v >= 70 ? night.gold : '#ff8a3d' }}
+            style={{ height: `${Math.max(10, ((v - 20) / 80) * 100)}%`, backgroundColor: accuracyColor(v) }}
             className="flex-1 rounded-md"
           />
         )

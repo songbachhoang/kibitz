@@ -88,7 +88,10 @@ export default function YouScreen() {
             <AccuracyRing value={average} size={64} stroke={6} />
             <View className="flex-1">
               <Text className="text-lg font-bold">Average accuracy</Text>
-              <Text className="text-sm text-muted-foreground">Your last {accuracies.length} reviewed games, oldest on the left.</Text>
+              <Text className="text-sm text-muted-foreground">
+                {accuracies.length === 1 ? 'Your last reviewed game' : `Your last ${accuracies.length} reviewed games, oldest on the left`}. Counted the way
+                Lichess does, so one bad blunder costs a lot.
+              </Text>
             </View>
           </View>
           <AccuracyBars values={accuracies} />
