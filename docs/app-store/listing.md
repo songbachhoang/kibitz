@@ -1,6 +1,6 @@
-# App Store listing, version 1.0.0
+# App Store listing
 
-What is entered in App Store Connect (2026-12-24). Pictures are in this folder, 1320×2868, in store order.
+What is entered in App Store Connect: 1.0.0 on 2026-12-24, 1.0.1 on 2026-12-26 (only What's New changed). Pictures are in this folder, 1320×2868, in store order.
 
 - **Name:** Matewise: Chess Review
 - **Subtitle:** Turn mistakes into lessons
@@ -10,6 +10,12 @@ What is entered in App Store Connect (2026-12-24). Pictures are in this folder, 
 - **App privacy:** Data Not Collected
 - **Release:** automatic after approval
 - **Keywords:** `analysis,lessons,puzzles,openings,tactics,coach,blunder,trainer,engine,learn,endgame,chess960,bot`
+
+## What's New in 1.0.1
+
+• Trap school now has 40 opening traps, up from 19. Find the move that punishes the mistake, then see how to avoid falling for it yourself.
+• Accuracy is now counted the way Lichess counts it. Most scores will be lower than before. Your past reviews update by themselves.
+• Lessons on how the pieces move now give you up to three stars.
 
 ## Promotional text
 
