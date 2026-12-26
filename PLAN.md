@@ -301,7 +301,7 @@ and style sample: https://claude.ai/artifact/98LhrqzKEiwgFVFa8gdQ12
       are the ones that cost the most, counting plain ones (a hanging piece) over quiet ones. Nine habits instead of
       one, tied to the move it came from, with matching puzzles. For every level: the hint "before you capture" no longer
       shows for a move that wasn't a capture. Played through on the iPhone simulator with a real 498-rated player's
-      game; not on a real phone or Android
+      game; not on a real phone or Android. TestFlight build 24 (2026-12-26)
 - [x] **Stars for the piece lessons** (merged 2026-12-24, PR #37): the
       "take all the pawns" lessons (rook, bishop, queen, king, knight, pawn) count your moves against the shortest way:
       3 stars for the shortest, 2 for one or two more, 1 for getting there. "Show me" counts as a move. The unit list shows
