@@ -292,7 +292,7 @@ and style sample: https://claude.ai/artifact/98LhrqzKEiwgFVFa8gdQ12
 - [x] Checked on the iOS simulator: both first-launch steps, Learn to play, a rook lesson, the
       stalemate lesson (quiz, the stalemate trap move, the mate), an easy puzzle, Training at
       Just starting and Club, Settings switch, library tags.
-- [x] **A beginner's game review, seen on real games** (2026-12-26, branch `feat/beginner-reviews`): 18 games by six
+- [x] **A beginner's game review, seen on real games** (merged 2026-12-26, PR #41): 18 games by six
       players rated 226–498 showed notes that were still engine lines ("After 17…Qf6 18.Qe2 Nd3…, you lose your rook"),
       "Stockfish prefers…", percentages, and the same takeaway for every game. Now `src/lib/plain.ts` writes every
       beginner note from the same saved engine lines: what was taken and why it could be ("Your knight wasn't safe on
