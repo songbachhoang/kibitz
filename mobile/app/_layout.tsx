@@ -41,6 +41,8 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
           {/* Declared here so it opens as a sheet: options set inside the screen arrive after the push. */}
           <Stack.Screen name="settings" options={{ title: 'Settings', presentation: 'modal' }} />
+          {/* Swiped through sideways, so a sideways swipe doesn't leave it. */}
+          <Stack.Screen name="month/[month]/index" options={{ headerShown: false, animation: 'slide_from_bottom', gestureEnabled: false }} />
         </Stack>
         <EngineHost />
         <Retention />

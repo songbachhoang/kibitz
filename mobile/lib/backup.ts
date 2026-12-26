@@ -3,7 +3,8 @@ import { getAccount, listGames, refreshOldAccuracy, restoreGames, storedGames, s
 import { getPrefs, getUnfinished, KEEP, setPrefs, setUnfinished } from '@/lib/play';
 import { getProgress, setProgress } from '@/lib/store';
 import { dayOf, getDays, setDays } from '@/lib/streak';
-import { joinDays, joinPlaying, joinProgress, joinRecent, readBackup, writeBackup, type Backup } from '@lib/backup';
+import { getWeek, setWeek } from '@/lib/week';
+import { joinDays, joinPlaying, joinProgress, joinRecent, joinWeek, readBackup, writeBackup, type Backup } from '@lib/backup';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
@@ -26,6 +27,7 @@ export async function shareBackup(now = Date.now()) {
     recent: getRecent(),
     playing: getUnfinished(),
     prefs: getPrefs(),
+    week: getWeek(),
   };
   const file = new File(Paths.cache, `${NAME}${dayOf(now)}.json`);
   file.create({ overwrite: true });
@@ -47,6 +49,9 @@ export async function pickBackup(): Promise<Backup | undefined> {
 export function restoreBackup(b: Backup, now = Date.now()) {
   const playing = new Set(getUnfinished().map((g) => g.id)); // ended in the file, but taken back up here
   const ended = new Set(listGames().map((g) => g.id));
+  // Without a plan first: one kept over the joined counts would see them as this week's work.
+  const week = joinWeek(getWeek(), b.week);
+  setWeek(undefined);
   setProgress(joinProgress(getProgress(), b.progress));
   setDays(joinDays(getDays(), b.days, dayOf(now)));
   setRecent(joinRecent(getRecent(), b.recent));
@@ -56,6 +61,7 @@ export function restoreBackup(b: Backup, now = Date.now()) {
     b.identity,
     b.games.filter((g) => !playing.has(g.meta.id))
   );
+  if (week) setWeek(week);
   refreshOldAccuracy().catch(() => undefined); // the file may come from an older version
   syncGames({ force: true }).catch(() => undefined);
 }

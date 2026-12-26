@@ -634,12 +634,21 @@ Still to do in this phase:
 ### Weeks 11–15 · Long-term plan and mobile
 Monthly report and weekly plan; iOS/Android app with a share extension.
 
-- [ ] **Monthly report and weekly plan**: planned 2026-12-26, waiting on Bach's go-ahead (blocked on a person: Bach).
-      Eight sample screens, rules and three build steps: https://claude.ai/artifact/XKXzGqBFji3cqJjNBsnraR
-      - Rules from two real players' months (48 games reviewed): accuracy over 12 games has to move 10 to 13
-        points to be more than luck, else "about the same"; openings are counted by the moves played, not by
-        the site's opening names; the costliest theme needs 5 reviewed games.
-      - Two decisions: five swipes or one page; the weekly plan on Home or inside the You tab.
+- [x] **Monthly report and weekly plan** (built 2026-12-26, build 25; the plan and samples:
+      https://claude.ai/artifact/XKXzGqBFji3cqJjNBsnraR). Bach chose five swipes, and the week on Home under Today's 3.
+      - Report (`src/lib/report.ts`, `/month/2026-12`): how it went, what cost you most, your move of the month,
+        your openings, the plan for next month. Gold card on Home from the 1st to the 7th until opened; past months
+        on the You tab. Fewer than 5 games gets one swipe. Any swipe can be shared as a picture, with no names.
+      - It says only what the numbers carry. From two real players' months (48 games reviewed): accuracy over 12
+        games has to move 10 to 13 points to be more than luck, else "about the same"; openings are counted by the
+        moves played, not by the site's opening names; the costliest theme needs 5 reviewed games, and the page
+        offers to review the missing ones there and then.
+      - The month's games come fresh from Chess.com and Lichess (the phone only has the ones it fetched). A list
+        fetched on the 1st is fetched once more a day later, as the sites' lists can lag.
+      - Week (`src/lib/week.ts`): one focus and four goals sized from last week's, new every Monday. Today's 3 puts
+        what's behind first. It's in the backup file.
+      - "Your December is ready" at 9:00 on the 1st, only for people with reminders on.
+      - Not seen yet: the notification arriving on a real phone (first chance 1 January 2027), and Android.
 
 ## How to run
 

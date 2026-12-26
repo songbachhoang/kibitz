@@ -5,14 +5,16 @@ import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useLevel } from '@/lib/level';
+import { useMonths } from '@/lib/month';
 import { useMyGames } from '@/lib/my-games';
 import { useBasics, useDeck, useGames, usePractice } from '@/lib/store';
 import { useStreak } from '@/lib/streak';
 import { THEME } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { LEVELS } from '@lib/levels';
+import { monthName } from '@lib/report';
 import { router } from 'expo-router';
-import { ChevronRight, Flame, Info, Settings } from 'lucide-react-native';
+import { CalendarDays, ChevronRight, Flame, Info, Settings } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -28,6 +30,8 @@ export default function YouScreen() {
   const practice = usePractice();
   const basics = useBasics();
   const level = useLevel();
+  const months = useMonths(Date.now()); // eslint-disable-line react-hooks/purity
+  const [allMonths, setAllMonths] = React.useState(false);
 
   // Your accuracy in reviewed games, oldest first, the last ten.
   const accuracies = lastAccuracies(games);
@@ -99,6 +103,28 @@ export default function YouScreen() {
       )}
 
       <PatternCard />
+
+      {months.length > 0 && (
+        <>
+          <SectionTitle>Your months</SectionTitle>
+          <Card className="gap-0 py-1">
+            {(allMonths ? months : months.slice(0, 3)).map((m, i) => (
+              <React.Fragment key={m}>
+                {i > 0 && <View className="mx-4 h-px bg-border" />}
+                <Row label={monthName(m)} detail={m.slice(0, 4)} onPress={() => router.push(`/month/${m}`)} icon={CalendarDays} />
+              </React.Fragment>
+            ))}
+            {!allMonths && months.length > 3 && (
+              <>
+                <View className="mx-4 h-px bg-border" />
+                <Pressable onPress={() => setAllMonths(true)} accessibilityRole="button" className="items-center py-3 active:opacity-60">
+                  <Text className="text-sm font-extrabold text-primary">All {months.length} months</Text>
+                </Pressable>
+              </>
+            )}
+          </Card>
+        </>
+      )}
 
       <SectionTitle>More</SectionTitle>
       <Card className="gap-0 py-1">

@@ -12,11 +12,13 @@ import { THEMES } from '@lib/lesson';
 import { yourExits } from '@lib/opening-trainer';
 import { findPattern, isReplayed } from '@lib/pattern';
 import { deckStatus } from '@lib/srs';
+import { behind } from '@lib/week';
 import { hasProgress, isDone, planToday, type TodayInput, type TodayTask } from '@lib/today';
 import Storage from 'expo-sqlite/kv-store';
 import { nobodys } from '@lib/tree';
 import * as React from 'react';
 import { dayOf } from './streak-math';
+import { useWeek } from './week';
 
 // Today's 3 on the phone: gathers what the stores know, plans the day, and keeps the plan once you
 // start it. Until a task is done the plan follows the latest state (games that just synced, cards
@@ -42,6 +44,7 @@ export function useToday(): TodayView {
   const doneToday = useDoneToday();
   const openings = useOpeningProgress();
   const nextOpening = useNextOpening();
+  const week = useWeek();
   const day = dayOf(Date.now());
 
   return React.useMemo(() => {
@@ -58,7 +61,10 @@ export function useToday(): TodayView {
     const state = { due, reviewed: new Set(mine.filter((g) => g.summary).map((g) => g.id)), counts, flags };
 
     const pattern = findPattern(lessons);
-    const nextTheme = THEME_LIST.find((t) => (practice[t]?.solved.length ?? 0) < THEME_SIZE);
+    // The week's focus is the weak spot to work on today too, when it came from your games.
+    const weak = level !== 'beginner' && week.focus.why && week.focus.theme ? week.focus.theme : pattern.ready ? pattern.theme : undefined;
+    const open = (t: (typeof THEME_LIST)[number]) => (practice[t]?.solved.length ?? 0) < THEME_SIZE;
+    const nextTheme = week.focus.theme && open(week.focus.theme) ? week.focus.theme : THEME_LIST.find(open);
     const easySet = EASY_LIST.find((s) => (basics.puzzles[s]?.solved.length ?? 0) < easyPuzzles(s).length);
     // The basic mates for a beginner; for everyone else the rest, their own level's first.
     const basic = level === 'beginner';
@@ -68,7 +74,7 @@ export function useToday(): TodayView {
       due,
       unreviewed: mine.filter((g) => !g.summary).map((g) => ({ id: g.id, opponent: opponent(g) })),
       toReplay: mine.filter((g) => g.summary && !replayed.has(g.id)).map((g) => ({ id: g.id, opponent: opponent(g) })),
-      pattern: pattern.ready && pattern.theme ? { theme: pattern.theme, topic: THEMES[pattern.theme].topic, left: THEME_SIZE - (practice[pattern.theme]?.solved.length ?? 0) } : undefined,
+      pattern: weak ? { theme: weak, topic: THEMES[weak].topic, left: THEME_SIZE - (practice[weak]?.solved.length ?? 0) } : undefined,
       nextTheme: nextTheme && { theme: nextTheme, topic: THEMES[nextTheme].topic, left: THEME_SIZE - (practice[nextTheme]?.solved.length ?? 0) },
       counts,
       nextStep: path.next && { key: path.next.item.key, title: path.next.item.title, href: String(path.next.item.href) },
@@ -76,6 +82,7 @@ export function useToday(): TodayView {
       nextEndgame: nextEndgame && { id: nextEndgame.id, title: nextEndgame.title },
       exits: yourExits(lessons).groups.map((g) => ({ key: g.key, label: `${g.opening ?? 'your games'}, move ${Math.floor(g.exit.ply / 2) + 1}` })),
       nextOpening,
+      behind: behind(week, Date.now()),
     };
 
     let saved: Saved | undefined;
@@ -89,5 +96,5 @@ export function useToday(): TodayView {
     if (!started) Storage.setItemSync(KEY, JSON.stringify({ day, level, tasks } satisfies Saved));
     const view = tasks.map((t) => ({ ...t, done: isDone(t, state) }));
     return { tasks: view, done: view.filter((t) => t.done).length, next: view.find((t) => !t.done) };
-  }, [level, mine, lessons, deck, practice, basics, endgames, path, doneToday, day, openings, nextOpening]);
+  }, [level, mine, lessons, deck, practice, basics, endgames, path, doneToday, day, openings, nextOpening, week]);
 }
