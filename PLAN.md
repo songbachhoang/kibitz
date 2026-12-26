@@ -323,7 +323,7 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
       build dies with SIGTRAP; the new one launches, survives background/foreground, and deep links open the right screen both warm and from a cold start. Build 4
       carries it: on TestFlight 2026-12-08 (PR #16), confirmed launching on Bach's iPhone (iOS 27.0). **Remove the plugin when upgrading to SDK 58+** (its prebuild throws to remind you).
 - [x] App Store 1.0.0 (build 18): submitted 2026-12-24, **approved and live 2026-12-26** (`docs/app-store/listing.md`): https://apps.apple.com/app/id6844407951
-- [ ] App Store 1.0.1: lesson stars, Lichess accuracy and 40 traps are in main and TestFlight build 21 (numbered 1.0.0, so the update needs a new 1.0.1 build). Waits for Bach's yes.
+- [ ] App Store 1.0.1 (build 22): lesson stars, Lichess accuracy, 40 traps. **Submitted for review 2026-12-26**, goes live by itself once approved.
 - [ ] LiveSoft apps page: add the App Store link (`storeUrl` in `catalog.ts`)
       Apple may ask for a screen recording from a real iPhone, as for other new apps on this account: only Bach can record it.
       Once live: set `storeUrl` for Matewise in LiveSoft's `src/sections/Apps/catalog.ts`
