@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { createNativeEngine } from '@/engine/native-engine';
+import { useLevel } from '@/lib/level';
 import { recordEndgame, useEndgames } from '@/lib/store';
 import {
   afterReply,
@@ -20,6 +21,7 @@ import {
   type Score,
   type Verdict,
 } from '@lib/endgames';
+import { ENDGAME_LEVEL, forLevel } from '@lib/levels';
 import { NAME } from '@lib/tactics';
 import type { Engine } from '@lib/uci';
 import { Chess } from 'chess.js';
@@ -193,7 +195,10 @@ function Play({ e }: { e: Endgame }) {
   }
 
   const done = useEndgames();
-  const next = ENDGAMES.slice(ENDGAMES.indexOf(e) + 1).concat(ENDGAMES.slice(0, ENDGAMES.indexOf(e))).find((x) => !done[x.id]?.doneAt);
+  // The next one not done yet, your own level's first.
+  const level = useLevel();
+  const after = ENDGAMES.slice(ENDGAMES.indexOf(e) + 1).concat(ENDGAMES.slice(0, ENDGAMES.indexOf(e)));
+  const next = forLevel(after, (x) => ENDGAME_LEVEL[x.id], level).find((x) => !done[x.id]?.doneAt);
 
   return (
     <>
@@ -216,7 +221,7 @@ function Play({ e }: { e: Endgame }) {
           </Text>
           {score && (
             <Text className="text-sm tabular-nums text-muted-foreground">
-              Stockfish {formatScore(score)}: {OUTLOOK[outlook(score)]}
+              Stockfish {formatScore(score)}: {OUTLOOK[outlook(score, e.winCp)]}
             </Text>
           )}
         </View>

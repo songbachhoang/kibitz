@@ -9,7 +9,7 @@ import { router, Stack } from 'expo-router';
 import * as React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-// The endgame school: 15 endgames by group, each marked once you've won or held it against Stockfish.
+// The endgame school: 25 endgames by group, each marked once you've won or held it against Stockfish.
 export default function EndgamesScreen() {
   const stats = useEndgames();
   const level = useLevel();
