@@ -59,7 +59,7 @@ function motifSquares(m: NonNullable<ReturnType<typeof motifOf>>): Square[] {
 
 // ---- Material along a line -----------------------------------------------------------------------
 
-type Payoff = {
+export type Payoff = {
   /** `side`'s material change from the start of the line to the payoff point (pawns). */
   balance: number;
   /** The line up to and including the payoff point. */
@@ -87,7 +87,7 @@ const WINDOW = 8; // plies: deeper in a line the engine's moves say less about t
  * ply `from` on (1 skips the move itself, so its own capture doesn't hide the reply). Of those in
  * the first few moves, it takes the earliest that gets most of the way to the line's extreme.
  */
-function payoff(fen: string, line: Move[], side: Side, dir: 1 | -1, from = 0): Payoff | null {
+export function payoff(fen: string, line: Move[], side: Side, dir: 1 | -1, from = 0): Payoff | null {
   if (!line.length) return null;
   const start = materialOf(fen, side);
   const bal = line.map((m) => materialOf(m.after, side) - start);
@@ -135,7 +135,7 @@ function cancel(a: PieceSymbol[], b: PieceSymbol[]): [PieceSymbol[], PieceSymbol
 
 const COUNT = ["", "a", "two", "three", "four", "five"];
 /** "a pawn", "two pawns", "your rook and a pawn", "your queen, knight and bishop". */
-function pieces(ps: PieceSymbol[], owner = "") {
+export function pieces(ps: PieceSymbol[], owner = "") {
   const groups = new Map<PieceSymbol, number>();
   for (const p of [...ps].sort((a, b) => VALUE[b] - VALUE[a])) groups.set(p, (groups.get(p) ?? 0) + 1);
   const words = [...groups].map(([p, n]) => (n > 1 ? `${COUNT[n] ?? n} ${NAME[p]}s` : p === "p" ? "a pawn" : NAME[p]));

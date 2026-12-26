@@ -11,10 +11,11 @@ import { getReview, useGame, type MyGame } from '@/lib/my-games';
 import { BOARD_COLORS } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { CLASS_LABEL } from '@lib/analysis';
-import { beginnerHabit, sanWords } from '@lib/levels';
+import { sanWords } from '@lib/levels';
 import { namesMove } from '@lib/moments';
 import { parseGame, pliesBefore } from '@lib/pgn';
-import { scenarios, type Scenario } from '@lib/scenarios';
+import { habitFor, plainFor, plainText } from '@lib/plain';
+import { inWords, scenarios, type Scenario } from '@lib/scenarios';
 import type { MoveClass, MoveReview, Review, Side } from '@lib/types';
 import * as Haptics from 'expo-haptics';
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
@@ -70,7 +71,8 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
     setScene(null);
     setPly(to);
   };
-  const lines = mr ? scenarios(review, mr, side) : [];
+  const lines = mr ? scenarios(review, mr, side).map((l) => (beginner ? inWords(l, !side || mr.color === side) : l)) : [];
+  const plain = React.useMemo(() => (beginner ? plainFor(review, ply, !side || review.moves[ply - 1]?.color === side) : undefined), [beginner, review, ply, side]);
   // While a scenario is on the board, the arrows step through it instead of the game.
   const step = (d: number) => {
     if (!scene) return go(ply + d);
@@ -147,16 +149,18 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
               </View>
             </View>
             {beginner && <Text className="text-sm text-muted-foreground">{sanWords(mr.san)}</Text>}
-            {/* Just starting: the short note (what went wrong) and a habit, instead of the whole line. */}
-            {beginner && mr.problem ? (
+            {/* Just starting: the note in words and a habit, instead of the whole line. */}
+            {plain ? (
               <>
-                <Text className="leading-6">{mr.problem}</Text>
-                {mr.theme && mr.color === side && <Text className="text-sm font-semibold text-gold">{beginnerHabit(mr.theme).habit}</Text>}
+                <Text className="leading-6">{plainText(plain)}</Text>
+                {FLAGGED.includes(mr.cls) && mr.theme && mr.color === side && (
+                  <Text className="text-sm font-semibold text-gold">{habitFor(plain.topic, mr.theme).habit}</Text>
+                )}
               </>
             ) : (
               mr.explanation && <Text className="leading-6">{mr.explanation}</Text>
             )}
-            {mr.bestSan && mr.bestSan !== mr.san && FLAGGED.includes(mr.cls) && !namesMove(beginner ? mr.problem : mr.explanation, mr.bestSan) && (
+            {mr.bestSan && mr.bestSan !== mr.san && FLAGGED.includes(mr.cls) && (plain || !namesMove(mr.explanation, mr.bestSan)) && (
               <Text className="text-sm font-bold text-primary">
                 Best was {mr.bestSan}
                 {beginner ? ` (${sanWords(mr.bestSan)})` : ''}
@@ -165,7 +169,7 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
             {lines.length > 0 && !scene && (
               <View className="mt-1 gap-2">
                 {lines.map((l) => (
-                  <ScenarioButton key={l.kind} scenario={l} onPress={() => play(l)} />
+                  <ScenarioButton key={l.kind} scenario={l} words={beginner} onPress={() => play(l)} />
                 ))}
               </View>
             )}
@@ -175,6 +179,7 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
         {scene && (
           <ScenarioCard
             scene={scene}
+            words={beginner}
             onStep={(n) => setScene({ ...scene, step: n, playing: false })}
             onReplay={() => setScene({ ...scene, step: 0, playing: true })}
             onClose={() => setScene(null)}

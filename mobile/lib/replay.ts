@@ -4,6 +4,7 @@ import { getDeck, getGames, setDeck, setGames, useGames } from '@/lib/store';
 import { buildLesson, type Lesson } from '@lib/lesson';
 import { reviewMoments, type Moment } from '@lib/moments';
 import { openReview, recordMoment, summarize } from '@lib/pattern';
+import { plainText } from '@lib/plain';
 import { fromTurningPoint, type Puzzle } from '@lib/practice';
 import { addCards, newCard, type Grade } from '@lib/srs';
 import { nobodys } from '@lib/tree';
@@ -92,7 +93,7 @@ export function noteMoment(r: Replay, m: Moment, grade: Grade) {
   const puzzle = momentPuzzle(r, m);
   if (m.kind !== 'mistake' || !puzzle) return;
   const card = newCard(
-    { id: puzzle.id, puzzle, label: `${m.label}${m.mark}`, game: `${r.game.white} vs ${r.game.black}`, note: m.note, theme: m.theme },
+    { id: puzzle.id, puzzle, label: `${m.label}${m.mark}`, game: `${r.game.white} vs ${r.game.black}`, note: m.plain ? plainText(m.plain) : m.note, theme: m.theme },
     grade,
     Date.now()
   );

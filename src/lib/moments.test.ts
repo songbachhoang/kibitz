@@ -2,7 +2,7 @@ import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
 import fixtures from "./__fixtures__/reviews.json";
 import { buildLesson } from "./lesson";
-import { judgeTry, namesAnswer, namesMove, nudge, prompt, reviewMoments, story, swing, type Moment } from "./moments";
+import { judgeTry, namesAnswer, namesMove, nudge, plainLabel, plainTakeaway, prompt, reviewMoments, story, swing, worksToo, type Moment } from "./moments";
 import { isReplayed, openReview, recordMoment, summarize, type GameSummary } from "./pattern";
 import type { Review, Side } from "./types";
 
@@ -55,7 +55,43 @@ describe("reviewMoments", () => {
   });
 });
 
+describe("for a player just starting", () => {
+  it("keeps the clearest mistakes, each with its note in words", () => {
+    for (const { name, side } of all) {
+      const full = open(name, side).moments.filter((m) => m.kind === "mistake");
+      const { moments } = open(name, side, true);
+      const mistakes = moments.filter((m) => m.kind === "mistake");
+      expect(mistakes.length > 0).toBe(full.length > 0);
+      expect(mistakes.map((m) => m.ply)).toEqual(mistakes.map((m) => m.ply).sort((a, b) => a - b));
+      for (const m of moments) expect(m.plain).toBeDefined();
+    }
+  });
+
+  it("ties the takeaway to a moment you just saw", () => {
+    for (const { name, side } of all) {
+      const { moments } = open(name, side, true);
+      const t = plainTakeaway(moments, "clean");
+      if (moments.some((m) => m.kind === "mistake")) expect(moments).toContain(t.from);
+      else expect(t.from).toBeUndefined();
+    }
+  });
+
+  it("tells the game and names the moments without notation", () => {
+    const { review, lesson, moments } = open("club", "b", true);
+    expect(story(review, lesson, moments, undefined, true)).toMatch(/The game turned on move \d+( and move \d+)?\.$/);
+    for (const m of moments) expect(plainLabel(m)).toMatch(/^Move \d+: (pawn|knight|bishop|rook|queen|king|castles) /);
+    expect(worksToo("Nxe5", true)).toBe("Knight takes on e5 works too.");
+    expect(worksToo("Nxe5")).toBe("Nxe5 works too.");
+  });
+});
+
 describe("what's said", () => {
+  it("doesn't talk about captures when the move wasn't one", () => {
+    const m = { kind: "mistake", cls: "blunder", theme: "bad-trade" } as Moment;
+    expect(nudge({ ...m, played: { san: "Qh5", uci: "d1h5" } })).not.toMatch(/capture/i);
+    expect(nudge({ ...m, played: { san: "Nxe4", uci: "c3e4" } })).toMatch(/Before you capture/);
+  });
+
   it("tells the game in two lines", () => {
     const { review, lesson, moments } = open("club", "b");
     expect(story(review, lesson, moments)).toBe("You came out of the opening about level. The game turned on 15…g4?, 18…Rxh2+?? and 20…Qxg4+?.");

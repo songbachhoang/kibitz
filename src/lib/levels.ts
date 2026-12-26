@@ -2,7 +2,6 @@
 // changes what comes first and how reviews are worded; every school stays reachable at every level.
 import type { GameMeta, Side } from "./types";
 import type { Theme } from "./positional";
-import type { TurningPoint } from "./lesson";
 
 export type Level = "beginner" | "improving" | "club";
 export const LEVEL_ORDER: Level[] = ["beginner", "improving", "club"];
@@ -202,24 +201,6 @@ export function forLevel<T>(items: T[], levelOf: (t: T) => Level | undefined, le
 }
 
 // ---- Reviews in plain words --------------------------------------------------------------------
-
-/** Themes a beginner's lesson keeps: things that win or lose material or the game, not quiet slips. */
-const TACTICAL: Theme[] = ["loose-piece", "fork", "pin", "skewer", "back-rank", "king-attack", "missed-tactic", "bad-trade"];
-
-/**
- * A beginner's turning points: at most two, only lost material, missed wins and mates (the big swings
- * the detectors tie to a tactic, or any blunder). Best moments stay as they are. If nothing fits, the
- * single biggest mistake is kept so the lesson still has a moment to replay.
- */
-export function beginnerPoints(tps: TurningPoint[]): TurningPoint[] {
-  const mistakes = tps.filter((t) => t.kind === "mistake");
-  if (!mistakes.length) return tps;
-  const swing = (t: TurningPoint) => t.winBefore - t.winAfter;
-  const kept = mistakes.filter((t) => t.cls === "blunder" || (t.theme && TACTICAL.includes(t.theme)));
-  const pool = kept.length ? kept : [mistakes.reduce((a, b) => (swing(b) > swing(a) ? b : a))];
-  const top = [...pool].sort((a, b) => swing(b) - swing(a)).slice(0, 2);
-  return tps.filter((t) => top.includes(t));
-}
 
 /** How the game stood for you, in words, from your winning chances (0–100). */
 export function standing(win: number) {

@@ -18,11 +18,13 @@ import { CLASS_LABEL, evaluatePosition } from '@lib/analysis';
 import { conceptFor, getConcept } from '@lib/concepts';
 import { endgameFor } from '@lib/endgames';
 import { THEMES } from '@lib/lesson';
-import { beginnerHabit, sanWords } from '@lib/levels';
-import { judgeTry, namesMove, nudge, prompt, type Moment } from '@lib/moments';
+import { EASY_SETS } from '@lib/easy-sets';
+import { sanWords } from '@lib/levels';
+import { inPlainWords, judgeTry, namesMove, nudge, plainLabel, plainTakeaway, prompt, worksToo, type Moment } from '@lib/moments';
 import { findPattern } from '@lib/pattern';
+import { habitFor, plainText } from '@lib/plain';
 import { judge } from '@lib/practice';
-import { scenarios, type Scenario } from '@lib/scenarios';
+import { inWords, scenarios, type Scenario } from '@lib/scenarios';
 import type { Grade } from '@lib/srs';
 import { NAME } from '@lib/tactics';
 import { nobodys } from '@lib/tree';
@@ -45,6 +47,9 @@ const GREEN = '#2ed17a';
 const GOLD = '#ffc83d';
 const HINT = 'rgba(255, 200, 61, 0.55)';
 const sq = (uci: string) => ({ from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square });
+
+/** What a moment's habit is about: for a player just starting, what went wrong; otherwise its theme. */
+const taught = (m: Moment) => (m.plain && m.plain.topic !== 'quiet' ? m.plain.topic : m.theme);
 
 /** How long the engine looks at a try. It has the notes' depth to match, and you're waiting. */
 const TRY = { depth: 16, ms: 400, giveUpMs: 8000 };
@@ -109,7 +114,7 @@ function Moments({ replay, at, fresh }: { replay: Replay; at: number; fresh: boo
           replay={replay}
           moment={m}
           // The habit is said once per theme, not on every moment.
-          habit={m.kind === 'mistake' && !moments.slice(0, i).some((x) => x.theme === m.theme)}
+          habit={m.kind === 'mistake' && !moments.slice(0, i).some((x) => taught(x) === taught(m))}
           grade={grades[m.ply]}
           evaluate={evaluate}
           onDone={(g) => done(m, g)}
@@ -256,13 +261,13 @@ function MomentStep({
   async function onMove({ move }: MoveResult) {
     if (grade || now.current !== 'look' || move.color !== side) return; // replies we play come through here too
     const uci = move.from + move.to + (move.promotion ?? '');
-    if (puzzle && judge(puzzle, 0, m.fen, uci).ok) return found(uci === answer.uci ? undefined : `${move.san} works too.`);
+    if (puzzle && judge(puzzle, 0, m.fen, uci).ok) return found(uci === answer.uci ? undefined : worksToo(move.san, beginner));
     setTrying('checking');
     setMessage(undefined);
     // The move from the game was looked at in the review; anything else gets a quick look now.
     const after = uci === m.played.uci ? review.evals[m.ply] : await evaluate(move.after);
     if (!still('checking')) return;
-    const v = after && judgeTry(m, before, uci, after);
+    const v = after && judgeTry(m, before, uci, after, beginner);
     if (v?.ok) return found(v.message);
     if (!v) {
       // No answer from the engine: the move may be fine, so it isn't called wrong or counted.
@@ -322,8 +327,8 @@ function MomentStep({
           <View className="min-h-[72px] flex-row items-center gap-3">
             <MoveIcon cls={m.cls} size={36} />
             <View className="flex-1">
-              <Text className="text-xl font-black" numberOfLines={1}>
-                {m.label}
+              <Text className="text-xl font-black" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                {beginner ? plainLabel(m) : m.label}
               </Text>
               <Text style={{ color: MOVE_COLOR[m.cls] }} className="text-sm font-extrabold">
                 {CLASS_LABEL[m.cls]}
@@ -354,11 +359,11 @@ function MomentStep({
 
         {grade ? (
           scene ? (
-            <ScenarioCard scene={scene} onStep={(n) => setScene({ ...scene, step: n, playing: false })} />
+            <ScenarioCard scene={scene} words={beginner} onStep={(n) => setScene({ ...scene, step: n, playing: false })} />
           ) : (
             <Why replay={replay} moment={m} habit={habit}>
-              {scenarios(review, mr, side).map((l) => (
-                <ScenarioButton key={l.kind} scenario={l} onPress={() => play(l)} />
+              {(beginner ? scenarios(review, mr, side).map((l) => inWords(l, true)) : scenarios(review, mr, side)).map((l) => (
+                <ScenarioButton key={l.kind} scenario={l} words={beginner} onPress={() => play(l)} />
               ))}
             </Why>
           )
@@ -430,9 +435,10 @@ function Why({ replay, moment: m, habit, children }: { replay: Replay; moment: M
   const { review, side, beginner } = replay;
   const mr = review.moves[m.ply - 1];
   const answer = m.answer!;
-  // Just starting: the short note (what went wrong), then the better move in words.
-  const note = beginner && m.kind === 'mistake' ? (mr.problem ?? mr.explanation) : mr.explanation;
-  const concept = m.kind === 'mistake' && m.theme ? conceptFor(m.theme) : undefined;
+  // Just starting: the note in words, then the better move, and one habit.
+  const note = m.plain ? plainText(m.plain) : mr.explanation;
+  const plain = m.kind === 'mistake' && m.plain ? habitFor(m.plain.topic, m.theme) : undefined;
+  const concept = plain ? getConcept(plain.concept) : m.kind === 'mistake' && m.theme ? conceptFor(m.theme) : undefined;
   const endgame = m.kind === 'mistake' && m.phase === 'endgame' ? endgameFor(m.fen, side) : undefined;
   return (
     <Card className="gap-3 px-4 py-4">
@@ -445,11 +451,12 @@ function Why({ replay, moment: m, habit, children }: { replay: Replay; moment: M
       )}
       {m.escaped && (
         <Text className="leading-6 text-muted-foreground">
-          You got away with it: they played {m.escaped.played} and missed {m.escaped.missed}.
+          You got away with it: they played {beginner ? inPlainWords(m.escaped.played) : m.escaped.played} and missed{' '}
+          {beginner ? inPlainWords(m.escaped.missed) : m.escaped.missed}.
         </Text>
       )}
-      {habit && m.theme && (
-        <Text className="text-sm font-semibold leading-5 text-gold">{beginner ? beginnerHabit(m.theme).habit : THEMES[m.theme].principle}</Text>
+      {habit && (plain || m.theme) && (
+        <Text className="text-sm font-semibold leading-5 text-gold">{plain ? plain.habit : THEMES[m.theme!].principle}</Text>
       )}
       {React.Children.count(children) > 0 && <View className="gap-2">{children}</View>}
       {m.kind === 'mistake' && (
@@ -478,7 +485,7 @@ function Takeaway({ replay, grades }: { replay: Replay; grades: Record<number, G
   const { lesson, moments, beginner, sample } = replay;
   const t = lesson.takeaway;
   const pattern = findPattern(useGames());
-  const habit = beginner ? beginnerHabit(t.theme) : undefined;
+  const habit = beginner ? plainTakeaway(moments, t.theme) : undefined;
   const concept = habit ? getConcept(habit.concept) : t.theme !== 'clean' ? conceptFor(t.theme) : undefined;
   const kept = !sample && moments.some((m) => m.kind === 'mistake' && grades[m.ply]);
   return (
@@ -487,7 +494,8 @@ function Takeaway({ replay, grades }: { replay: Replay; grades: Record<number, G
         <View className="gap-2 rounded-3xl border-b-4 border-gold-lip bg-gold/15 p-5">
           <Text className="text-2xl font-black tracking-tight text-gold">{habit?.heading ?? t.heading}</Text>
           <Text className="text-lg font-semibold leading-7">{habit?.habit ?? t.principle}</Text>
-          {t.total > 1 && (
+          {habit?.from && <Text className="text-sm text-muted-foreground">From {plainLabel(habit.from).replace('Move', 'move')}.</Text>}
+          {!habit && t.total > 1 && (
             <Text className="text-sm text-muted-foreground">
               {t.count > 1
                 ? `${t.count} of your ${t.total} slips in this game came from this.`
@@ -499,7 +507,7 @@ function Takeaway({ replay, grades }: { replay: Replay; grades: Record<number, G
           {moments.map((m, i) => (
             <View key={m.ply} className={`flex-row items-center gap-3 px-4 py-3 ${i ? 'border-t border-border' : ''}`}>
               <MoveIcon cls={m.cls} size={26} />
-              <Text className="flex-1 font-extrabold">{m.label}</Text>
+              <Text className="flex-1 font-extrabold">{beginner ? plainLabel(m) : m.label}</Text>
               {grades[m.ply] ? (
                 <GradeBadge grade={grades[m.ply]}>{OUTCOME[grades[m.ply]]}</GradeBadge>
               ) : (
@@ -524,8 +532,8 @@ function Takeaway({ replay, grades }: { replay: Replay; grades: Record<number, G
         {concept && (
           <View className="gap-2">
             {habit ? (
-              <Button variant="outline" onPress={() => router.push('/easy/free-piece')}>
-                <Text>Easy puzzles: take the free piece</Text>
+              <Button variant="outline" onPress={() => router.push(`/easy/${habit.puzzles}`)}>
+                <Text>Easy puzzles: {EASY_SETS[habit.puzzles].title.toLowerCase()}</Text>
               </Button>
             ) : (
               t.theme !== 'clean' && (
