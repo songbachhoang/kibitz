@@ -49,6 +49,8 @@ export type TodayInput = {
   exits: { key: string; label: string }[];
   /** The next step of the opening lesson you're on, or of one to start. */
   nextOpening?: { id: string; step: string; title: string; started: boolean };
+  /** Kinds of task that are behind in the week's plan ("theme", "review"): these come first. */
+  behind?: string[];
 };
 
 const PUZZLES = 5;
@@ -118,9 +120,10 @@ export function planToday(i: TodayInput): TodayTask[] {
     const t = make();
     // A path step can be the same easy set or mate as another task: one task per screen.
     if (t && !out.some((o) => o.id === t.id || o.href === t.href)) out.push(t);
-    if (out.length === 3) break;
   }
-  return out;
+  // Mistakes that are due keep their place: they come back on the day they do for a reason.
+  const first = (t: TodayTask) => t.id === "due" || !!i.behind?.includes(t.id.split(":")[0]);
+  return [...(i.behind?.length ? out.filter(first) : []), ...out.filter((t) => !i.behind?.length || !first(t))].slice(0, 3);
 }
 
 export type TodayState = {

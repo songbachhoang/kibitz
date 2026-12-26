@@ -1,9 +1,10 @@
 import { expect, test } from "vitest";
-import { describeBackup, joinDays, joinIdentity, joinPlaying, joinProgress, joinRecent, readBackup, switches, writeBackup, type Progress, type Saved } from "./backup";
+import { describeBackup, joinDays, joinIdentity, joinPlaying, joinProgress, joinRecent, joinWeek, readBackup, switches, writeBackup, type Progress, type Saved } from "./backup";
 import type { GameSummary } from "./pattern";
 import { newGame } from "./play";
 import { newCard, schedule } from "./srs";
 import type { GameMeta } from "./types";
+import { planWeek } from "./week";
 
 const NOW = new Date(2026, 11, 23, 12).getTime();
 const FEN = "4k3/8/8/8/8/8/8/3QK3 w - - 0 1";
@@ -20,6 +21,7 @@ const full = (): Progress => ({
   basics: { lessons: { rook: { at: 7, moves: 4 } }, puzzles: { "mate-in-1": { solved: ["e1"], firstTry: 1 } } },
   openings: { italian: { build: 100 } },
 });
+const week = (start: string) => planWeek({ start, level: "club", focus: { theme: "fork" }, counts: { "theme:fork": 4 }, left: { theme: 20 } });
 const saved = (more: Partial<Saved> = {}): Saved => ({
   identity: { chesscom: "Hikaru", ratedLevel: "club" },
   progress: full(),
@@ -27,6 +29,7 @@ const saved = (more: Partial<Saved> = {}): Saved => ({
   recent: [{ kind: "trap", id: "legal", at: 9 }],
   playing: [{ ...newGame({ bot: "800", side: "w" }, NOW), moves: ["e2e4"] }],
   prefs: { bot: "800", side: "random" },
+  week: week("2026-12-21"),
   ...more,
 });
 const meta: GameMeta = { id: "g1", source: "chesscom", pgn: "1. e4 e5 *", white: "Hikaru", black: "“Quote\"", result: "1-0", endTime: 1 };
@@ -163,6 +166,15 @@ test("what a screen couldn't show is left out: it would fail again at every laun
     const [g] = read((x) => Object.assign(x.games[0].review, bad)).games;
     expect(g).toEqual({ meta });
   }
+});
+
+test("the week's plan comes along with the counts it started from", () => {
+  const [old, now] = [week("2026-12-14"), week("2026-12-21")];
+  expect(joinWeek(week("2026-12-21"), now)).toBe(now);
+  expect(joinWeek(undefined, old)).toBe(old);
+  expect(joinWeek(now, old)).toBeUndefined();
+  expect(readBackup(file(saved({ week: { ...now, goals: [{ kind: "x" }] } as never }))).week).toBeUndefined();
+  expect(readBackup(file(saved({ week: undefined }))).week).toBeUndefined();
 });
 
 test("the phone's own unfinished games all stay", () => {

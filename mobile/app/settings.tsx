@@ -72,8 +72,8 @@ export default function SettingsScreen() {
         <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Notifications</Text>
         <Card className="gap-0 py-0">
           <Row
-            title="Mistakes to review"
-            detail="A reminder at 9:00 on the mornings cards fall due."
+            title="Reminders"
+            detail="At 9:00 on mornings with mistakes to review, and on the 1st when your month is ready."
             value={!!account.reminders && allowed === true}
             onChange={setReminders}
           />

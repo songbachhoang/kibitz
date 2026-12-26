@@ -1,19 +1,22 @@
-import { newGamesText, planReminders } from '@lib/reminders';
+import { newGamesText, monthReminder, planReminders } from '@lib/reminders';
+import { monthOf } from '@lib/report';
 import type { Card } from '@lib/srs';
 import * as BackgroundTask from 'expo-background-task';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
-import { getAccount, syncGames, updateAccount } from './my-games';
+import { getAccount, listGames, syncGames, updateAccount } from './my-games';
+import { getDays } from './streak';
 
-// Local notifications only: nothing is pushed from a server. Two kinds:
+// Local notifications only: nothing is pushed from a server. Three kinds:
 // - due-card reminders, scheduled on the phone from the deck and redone whenever it changes;
+// - "Your December is ready" on the 1st, with the same switch;
 // - "N new games ready", from a background check of the saved usernames (iOS decides when it runs,
 //   roughly every few hours at best). Games are reviewed when you open them, not in the background:
 //   iOS gives a background task about 30 s with no guarantee, and a review takes about that long.
 
 // Android's categories: what the phone's own settings call them. No sound, as on iPhone.
-const CHANNELS = { due: 'Mistakes to review', games: 'New games' };
+const CHANNELS = { due: 'Mistakes to review', games: 'New games', month: 'Your month' };
 async function channel(id: keyof typeof CHANNELS) {
   if (Platform.OS !== 'android') return undefined;
   await Notifications.setNotificationChannelAsync(id, { name: CHANNELS[id], importance: Notifications.AndroidImportance.DEFAULT, sound: null });
@@ -21,6 +24,8 @@ async function channel(id: keyof typeof CHANNELS) {
 }
 
 const DUE_PREFIX = 'kibitz-due-';
+const MONTH_PREFIX = 'matewise-month-';
+const OURS = [DUE_PREFIX, MONTH_PREFIX];
 export const NEW_GAMES_TASK = 'kibitz-new-games';
 /** Minutes between background checks; iOS treats this as a minimum and often waits longer. */
 const CHECK_EVERY_MIN = 6 * 60;
@@ -62,10 +67,10 @@ export function declineReminders() {
   updateAccount({ reminders: false });
 }
 
-/** Replaces the scheduled due-card reminders with a fresh plan for this deck. */
+/** Replaces the scheduled reminders with a fresh plan: this deck's due cards, and the month's report. */
 export async function scheduleReminders(deck: Card[], now = Date.now()) {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-  await Promise.all(scheduled.filter((n) => n.identifier.startsWith(DUE_PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
+  await Promise.all(scheduled.filter((n) => OURS.some((p) => n.identifier.startsWith(p))).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
   if (!getAccount().reminders || !(await notificationsAllowed())) return [];
   const plan = planReminders(deck, now);
   const channelId = await channel('due');
@@ -76,6 +81,14 @@ export async function scheduleReminders(deck: Card[], now = Date.now()) {
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId },
     });
   }
+  const month = monthOf(now);
+  const report = monthReminder(now, listGames().some((g) => g.side && monthOf(g.endTime) === month) || getDays().some((d) => d.startsWith(month)));
+  if (report)
+    await Notifications.scheduleNotificationAsync({
+      identifier: `${MONTH_PREFIX}${report.month}`,
+      content: { title: report.title, body: report.body, data: { url: `/month/${report.month}` } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: report.at, channelId: await channel('month') },
+    });
   return plan;
 }
 
