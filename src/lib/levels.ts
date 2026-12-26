@@ -117,6 +117,7 @@ export const CONCEPT_LEVEL: Record<string, Level> = {
 export const ENDGAME_LEVEL: Record<string, Level> = {
   "queen-mate": "beginner",
   "rook-mate": "beginner",
+  "two-rooks": "beginner",
   opposition: "improving",
   "key-squares": "improving",
   "king-pawn-draw": "improving",
@@ -124,12 +125,21 @@ export const ENDGAME_LEVEL: Record<string, Level> = {
   "rook-pawn": "improving",
   "outside-passer": "improving",
   breakthrough: "improving",
+  "protected-passer": "improving",
   "rook-behind": "improving",
   lucena: "club",
   philidor: "club",
   "wrong-bishop": "club",
   "queen-vs-pawn": "club",
   "queen-vs-rook-pawn": "club",
+  "two-bishops": "club",
+  triangulation: "club",
+  trebuchet: "club",
+  reti: "club",
+  "short-side": "club",
+  vancura: "club",
+  "queen-vs-bishop-pawn": "club",
+  "opposite-bishops": "club",
 };
 
 export const TRAP_LEVEL: Record<string, Level> = {

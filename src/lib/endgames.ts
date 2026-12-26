@@ -1,8 +1,9 @@
-// The endgame school: 15 endgames every player needs, each with its idea in plain words, a key
+// The endgame school: 25 endgames every player needs, each with its idea in plain words, a key
 // position with the squares that matter, and a start position to play out against Stockfish until
 // the goal is reached (a win, or a draw held) or lost. Every position is checked with Stockfish 19
 // by `npm run endgames` (scripts/check-endgames.mts): the goal holds with best play from the start,
-// and each endgame's tempting wrong move loses it.
+// and each endgame's tempting wrong move loses it. Up to seven pieces, the same two things are also
+// looked up in Lichess's endgame tables, which know the exact result.
 //
 // Success and failure come from the game state (mate, stalemate, repetition, promotion, material)
 // and the engine's evaluation, never from a guess. The thresholds are below, with their reasons.
@@ -33,12 +34,32 @@ export type Endgame = {
    * pawn with your queen, and the engine still sees a win). Checkmate always counts.
    */
   win?: "mate" | "queen";
+  /**
+   * Where a result changes hands in this endgame, when `WIN_CP` doesn't fit: Stockfish can put a sure
+   * win with two bishops at +2.4, while a draw there is 0.0.
+   */
+  winCp?: number;
   /** A tempting first move that throws the result away (checked with Stockfish). */
   mistake?: string;
 };
 
 export const ENDGAMES: Endgame[] = [
   // Basic mates
+  {
+    id: "two-rooks",
+    title: "Two rooks against king",
+    group: "Basic mates",
+    summary: "Climb the ladder: the rooks take turns, and the king is pushed back a rank each time.",
+    idea: [
+      "Two rooks can mate without their king. One rook guards a rank so the enemy king can't cross it, and the other gives check on the next one, like climbing a ladder.",
+      "Start with Ra4: the fourth rank is closed. Then check on the fifth with the other rook, then on the sixth with the first one, until the king runs out of board.",
+      "If the king comes next to a rook, don't leave it there. Slide it along its rank to the far side, then carry on climbing.",
+    ],
+    key: { squares: ["a4", "b5"], caption: "Ra4 closes the fourth rank. The other rook will check on the fifth." },
+    start: "8/8/8/4k3/8/8/8/RR4K1 w - - 0 1",
+    goal: "win",
+    win: "mate",
+  },
   {
     id: "queen-mate",
     title: "King and queen against king",
@@ -69,6 +90,23 @@ export const ENDGAMES: Endgame[] = [
     start: "8/8/8/4k3/8/8/8/R3K3 w - - 0 1",
     goal: "win",
     win: "mate",
+  },
+  {
+    id: "two-bishops",
+    title: "Two bishops against king",
+    group: "Basic mates",
+    summary: "Side by side, the bishops make a wall the king can't cross.",
+    idea: [
+      "Two bishops next to each other cover diagonals that sit side by side, and a king can't get through. Move them forward together and the king has less and less room.",
+      "They can't do it alone. Bring your king up early: it takes away the squares the bishops miss.",
+      "The mate comes in a corner or right beside one, so push the king that way. Near the end, check that it still has a move when you aren't giving check, or it's stalemate.",
+    ],
+    key: { fen: "8/8/4k3/8/3BB3/4K3/8/8 w - - 0 1", squares: ["d5", "e5", "f5"], caption: "Bishops side by side: Black's king can't step onto d5, e5 or f5." },
+    start: "8/8/8/4k3/8/8/8/2B1KB2 w - - 0 1",
+    goal: "win",
+    win: "mate",
+    winCp: 120,
+    mistake: "c1f4", // Bf4+? Kxf4, and one bishop can't mate
   },
 
   // Pawn endings
@@ -180,6 +218,69 @@ export const ENDGAMES: Endgame[] = [
     win: "queen",
     mistake: "c5c6", // c6? bxc6 and nothing gets through
   },
+  {
+    id: "triangulation",
+    title: "Triangulation",
+    group: "Pawn endings",
+    summary: "Take three moves to do the work of two, and hand the move to your opponent.",
+    idea: [
+      "Your king wants to reach b6 and win the a-pawn, but Black's king on c7 is in the way. If it were Black's move, that king would have to step back and Kb6 would win.",
+      "So lose a move. Go round a triangle: c5 to d5, then c4, then back to c5. Black's king can't do the same, because it only has c7, c8, d8 and b8 to move between.",
+      "Start with Kd5. If Black steps to d8 while you stand on d5, go straight in with Kd6. If Black's king is on d8 when you're on c4, wait once more with Kd4.",
+    ],
+    key: { squares: ["c5", "d5", "c4"], caption: "The triangle: d5, c4 and back to c5, this time with Black to move." },
+    start: "8/2k5/p1P5/P1K5/8/8/8/8 w - - 0 1",
+    goal: "win",
+    win: "queen",
+    mistake: "c5d4", // Kd4? Kd6 and the c-pawn falls
+  },
+  {
+    id: "trebuchet",
+    title: "The trébuchet",
+    group: "Pawn endings",
+    summary: "Two blocked pawns, two kings attacking: whoever has to move loses.",
+    idea: [
+      "Two pawns block each other, and each king attacks one while guarding the other. Whoever has to move must let go of their pawn. That position is called the trébuchet.",
+      "So arriving first is a mistake. After Kd5? Kf4 it's your move, and you're the one who loses a pawn.",
+      "Wait one step away with Kd6. When Black's king goes to f4, Kd5 makes the same position with Black to move. If it goes anywhere else, just take the pawn on e5.",
+    ],
+    key: { squares: ["d6", "d5", "f4"], caption: "Kd6 waits. Go to d5 only once Black's king is on f4." },
+    start: "8/8/2K5/4p3/4P3/6k1/8/8 w - - 0 1",
+    goal: "win",
+    win: "queen",
+    mistake: "c6d5", // Kd5? Kf4 and White is the one to move
+  },
+  {
+    id: "reti",
+    title: "Réti's king walk",
+    group: "Pawn endings",
+    summary: "One king, two jobs: walk down the diagonal and draw a lost-looking race.",
+    idea: [
+      "It looks hopeless. Your king is two steps behind Black's h-pawn, and Black's king is about to take your pawn on c6.",
+      "But a king on the diagonal gets closer to both pawns at once: Kg7, Kf6, Ke5. Every other first move loses.",
+      "If Black stops to take your pawn, you're in time to catch the h-pawn. Once the h-pawn reaches h3 you can't catch it any more, so go and help your own pawn queen as well: Ke7 from f6, or Kd6 from e5.",
+    ],
+    key: { squares: ["g7", "f6", "e5"], caption: "Down the diagonal: each step is closer to the h-pawn and to your own c-pawn." },
+    start: "7K/8/k1P5/7p/8/8/8/8 w - - 0 1",
+    goal: "hold",
+    mistake: "c6c7", // c7? Kb7 and the pawn is lost
+  },
+  {
+    id: "protected-passer",
+    title: "The protected passed pawn",
+    group: "Pawn endings",
+    summary: "A passed pawn guarded by another pawn ties the enemy king down for good.",
+    idea: [
+      "The b5 pawn is passed and the c4 pawn guards it. Black's king can never take it, and can't wander off either: if it goes too far away, the pawn runs and queens.",
+      "Your king has no such worries. Take the g-pawn first, then walk back to the centre and go round Black's king to win the pawn on c5.",
+      "Leave the b-pawn where it is. On b6 nothing guards it, and Black's king simply takes it.",
+    ],
+    key: { squares: ["b5", "c4", "g3"], caption: "c4 guards b5, so Black's king is stuck watching it while yours is free." },
+    start: "8/8/3k4/1Pp5/2P5/6p1/8/5K2 w - - 0 1",
+    goal: "win",
+    win: "queen",
+    mistake: "b5b6", // b6? Kc6 and the pawn falls
+  },
 
   // Rook endings
   {
@@ -228,6 +329,37 @@ export const ENDGAMES: Endgame[] = [
     win: "queen",
     mistake: "h1c1", // Rc1? beside the pawn's path, not behind it: Black's rook gets free
   },
+  {
+    id: "short-side",
+    title: "The short side",
+    group: "Rook endings",
+    summary: "When your king has to leave the pawn's path, step to the side with less room.",
+    idea: [
+      "White's king is coming to e6, and yours can't stay in front of the pawn for ever. When it steps aside, it matters which way.",
+      "Go to the short side, the one with fewer files: here that's Kf8. Kd8? walks into mate with Rh8.",
+      "That leaves the long side free for your rook. From the a-file it's far enough from White's king to keep giving checks from the side.",
+    ],
+    key: { squares: ["f8", "a1"], caption: "King to the short side, rook to the long side for its checks." },
+    start: "4k3/7R/3K4/4P3/8/8/8/4r3 b - - 0 1",
+    goal: "hold",
+    mistake: "e8d8", // Kd8? Rh8 is mate
+  },
+  {
+    id: "vancura",
+    title: "The Vancura defence",
+    group: "Rook endings",
+    summary: "Against a rook pawn, attack it from the side and never let go.",
+    idea: [
+      "White's pawn is on a6 with its own rook stuck in front of it. Attack the pawn from the side: with your rook on f6, White's rook can't leave a8 without losing it.",
+      "Rf1+ first wins the time to get to f6. If White's king comes over to guard the pawn, check it from the side and go back. If the pawn steps to a7, go behind it with Ra6.",
+      "Leave your king on g7. Kf6? takes the very square your rook needs, and White's king gets across in time to help the pawn.",
+    ],
+    key: { squares: ["f1", "f6", "a6"], caption: "Rf1+, then Rf6: the rook eyes the a6 pawn along the sixth rank." },
+    start: "R7/6k1/P7/8/8/5K2/8/r7 b - - 0 1",
+    goal: "hold",
+    winCp: 150,
+    mistake: "g7f6", // Kf6? blocks the rook's square, and Ke4 wins
+  },
 
   // Queens and bishops
   {
@@ -275,6 +407,36 @@ export const ENDGAMES: Endgame[] = [
     start: "8/6Q1/8/6K1/8/8/pk6/8 b - - 0 1",
     goal: "hold",
     mistake: "b2c2", // Kc2? Qa1 and the pawn falls
+  },
+  {
+    id: "queen-vs-bishop-pawn",
+    title: "Queen against a bishop pawn",
+    group: "Queens and bishops",
+    summary: "Pawn on c2 or f2: step into the corner and offer the pawn for stalemate.",
+    idea: [
+      "With a c- or f-pawn one step from queening there's a second stalemate trick. When the queen checks you on b3, don't step in front of your pawn.",
+      "Go to a1. If the queen takes on c2, your king has no moves and it's stalemate. If she checks on a3, step back to b1: your pawn is still ready to queen.",
+      "It works because White's king is far away. With that king close by, the queen can still win.",
+    ],
+    key: { squares: ["a1", "c2"], caption: "In the corner: Qxc2 is stalemate." },
+    start: "8/8/8/5K2/8/1Q6/2p5/1k6 b - - 0 1",
+    goal: "hold",
+    mistake: "b1c1", // Kc1? blocks the pawn, and White's king comes closer
+  },
+  {
+    id: "opposite-bishops",
+    title: "Opposite-coloured bishops",
+    group: "Queens and bishops",
+    summary: "Two pawns down and still a draw: block them on your bishop's colour.",
+    idea: [
+      "Your bishop runs on light squares and White's on dark ones, so White's bishop can never fight for the squares yours controls. That's why these endings are often drawn, even two pawns down.",
+      "Bf7 is the move, and the only one. It attacks d5 and guards e6, so the e-pawn can't step up safely.",
+      "If White tries d6+, put your king on e6 or d7. Both are light squares: White's bishop can never drive it away.",
+    ],
+    key: { squares: ["f7", "d5", "e6"], caption: "From f7 the bishop hits d5 and guards e6: the pawns are stuck." },
+    start: "8/4k3/6b1/3PP3/3K4/2B5/8/8 b - - 0 1",
+    goal: "hold",
+    mistake: "e7d7", // Kd7? e6+ and the pawns roll
   },
 ];
 
@@ -334,10 +496,10 @@ export function forUser(score: Score, toMove: Color, user: Color): Score {
 export type Outlook = "winning" | "drawn" | "losing";
 
 /** What the engine's score says about the result, for you. */
-export function outlook(s: Score): Outlook {
+export function outlook(s: Score, winCp = WIN_CP): Outlook {
   if (s.mate !== undefined) return s.mate > 0 ? "winning" : "losing";
   const cp = s.cp ?? 0;
-  return cp >= WIN_CP ? "winning" : cp <= -WIN_CP ? "losing" : "drawn";
+  return cp >= winCp ? "winning" : cp <= -winCp ? "losing" : "drawn";
 }
 
 /**
@@ -417,7 +579,7 @@ export function judge(e: Endgame, p: Position, score?: Score): Verdict {
   }
   if (!score) return { state: "playing" };
 
-  const view = outlook(score);
+  const view = outlook(score, e.winCp);
   const said = `Stockfish: ${formatScore(score)}`;
   if (e.goal === "win") {
     if (view !== "winning") {
@@ -512,6 +674,8 @@ function pieces(fen: string): Piece[] {
   return out;
 }
 
+/** 0 or 1: which colour of square it stands on. */
+const shade = (p: { file: number; rank: number }) => (p.file + p.rank) % 2;
 /** A pawn's rank counted from its own side, 0-based: 1 = its starting rank, 6 = its seventh. */
 const relRank = (p: Piece) => (p.color === "w" ? p.rank : 7 - p.rank);
 
@@ -529,8 +693,10 @@ function isPassed(p: Piece, all: Piece[]) {
  * The endgame in the school that clearly matches a position from your game, with `side` to move
  * (you), or undefined. Only exact material patterns match, so a link always fits the position:
  * K+Q v K, K+R v K, K+P v K, rook and pawn against rook, rook endings with one passed pawn,
- * bishop and rook pawn against king, queen against a pawn on the seventh, and a pawn ending with an
- * outside passed pawn.
+ * bishop and rook pawn against king, queen against a pawn on the seventh, a pawn ending with an
+ * outside passed pawn, two rooks or two bishops against a lone king, two blocked pawns with a king
+ * each, and, for the defender only, a rook stuck in front of its rook pawn on the sixth and two
+ * connected pawns with opposite-coloured bishops.
  */
 export function endgameFor(fen: string, side: Color): Endgame | undefined {
   const all = pieces(fen);
@@ -549,6 +715,11 @@ export function endgameFor(fen: string, side: Color): Endgame | undefined {
     const mine = strong === side;
     if (w === "k" && s === "kq") return mine ? get("queen-mate") : undefined;
     if (w === "k" && s === "kr") return mine ? get("rook-mate") : undefined;
+    if (w === "k" && s === "krr") return mine ? get("two-rooks") : undefined;
+    if (w === "k" && s === "bbk") {
+      const [a, b] = all.filter((x) => x.type === "b");
+      return mine && shade(a) !== shade(b) ? get("two-bishops") : undefined; // same colour can't mate
+    }
     if (w === "k" && s === "kp") {
       const p = pawns[0];
       if (p.file === 0 || p.file === 7) return get("rook-pawn");
@@ -558,14 +729,15 @@ export function endgameFor(fen: string, side: Color): Endgame | undefined {
       const p = pawns[0];
       const bishop = all.find((x) => x.type === "b")!;
       const corner = { file: p.file, rank: strong === "w" ? 7 : 0 };
-      const sameColour = (bishop.file + bishop.rank) % 2 === (corner.file + corner.rank) % 2;
+      const sameColour = shade(bishop) === shade(corner);
       if ((p.file === 0 || p.file === 7) && !sameColour) return get("wrong-bishop");
     }
     if (s === "kq" && w === "kp") {
       const p = pawns[0];
       if (relRank(p) !== 6) continue;
       if (p.file === 0 || p.file === 7) return get("queen-vs-rook-pawn");
-      if (p.file !== 2 && p.file !== 5) return get("queen-vs-pawn"); // bishop pawns are a different story
+      if (p.file !== 2 && p.file !== 5) return get("queen-vs-pawn");
+      if (!mine) return get("queen-vs-bishop-pawn"); // a drawing trick, so only for the pawn's side
     }
     if (s === "kpr" && w === "kr") {
       const p = pawns[0];
@@ -574,7 +746,19 @@ export function endgameFor(fen: string, side: Color): Endgame | undefined {
       const ahead = (k: Piece) => k.file === p.file && (strong === "w" ? k.rank > p.rank : k.rank < p.rank);
       if (relRank(p) === 6 && ahead(king)) return get("lucena");
       if (ahead(defender)) return get("philidor");
+      const rook = all.find((x) => x.type === "r" && x.color === strong)!;
+      if (!mine && (p.file === 0 || p.file === 7) && relRank(p) === 5 && ahead(rook)) return get("vancura");
     }
+    if (!mine && s === "bkpp" && w === "bk") {
+      const [a, b] = all.filter((x) => x.type === "b");
+      if (shade(a) !== shade(b) && Math.abs(pawns[0].file - pawns[1].file) === 1) return get("opposite-bishops");
+    }
+  }
+
+  // One pawn each, blocking each other, and nothing but kings.
+  if (m.w === "kp" && m.b === "kp" && pawns[0].file === pawns[1].file) {
+    const [w, b] = pawns[0].color === "w" ? pawns : [pawns[1], pawns[0]];
+    if (b.rank === w.rank + 1) return get("trebuchet");
   }
 
   // Rook endings with one passed pawn on the board.

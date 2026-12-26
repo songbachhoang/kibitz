@@ -27,9 +27,9 @@ const eg = (id: string) => getEndgame(id)!;
 const SQUARE = /^[a-h][1-8]$/;
 
 describe("endgame positions", () => {
-  it("has 15 endgames in every group, with unique ids", () => {
-    expect(ENDGAMES).toHaveLength(15);
-    expect(new Set(ENDGAMES.map((e) => e.id)).size).toBe(15);
+  it("has 25 endgames in every group, with unique ids", () => {
+    expect(ENDGAMES).toHaveLength(25);
+    expect(new Set(ENDGAMES.map((e) => e.id)).size).toBe(25);
     for (const g of ENDGAME_GROUPS) expect(ENDGAMES.some((e) => e.group === g), g).toBe(true);
   });
 
@@ -107,6 +107,14 @@ describe("judging success and failure", () => {
     expect(judge(e, p, { cp: 437 })).toEqual({ state: "playing" });
     expect(judge(e, p, { cp: 12 })).toMatchObject({ state: "failed", byEval: true });
     expect(judge(e, p, { mate: -5 })).toMatchObject({ state: "failed", byEval: true });
+  });
+
+  it("uses the endgame's own line where Stockfish scores a sure win low", () => {
+    // 1.Bd3 here wins by the endgame tables, and Stockfish calls it +2.42.
+    const won = pos(null, "w", { fen: "8/8/2k5/8/3B4/3B4/3K4/8 b - - 7 4" });
+    expect(judge(eg("two-bishops"), won, { cp: 242 })).toEqual({ state: "playing" });
+    expect(judge(eg("two-bishops"), won, { cp: 33 })).toMatchObject({ state: "failed" });
+    expect(judge(eg("queen-mate"), won, { cp: 242 })).toMatchObject({ state: "failed" });
   });
 
   it("a queen ending counts once you queen, or their last pawn falls, and it's still won", () => {
@@ -211,13 +219,28 @@ describe("from a lesson to the endgame school", () => {
     expect(endgameFor("8/8/8/8/8/8/3pk3/K5Q1 w - - 0 50", "w")?.id).toBe("queen-vs-pawn");
     expect(endgameFor("8/6Q1/8/6K1/8/8/pk6/8 b - - 0 50", "b")?.id).toBe("queen-vs-rook-pawn");
     expect(endgameFor("8/8/6p1/3k3p/P7/3K2PP/8/8 w - - 0 50", "b")?.id).toBe("outside-passer");
+    expect(endgameFor("8/8/8/4k3/8/8/8/RR4K1 w - - 0 60", "w")?.id).toBe("two-rooks");
+    expect(endgameFor("8/8/8/4k3/8/8/8/2B1KB2 w - - 0 60", "w")?.id).toBe("two-bishops");
+    expect(endgameFor("8/8/2K5/4p3/4P3/6k1/8/8 b - - 0 50", "b")?.id).toBe("trebuchet");
+    expect(endgameFor("R7/6k1/P7/8/8/5K2/8/r7 b - - 0 50", "b")?.id).toBe("vancura");
+    // White's rook beside its pawn instead of stuck in front: the general rule, not Vancura.
+    expect(endgameFor("8/6k1/PR6/8/8/5K2/8/r7 b - - 0 50", "b")?.id).toBe("rook-behind");
+    // Vancura turned round: Black attacks with the h-pawn, White defends.
+    expect(endgameFor("7R/8/2k5/8/8/7p/1K6/7r w - - 0 50", "w")?.id).toBe("vancura");
+    expect(endgameFor("8/8/8/5K2/8/1Q6/2p5/1k6 b - - 0 50", "b")?.id).toBe("queen-vs-bishop-pawn");
+    expect(endgameFor("8/4k3/6b1/3PP3/3K4/2B5/8/8 b - - 0 50", "b")?.id).toBe("opposite-bishops");
   });
 
   it("leaves positions that don't clearly fit unlinked", () => {
     // The right bishop for the h-pawn wins: not the wrong-bishop lesson.
     expect(endgameFor("8/4k3/8/5K1P/8/4B3/8/8 b - - 0 50", "b")).toBeUndefined();
-    // Queen against a bishop pawn: neither rule applies cleanly.
+    // Queen against a bishop pawn, from the queen's side: whether it wins depends on the king.
     expect(endgameFor("8/8/8/8/8/8/2pk4/K5Q1 w - - 0 50", "w")).toBeUndefined();
+    // Two bishops on the same colour can't mate; bishops on the same colour are another story.
+    expect(endgameFor("8/8/8/4k3/8/8/8/2B1K1B1 w - - 0 60", "w")).toBeUndefined();
+    expect(endgameFor("8/4k3/5b2/3PP3/3K4/2B5/8/8 b - - 0 50", "b")).toBeUndefined();
+    // One pawn each on the same file, but not blocked yet.
+    expect(endgameFor("8/8/2K1p3/8/4P3/6k1/8/8 w - - 0 50", "w")).toBeUndefined();
     // Rook ending with two passed pawns, a busy middlegame, a symmetrical pawn ending.
     expect(endgameFor("8/1r4k1/1P6/8/6p1/3K4/8/7R w - - 0 50", "w")).toBeUndefined();
     expect(endgameFor("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3", "w")).toBeUndefined();

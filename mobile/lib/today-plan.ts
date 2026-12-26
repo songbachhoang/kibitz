@@ -7,6 +7,7 @@ import { useNextOpening } from '@/lib/opening-progress';
 import { useBasics, useDeck, useEndgames, useGames, useOpeningProgress, usePractice } from '@/lib/store';
 import { EASY_SETS, easyPuzzles } from '@lib/easy-sets';
 import { ENDGAMES } from '@lib/endgames';
+import { ENDGAME_LEVEL, forLevel } from '@lib/levels';
 import { THEMES } from '@lib/lesson';
 import { yourExits } from '@lib/opening-trainer';
 import { findPattern, isReplayed } from '@lib/pattern';
@@ -59,8 +60,9 @@ export function useToday(): TodayView {
     const pattern = findPattern(lessons);
     const nextTheme = THEME_LIST.find((t) => (practice[t]?.solved.length ?? 0) < THEME_SIZE);
     const easySet = EASY_LIST.find((s) => (basics.puzzles[s]?.solved.length ?? 0) < easyPuzzles(s).length);
-    const endgameIds = level === 'beginner' ? BASIC_MATES : ENDGAMES.map((e) => e.id).filter((id) => !BASIC_MATES.includes(id));
-    const nextEndgame = ENDGAMES.find((e) => endgameIds.includes(e.id) && !endgames[e.id]?.doneAt);
+    // The basic mates for a beginner; for everyone else the rest, their own level's first.
+    const basic = level === 'beginner';
+    const nextEndgame = forLevel(ENDGAMES, (e) => ENDGAME_LEVEL[e.id], level).find((e) => BASIC_MATES.includes(e.id) === basic && !endgames[e.id]?.doneAt);
     const input: TodayInput = {
       level,
       due,

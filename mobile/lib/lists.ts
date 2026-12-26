@@ -12,7 +12,7 @@ export const THEME_LIST = (Object.keys(LICHESS_THEMES) as Theme[])
   .sort((a, b) => a.r - b.r)
   .map((x) => x.t);
 export const EASY_LIST = Object.keys(EASY_SETS) as EasySet[];
-/** The two checkmates every beginner learns first. */
-export const BASIC_MATES = ['queen-mate', 'rook-mate'];
+/** The checkmates every beginner learns first, easiest first. */
+export const BASIC_MATES = ['two-rooks', 'queen-mate', 'rook-mate'];
 /** Puzzles per practice theme. */
 export const THEME_SIZE = 40;
