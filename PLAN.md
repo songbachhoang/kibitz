@@ -324,9 +324,8 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
       carries it: on TestFlight 2026-12-08 (PR #16), confirmed launching on Bach's iPhone (iOS 27.0). **Remove the plugin when upgrading to SDK 58+** (its prebuild throws to remind you).
 - [x] App Store 1.0.0 (build 18): submitted 2026-12-24, **approved and live 2026-12-26** (`docs/app-store/listing.md`): https://apps.apple.com/app/id6844407951
 - [ ] App Store 1.0.1 (build 22): lesson stars, Lichess accuracy, 40 traps. **Submitted for review 2026-12-26**, goes live by itself once approved.
-- [ ] LiveSoft apps page: add the App Store link (`storeUrl` in `catalog.ts`)
+- [x] LiveSoft apps page links to the App Store (live 2026-12-26, ontariostartupstudio/livesoftca#76)
       Apple may ask for a screen recording from a real iPhone, as for other new apps on this account: only Bach can record it.
-      Once live: set `storeUrl` for Matewise in LiveSoft's `src/sections/Apps/catalog.ts`
 - [ ] Waiting on Bach: `matewise.app` was registered on 2026-12-23, not needed now that links use LiveSoft; wider trademark
       check, Google + Expo accounts
 - [x] Icon, splash and Play feature graphic (2026-12-08): board corner with king, queen, rook and
