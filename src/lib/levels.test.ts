@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONCEPTS } from "./concepts";
 import { ENDGAMES } from "./endgames";
-import type { TurningPoint } from "./lesson";
-import { beginnerPoints, CONCEPT_LEVEL, ENDGAME_LEVEL, forLevel, levelForRating, levelFromGames, sanWords, settleLevel, symbolWords, TRAP_LEVEL, type Level } from "./levels";
+import { CONCEPT_LEVEL, ENDGAME_LEVEL, forLevel, levelForRating, levelFromGames, sanWords, settleLevel, symbolWords, TRAP_LEVEL, type Level } from "./levels";
 import { TRAPS } from "./traps";
 
 describe("levels", () => {
@@ -70,18 +69,5 @@ describe("levels", () => {
     expect(symbolWords("±", "b")).toBe("You're worse");
     expect(symbolWords("=", "b")).toBe("About equal");
     expect(symbolWords("−+", "b")).toBe("You're winning");
-  });
-
-  it("keeps a beginner's lesson to the two biggest material swings", () => {
-    const tp = (ply: number, cls: TurningPoint["cls"], theme: TurningPoint["theme"], winBefore: number, winAfter: number, kind: TurningPoint["kind"] = "mistake") =>
-      ({ ply, cls, theme, winBefore, winAfter, kind }) as TurningPoint;
-    const quiet = tp(10, "mistake", "pawns", 60, 40);
-    const fork = tp(20, "mistake", "fork", 50, 20);
-    const blunder = tp(30, "blunder", "activity", 40, 5);
-    const pin = tp(40, "mistake", "pin", 30, 20);
-    expect(beginnerPoints([quiet, fork, blunder, pin]).map((t) => t.ply)).toEqual([20, 30]);
-    expect(beginnerPoints([quiet]).map((t) => t.ply)).toEqual([10]);
-    const best = tp(5, "great", undefined, 50, 55, "highlight");
-    expect(beginnerPoints([best])).toEqual([best]);
   });
 });

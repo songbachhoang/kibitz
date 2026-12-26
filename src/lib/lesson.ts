@@ -118,7 +118,7 @@ export const THEMES: Record<Theme, { noun: string; topic: string; principle: str
   "bad-trade": {
     topic: "Trades and captures",
     noun: "Losing trades",
-    principle: "Before you capture, count attackers and defenders on that square. A capture is only free when you have more of them.",
+    principle: "Before you take on a square or put a piece there, count attackers and defenders. It only works when you have enough of them.",
   },
   "king-safety": {
     topic: "King safety",
@@ -217,7 +217,7 @@ function phases(moves: MoveReview[]) {
   return runs;
 }
 
-function pickTurningPoints(mine: MoveReview[], moves: MoveReview[], evals: PositionEval[]) {
+function pickTurningPoints(mine: MoveReview[], moves: MoveReview[], evals: PositionEval[], max = 3) {
   // A turning point changes the game: a big loss while the game was still open. Losses in a position
   // that was already lost, or that stays winning, count for less.
   const score = (m: MoveReview) => m.loss * (m.winBefore >= 15 && m.winAfter <= 92 ? 1 : 0.3);
@@ -233,7 +233,7 @@ function pickTurningPoints(mine: MoveReview[], moves: MoveReview[], evals: Posit
   // Two moves in a row with the same better move are one idea missed twice: teach it once.
   const picked: MoveReview[] = [];
   for (const m of [...pool].sort((a, b) => score(b) - score(a))) {
-    if (picked.length === 3) break;
+    if (picked.length === max) break;
     const same = picked.some((p) => Math.abs(p.ply - m.ply) <= 4 && evals[p.ply - 1].best === evals[m.ply - 1].best);
     if (!same) picked.push(m);
   }
@@ -317,6 +317,15 @@ function chapterText(run: MoveReview[], side: Side, review: Review, tps: Turning
   else if (worst && worst.loss >= 5) parts.push(`Your slip: ${moveLabel(at + worst.ply, worst.san)}${MARK[worst.cls] ?? ""}.`);
   if (best) parts.push(`Your best moment: ${moveLabel(at + best.ply, best.san)}${MARK[best.cls]}.`);
   return parts.join(" ");
+}
+
+/** Your mistakes that changed the game, up to `max`, in the order they came: more than a lesson keeps, to choose from. */
+export function mistakeMoments(review: Pick<Review, "moves" | "evals">, side: Side, max: number): TurningPoint[] {
+  const { moves, evals } = review;
+  const mine = moves.filter((m) => m.color === side && m.cls !== "book");
+  return pickTurningPoints(mine, moves, evals, max)
+    .map((m) => turningPoint(m, evals, "mistake"))
+    .filter((t) => !!t.answer);
 }
 
 /** A lesson for `side` from a finished review. `result` is the PGN result ("1-0", "0-1", "1/2-1/2", "*"). */

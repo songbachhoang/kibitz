@@ -287,13 +287,21 @@ and style sample: https://claude.ai/artifact/98LhrqzKEiwgFVFa8gdQ12
       `npm run easy-puzzles` (Hugging Face datasets-server filter API over `Lichess/chess-puzzles`).
 - [x] **Training, library order and tags** follow the level; every concept, endgame and trap is
       tagged Basics, Improving or Club.
-- [x] **Beginner reviews in plain words:** at most two turning points (blunders and tactical
-      slips), moves spelled out ("knight takes on f7"), standing in words instead of ±, no engine
+- [x] **Beginner reviews in plain words** (first version; redone 2026-12-26, below): at most two turning points, moves spelled out ("knight takes on f7"), standing in words instead of ±, no engine
       lines or plans, and a habit as the takeaway. "Your pattern" still reads every slip.
 - [x] Checked on the iOS simulator: both first-launch steps, Learn to play, a rook lesson, the
       stalemate lesson (quiz, the stalemate trap move, the mate), an easy puzzle, Training at
       Just starting and Club, Settings switch, library tags.
-- [ ] Not yet seen on a device: a beginner's game review (needs a username with games)
+- [x] **A beginner's game review, seen on real games** (2026-12-26, branch `feat/beginner-reviews`): 18 games by six
+      players rated 226–498 showed notes that were still engine lines ("After 17…Qf6 18.Qe2 Nd3…, you lose your rook"),
+      "Stockfish prefers…", percentages, and the same takeaway for every game. Now `src/lib/plain.ts` writes every
+      beginner note from the same saved engine lines: what was taken and why it could be ("Your knight wasn't safe on
+      d6: their bishop can take it"), what a double attack hits, mates missed and allowed, and what was free to take.
+      Used on the overview, the moments, wrong tries, All moves and the Training cards. The two mistakes shown
+      are the ones that cost the most, counting plain ones (a hanging piece) over quiet ones. Nine habits instead of
+      one, tied to the move it came from, with matching puzzles. For every level: the hint "before you capture" no longer
+      shows for a move that wasn't a capture. Played through on the iPhone simulator with a real 498-rated player's
+      game; not on a real phone or Android. TestFlight build 24 (2026-12-26)
 - [x] **Stars for the piece lessons** (merged 2026-12-24, PR #37): the
       "take all the pawns" lessons (rook, bishop, queen, king, knight, pawn) count your moves against the shortest way:
       3 stars for the shortest, 2 for one or two more, 1 for getting there. "Show me" counts as a move. The unit list shows

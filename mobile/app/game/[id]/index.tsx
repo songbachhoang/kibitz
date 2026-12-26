@@ -13,7 +13,7 @@ import { noteReview, pickSide, useReplay, type Replay } from '@/lib/replay';
 import { BOARD_COLORS } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { variantName } from '@lib/chess960';
-import { story, swing, type Moment } from '@lib/moments';
+import { plainLabel, story, swing, type Moment } from '@lib/moments';
 import { yourOpening } from '@lib/opening-lesson';
 import { getOpeningLesson } from '@lib/opening-lessons';
 import { moveLabel } from '@lib/opening-trainer';
@@ -226,7 +226,7 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
           </View>
           <EvalGraph evals={review.evals} side={side} marks={moments} who={nobody ? names[side] : undefined} />
           {/* The word joiner keeps "25…Nb5" on one line. */}
-          <Text className="leading-6">{story(review, lesson, moments, nobody ? names[side] : undefined).replaceAll('…', '…\u2060')}</Text>
+          <Text className="leading-6">{story(review, lesson, moments, nobody ? names[side] : undefined, beginner).replaceAll('…', '…\u2060')}</Text>
         </Card>
 
         {moments.length > 0 ? (
@@ -234,7 +234,7 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
             <SectionTitle>{toFix ? 'The moments that mattered' : nobody ? 'The best moments' : 'Your best moments'}</SectionTitle>
             <Card className="gap-0 overflow-hidden py-0">
               {moments.map((m, i) => (
-                <MomentRow key={m.ply} moment={m} grade={tried[m.ply]} first={i === 0} onPress={() => open(m)} />
+                <MomentRow key={m.ply} moment={m} beginner={beginner} grade={tried[m.ply]} first={i === 0} onPress={() => open(m)} />
               ))}
             </Card>
           </>
@@ -274,7 +274,8 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
 }
 
 /** One moment: your move and what it did to the game. The better move stays unsaid until you've tried. */
-function MomentRow({ moment: m, grade, first, onPress }: { moment: Moment; grade?: Replay['tried'][number]; first: boolean; onPress: () => void }) {
+function MomentRow({ moment: m, beginner, grade, first, onPress }: { moment: Moment; beginner: boolean; grade?: Replay['tried'][number]; first: boolean; onPress: () => void }) {
+  const label = beginner ? plainLabel(m) : m.label;
   return (
     <Pressable
       onPress={() => {
@@ -282,11 +283,11 @@ function MomentRow({ moment: m, grade, first, onPress }: { moment: Moment; grade
         onPress();
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${m.label}, ${swing(m)}${grade ? `, ${OUTCOME[grade]}` : ''}`}
+      accessibilityLabel={`${label}, ${swing(m)}${grade ? `, ${OUTCOME[grade]}` : ''}`}
       className={cn('flex-row items-center gap-3 px-4 py-3 active:bg-secondary', !first && 'border-t border-border')}>
       <MoveIcon cls={m.cls} size={34} />
       <View className="flex-1">
-        <Text className="font-extrabold">{m.label}</Text>
+        <Text className="font-extrabold">{label}</Text>
         <Text className="text-sm text-muted-foreground">{swing(m)}</Text>
       </View>
       {grade ? <GradeBadge grade={grade}>{OUTCOME[grade]}</GradeBadge> : <Icon as={ChevronRight} size={20} className="text-muted-foreground" />}

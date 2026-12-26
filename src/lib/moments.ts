@@ -2,17 +2,20 @@
 // runs into. The answer is never named before it's found: notes that would give it away are held back.
 import { forSide, playLine } from "./analysis";
 import { explainMove } from "./explain";
-import { beginnerPoints } from "./levels";
-import type { Lesson, TurningPoint } from "./lesson";
+import { sanWords } from "./levels";
+import { mistakeMoments, type Lesson, type TurningPoint } from "./lesson";
 import { pliesBefore } from "./pgn";
+import { habitFor, plainFor, plainHint, plainNote, type Habit, type Plain } from "./plain";
 import type { Theme } from "./positional";
 import { standing } from "./scenarios";
 import { plyLabel } from "./traps";
-import type { PositionEval, Review } from "./types";
+import type { PositionEval, Review, Side } from "./types";
 
 export type Moment = TurningPoint & {
   /** The mistake went unpunished: what they played instead, and what they missed. */
   escaped?: { played: string; missed: string };
+  /** For a player just starting: the note in words, and what it's about. */
+  plain?: Plain;
 };
 
 /** Whether a note names the move ("3.e4", "12…Nf6"). */
@@ -25,18 +28,47 @@ function escape(review: Pick<Review, "moves" | "evals">, ply: number): Moment["e
   return { played: plyLabel(at, reply.san), missed: plyLabel(at, reply.bestSan) };
 }
 
+/** How much a moment counts for a player just starting, by how plain it is on the board. */
+const CLEAR = [0.4, 0.7, 1] as const;
+const teaches = (m: Moment) => (m.winBefore - m.winAfter) * CLEAR[m.plain?.clear ?? 0];
+
+/**
+ * A beginner's mistakes: the two that cost the most, counting less the ones only a strong player
+ * would see. A piece left hanging teaches more than a bigger slip nobody at the board could name.
+ */
+function beginnerMistakes(review: Pick<Review, "moves" | "evals">, side: Side): Moment[] {
+  const all: Moment[] = mistakeMoments(review, side, 10).map((t) => ({ ...t, plain: plainFor(review, t.ply) }));
+  const top = [...all].sort((a, b) => teaches(b) - teaches(a)).slice(0, 2);
+  return all.filter((m) => top.includes(m));
+}
+
 /**
  * The two to four moments a review opens on: the mistakes that changed the game in the order they
  * came (fewer for players just starting), then your best move. A clean game has only good ones.
  */
-export function reviewMoments(review: Pick<Review, "moves" | "evals">, lesson: Pick<Lesson, "turningPoints" | "best">, beginner = false): Moment[] {
-  const points = beginner ? beginnerPoints(lesson.turningPoints) : lesson.turningPoints;
-  const out: Moment[] = points.map((t) => {
+export function reviewMoments(review: Pick<Review, "moves" | "evals">, lesson: Pick<Lesson, "side" | "turningPoints" | "best">, beginner = false): Moment[] {
+  const mistakes = beginner ? beginnerMistakes(review, lesson.side) : [];
+  const points: Moment[] = mistakes.length ? mistakes : lesson.turningPoints;
+  const out = points.map((t) => {
     const escaped = t.kind === "mistake" ? escape(review, t.ply) : undefined;
     return escaped ? { ...t, escaped } : t;
   });
   if (lesson.best && !out.some((m) => m.ply === lesson.best!.ply)) out.push(lesson.best);
-  return out;
+  return beginner ? out.map((m) => (m.plain ? m : { ...m, plain: plainFor(review, m.ply) })) : out;
+}
+
+/** "23.Rxc7" or "Rxc7" as words, for a player just starting. */
+export const inPlainWords = (label: string) => sanWords(label.replace(/^\d+(\.|…)\s*/, ""));
+
+/** "Move 22: knight to d6, check": a moment's name for a player just starting. */
+export const plainLabel = (m: Pick<Moment, "fen" | "played">) => `Move ${m.fen.split(" ")[5]}: ${sanWords(m.played.san)}`;
+
+/** What a player just starting takes away: the habit behind the moment that taught the most, and that moment. */
+export function plainTakeaway(moments: Moment[], theme?: Theme | "clean"): Habit & { from?: Moment } {
+  const mistakes = moments.filter((m) => m.kind === "mistake" && m.plain);
+  if (!mistakes.length) return habitFor("quiet", theme);
+  const from = mistakes.reduce((a, b) => (teaches(b) > teaches(a) ? b : a));
+  return { ...habitFor(from.plain!.topic, from.theme), from };
 }
 
 export const STATES = ["losing", "worse", "about level", "better", "winning"] as const;
@@ -86,19 +118,22 @@ const NUDGE: Record<Theme, string> = {
 };
 
 /** The first hint: where to look, not what to play. */
-export function nudge(m: Pick<Moment, "kind" | "cls" | "theme">): string {
+export function nudge(m: Pick<Moment, "kind" | "cls" | "theme" | "played" | "plain" | "answer">): string {
   if (m.kind === "highlight") return m.cls === "brilliant" ? "It gives something up." : "Only one move works here.";
+  const hint = m.plain && plainHint(m.plain.topic, m.answer?.san);
+  if (hint) return hint;
+  if (m.theme === "bad-trade" && !m.played.san.includes("x")) return "Your move lost something. Look at what they can take next.";
   return NUDGE[m.theme ?? "prophylaxis"];
 }
 
 const listed = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
 /** The game in two lines: how the opening went, and what it turned on. */
-export function story(review: Pick<Review, "moves" | "evals">, lesson: Pick<Lesson, "side">, moments: Moment[], who?: string): string {
+export function story(review: Pick<Review, "moves" | "evals">, lesson: Pick<Lesson, "side">, moments: Moment[], who?: string, beginner = false): string {
   const parts: string[] = [];
   const next = review.moves.findIndex((m) => m.phase !== "opening"); // the first move after the opening
   if (next > 0) parts.push(`${who ?? "You"} came out of the opening ${STATES[stateOf(forSide(review.evals[next], lesson.side))]}.`);
-  const bad = moments.filter((m) => m.kind === "mistake").map((m) => `${m.label}${m.mark}`);
+  const bad = moments.filter((m) => m.kind === "mistake").map((m) => (beginner ? `move ${m.fen.split(" ")[5]}` : `${m.label}${m.mark}`));
   if (bad.length) parts.push(`The game turned on ${listed(bad)}.`);
   else parts.push(`No mistake of ${who ? `${who}’s` : "yours"} changed the game.`);
   return parts.join(" ");
@@ -118,6 +153,12 @@ export type TryVerdict = {
   reply?: string;
 };
 
+/** "Qc2 works too.", or "Queen to c2 works too." for a player just starting. */
+export function worksToo(san: string, beginner = false) {
+  const said = beginner ? sanWords(san) : san;
+  return `${said.charAt(0).toUpperCase()}${said.slice(1)} works too.`;
+}
+
 /** How much of your winning chances a try may cost and still count as found (a "good" move or better). */
 const GOOD_ENOUGH = 5;
 
@@ -126,15 +167,19 @@ const GOOD_ENOUGH = 5;
  * Any move that keeps your chances counts. A wrong one gets what it allows, from the same rules as the
  * notes, but never the answer. Null when the move can't be played.
  */
-export function judgeTry(m: Moment, before: PositionEval, uci: string, after: PositionEval): TryVerdict | null {
+export function judgeTry(m: Moment, before: PositionEval, uci: string, after: PositionEval, beginner = false): TryVerdict | null {
   const move = playLine(before.fen, [uci], 1)[0];
   if (!move) return null;
   const winBefore = forSide(before, move.color);
   const winAfter = forSide(after, move.color);
   const again = m.kind === "mistake" && uci === m.played.uci;
-  if (!again && winBefore - winAfter < GOOD_ENOUGH && (m.kind === "highlight" || winAfter > m.winAfter)) return { ok: true, message: `${move.san} works too.` };
+  if (!again && winBefore - winAfter < GOOD_ENOUGH && (m.kind === "highlight" || winAfter > m.winAfter)) return { ok: true, message: worksToo(move.san, beginner) };
 
   const reply = after.pv[0] ?? after.best;
+  if (beginner) {
+    const { problem } = plainNote({ move, before, after, winBefore, winAfter });
+    return { ok: false, message: `${again ? "That's what you played. " : ""}${problem || "There's a better move."}`, reply };
+  }
   const said = explainMove({ move, before, after, winBefore, winAfter }).problem;
   // "42…Kd8" gives the answer away; the same king move later in a line (43.Nb5+ Kd8) doesn't.
   const gives = !!m.answer && namesAnswer(said, m);

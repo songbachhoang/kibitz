@@ -58,6 +58,12 @@ function line(kind: ScenarioKind, title: string, start: string, fromPly: number,
   return { kind, title, start, fromPly, moves, text: numberedFrom(fromPly, moves.map((m) => m.san)), outcome };
 }
 
+/** The same line for a player just starting: its title without notation. `yours`: whether it's about your move. */
+export const inWords = (s: Scenario, yours: boolean): Scenario => ({
+  ...s,
+  title: s.kind === "played" ? `What ${yours ? "your" : "their"} move runs into` : s.kind === "better" ? "What the better move does" : s.title,
+});
+
 /** The scenarios for one flagged move (inaccuracy, mistake, blunder); none for other moves. */
 export function scenarios(review: Review, mr: MoveReview, you?: Side): Scenario[] {
   if (!["inaccuracy", "mistake", "blunder"].includes(mr.cls)) return [];
