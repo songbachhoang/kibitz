@@ -634,6 +634,13 @@ Still to do in this phase:
 ### Weeks 11–15 · Long-term plan and mobile
 Monthly report and weekly plan; iOS/Android app with a share extension.
 
+- [ ] **Monthly report and weekly plan**: planned 2026-12-26, waiting on Bach's go-ahead (blocked on a person: Bach).
+      Eight sample screens, rules and three build steps: https://claude.ai/artifact/XKXzGqBFji3cqJjNBsnraR
+      - Rules from two real players' months (48 games reviewed): accuracy over 12 games has to move 10 to 13
+        points to be more than luck, else "about the same"; openings are counted by the moves played, not by
+        the site's opening names; the costliest theme needs 5 reviewed games.
+      - Two decisions: five swipes or one page; the weekly plan on Home or inside the You tab.
+
 ## How to run
 
 ```bash
