@@ -14,6 +14,7 @@ import { noteReview, pickSide, useReplay, type Replay } from '@/lib/replay';
 import { BOARD_COLORS } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { variantName } from '@lib/chess960';
+import { clockOf, countPace, paceStory } from '@lib/clock';
 import { plainLabel, story, swing, type Moment } from '@lib/moments';
 import { yourOpening } from '@lib/opening-lesson';
 import { getOpeningLesson } from '@lib/opening-lessons';
@@ -175,6 +176,11 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
     router.push({ pathname: '/game/[id]/moments', params: { id: game.id, at: String(m.ply), ...(fresh && { fresh: '1' }) } });
   const moves = Math.ceil(review.moves.length / 2);
   const nobody = nobodys(game); // neither side is you
+  const pace = React.useMemo(() => {
+    const clock = nobody ? undefined : clockOf(game.pgn, review.moves.length);
+    const slips = review.moves.filter((m) => m.color === side && (m.cls === 'mistake' || m.cls === 'blunder')).map((m) => m.ply - 1);
+    return clock && paceStory(countPace(clock, slips));
+  }, [game, review, side, nobody]);
   const facts = [
     game.timeClass && game.timeClass[0].toUpperCase() + game.timeClass.slice(1),
     review.opening?.name ?? game.opening ?? variantName(game),
@@ -230,6 +236,7 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
           <EvalGraph evals={review.evals} side={side} marks={moments} who={nobody ? names[side] : undefined} />
           {/* The word joiner keeps "25…Nb5" on one line. */}
           <Text className="leading-6">{story(review, lesson, moments, nobody ? names[side] : undefined, beginner).replaceAll('…', '…\u2060')}</Text>
+          {pace && <Text className="leading-6">{pace}</Text>}
         </Card>
 
         {moments.length > 0 ? (

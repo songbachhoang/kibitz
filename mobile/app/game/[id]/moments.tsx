@@ -15,6 +15,7 @@ import { momentPuzzle, noteMoment, useReplay, type Replay } from '@/lib/replay';
 import { useGames } from '@/lib/store';
 import { BOARD_COLORS } from '@/lib/theme';
 import { CLASS_LABEL, evaluatePosition } from '@lib/analysis';
+import { clockNote, clockOf } from '@lib/clock';
 import { conceptFor, getConcept } from '@lib/concepts';
 import { endgameFor } from '@lib/endgames';
 import { THEMES } from '@lib/lesson';
@@ -33,7 +34,7 @@ import type { Engine } from '@lib/uci';
 import { Chess, type Square } from 'chess.js';
 import * as Haptics from 'expo-haptics';
 import { Redirect, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { GitBranch, Share2 } from 'lucide-react-native';
+import { Clock, GitBranch, Share2 } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
@@ -219,6 +220,11 @@ function MomentStep({
   const [scene, setScene] = useScene(board, base);
   const puzzle = React.useMemo(() => momentPuzzle(replay, m), [replay, m]);
   const answer = m.answer!;
+  // How the clock stood at a mistake of yours. Told once it's answered: before that it's only a distraction.
+  const time = React.useMemo(() => {
+    const clock = m.kind === 'mistake' && !nobodys(game) ? clockOf(game.pgn, review.moves.length) : undefined;
+    return clock && clockNote(clock, m.ply - 1);
+  }, [game, review, m]);
 
   const alive = React.useRef(true);
   const [trying, setTryingState] = React.useState<Trying>('look');
@@ -361,7 +367,7 @@ function MomentStep({
           scene ? (
             <ScenarioCard scene={scene} words={beginner} onStep={(n) => setScene({ ...scene, step: n, playing: false })} />
           ) : (
-            <Why replay={replay} moment={m} habit={habit}>
+            <Why replay={replay} moment={m} habit={habit} time={time}>
               {(beginner ? scenarios(review, mr, side).map((l) => inWords(l, true)) : scenarios(review, mr, side)).map((l) => (
                 <ScenarioButton key={l.kind} scenario={l} words={beginner} onPress={() => play(l)} />
               ))}
@@ -431,7 +437,7 @@ function MomentStep({
 }
 
 /** Why the move was wrong and the other one better, with the lines to play out (`children`). */
-function Why({ replay, moment: m, habit, children }: { replay: Replay; moment: Moment; habit: boolean; children: React.ReactNode }) {
+function Why({ replay, moment: m, habit, time, children }: { replay: Replay; moment: Moment; habit: boolean; time?: string; children: React.ReactNode }) {
   const { review, side, beginner } = replay;
   const mr = review.moves[m.ply - 1];
   const answer = m.answer!;
@@ -448,6 +454,12 @@ function Why({ replay, moment: m, habit, children }: { replay: Replay; moment: M
           Better was {answer.san}
           {beginner ? ` (${sanWords(answer.san)})` : ''}.
         </Text>
+      )}
+      {time && (
+        <View className="flex-row items-center gap-2">
+          <Icon as={Clock} size={16} className="text-muted-foreground" />
+          <Text className="flex-1 leading-5 text-muted-foreground">{time}</Text>
+        </View>
       )}
       {m.escaped && (
         <Text className="leading-6 text-muted-foreground">
