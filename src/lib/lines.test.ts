@@ -25,7 +25,7 @@ import {
   type LineGame,
   type LinePicks,
 } from "./lines";
-import { fixTitle, whyNot, whyThis } from "./line-notes";
+import { fixTitle, habitTitle, whyNot, whyThis } from "./line-notes";
 import { positionKey } from "./position-key.mjs";
 import type { PositionEval, Side } from "./types";
 
@@ -125,6 +125,18 @@ describe("what to look at", () => {
 });
 
 describe("mistakes", () => {
+  it("leaves a gambit alone until it loses a lot, as it's a choice", () => {
+    const games = times(4, "e4 e5 f4 exf4 Nf3", "w");
+    const at = (cp: number) => lineMistakes(games, spotsOf(games), evals([["e4 e5", 30, "Nf3"], ["e4 e5 f4", cp, "exf4"], ["e4 e5 Nf3", 30, "Nc6"], ["e4", 30, "e5"], ["", 30, "e4"]]), {}).map((m) => m.move.san);
+    expect(at(-60)).toEqual([]);
+    expect(at(-150)).toEqual(["f4"]);
+  });
+  it("says how often in the title", () => {
+    const title = (games: number, of: number, beginner = false) => habitTitle({ spot: { ply: 2, games: of }, move: { san: "f4", games } } as never, beginner);
+    expect(title(4, 4)).toBe("You keep playing 2.f4");
+    expect(title(3, 59)).toBe("You sometimes play 2.f4");
+    expect(title(3, 59, true)).toBe("You sometimes play pawn to f4");
+  });
   const spots = spotsOf(qf6);
   it("finds the move you repeat that costs you, and what to play", () => {
     const [m, ...rest] = lineMistakes(qf6, spots, QF6_EVALS, {});
@@ -287,6 +299,10 @@ describe("why", () => {
     expect(chased).toContain("White plays 3.Nc3, then 4.Nd5 attacks her.");
     expect(whyThis(path, "Nc6", "Qf6")).toBe("It guards your pawn on e5, brings a knight out and keeps your queen safe at home.");
   });
+  it("says a protected piece leaves when a pawn attacks it", () => {
+    const caro = ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Nf6", "Ng5", "h6"];
+    expect(whyThis(caro, "N5f3", "Nxf7")).toBe("It gets your knight away from the pawn on h6, which attacks it.");
+  });
   it("names what's lost when something is, in words for a beginner", () => {
     const text = whyNot({ path: ["e4", "e5", "Qh5"], played: "g6", before: at("e4 e5 Qh5", 0, "Nc6"), after: at("e4 e5 Qh5 g6", 520, "Qxe5+ Qe7 Qxh8 Nf6"), beginner: true });
     expect(text).toContain("rook");
@@ -301,5 +317,16 @@ describe("why", () => {
     expect(isLinePick({ san: "Nc6", path, at: 1 })).toBe(true);
     expect(isLinePick({ san: "Nc3", path, at: 1 })).toBe(false);
     expect(isLinePick({ san: "e5", path: ["zz"], at: 1 })).toBe(false);
+  });
+});
+
+describe("a move that gets chased", () => {
+  it("names the piece when nothing before it has", () => {
+    const path = ["e4", "e5", "Nf3", "Nc6"];
+    const c = new Chess(fenAfter([...path, "Bd3"]));
+    const after: PositionEval = { fen: c.fen(), cp: -60, pv: ["d5", "exd5", "Nb4"].map((san) => c.move(san).lan), depth: CONFIRM };
+    const knight = whyNot({ path: ["d4", "d5"], played: "Bf4", before: { fen: fenAfter(["d4", "d5"]), cp: 30, pv: ["c2c4"], depth: CONFIRM }, after: { fen: fenAfter(["d4", "d5", "Bf4"]), cp: -40, pv: ["e7e5", "f4e5", "f7f6"], depth: CONFIRM } });
+    expect(whyNot({ path, played: "Bd3", before: { fen: fenAfter(path), cp: 40, pv: ["f1b5"], depth: CONFIRM }, after })).toContain("stands in front of your d-pawn");
+    expect(knight).not.toMatch(/^(White|Black)[^.]*attacks it/);
   });
 });

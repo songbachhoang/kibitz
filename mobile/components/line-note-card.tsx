@@ -9,16 +9,19 @@ import { moveLabel } from '@lib/opening-trainer';
 import { router } from 'expo-router';
 import * as React from 'react';
 
-// At the top of a review, at most one thing about the opening, measured against what you usually play:
-// the mistake you keep making, or the line you left. Nothing when there's nothing to say.
+// In a review, at most one thing about the opening, measured against what you usually play: the mistake
+// you keep making, or the line you left. What cost you goes at the top; a line left without harm goes
+// `below` the moments, as it isn't why the game went as it did. Nothing when there's nothing to say.
 
-export function LineNoteCard({ replay: { game, review, beginner } }: { replay: Replay }) {
+export function LineNoteCard({ replay: { game, review, beginner }, below = false }: { replay: Replay; below?: boolean }) {
   const { view } = useLines();
   const note = React.useMemo(() => {
     const line = view && asLineGame(game);
     return line && lineNote(line, view.games, view.evals, view.picks, (ply) => review.moves[ply]?.loss);
   }, [view, game, review]);
-  if (!note || (beginner && note.kind === 'left' && note.fine)) return null;
+  if (!note) return null;
+  const fine = note.kind === 'left' && note.fine;
+  if (fine !== below || (fine && beginner)) return null;
   const name = (san: string) => (beginner ? sanWords(san) : moveLabel(note.ply, san));
   const picked = !!view?.picks[note.key];
 
@@ -27,7 +30,7 @@ export function LineNoteCard({ replay: { game, review, beginner } }: { replay: R
       <Card className="gap-2 border-2 border-destructive/50 px-4 py-4">
         <Text className="text-lg font-black">The same opening move again</Text>
         <Text className="leading-6">
-          That was {name(note.played)} for the {nth(note.count)} time. {picked ? `You chose ${name(note.better)} instead.` : `${upper(name(note.better))} is better, and not harder to play.`}
+          That was {name(note.played)} for the {nth(note.count)} time. {picked ? `You chose ${name(note.better)} instead.` : `${upper(name(note.better))} is better.`}
         </Text>
         <Button size="sm" className="mt-1" onPress={() => router.push(`/lines/fix/${note.key}`)}>
           <Text>{picked ? 'See why' : 'Fix it'}</Text>

@@ -7,7 +7,7 @@ import { acceptsMove, forSide, uciToSan } from "./analysis";
 import { resultFor } from "./importers";
 import { firstMoves } from "./opening-lesson";
 import { bookMoves, moveLabel } from "./opening-trainer";
-import { START_FEN } from "./openings";
+import { START_FEN, openingAt } from "./openings";
 import { positionKey } from "./position-key.mjs";
 import type { Puzzle } from "./practice";
 import { dayAfter, INTERVALS } from "./srs";
@@ -25,6 +25,9 @@ export const ENOUGH = 10;
 const REPEAT = 3;
 /** Points of winning chance a move has to lose to count as a mistake here. */
 const COSTLY = 7;
+/** A gambit gives something up on purpose, so it has to lose more before it's a mistake and not a choice. */
+const COSTLY_GAMBIT = 12;
+const costlyAt = (to: string) => (/Gambit(?! (?:Accepted|Declined))/.test(openingAt(to) ?? "") ? COSTLY_GAMBIT : COSTLY);
 /** Within this many points of the best move, it's about as good. */
 const CLOSE = 3;
 
@@ -217,7 +220,7 @@ export function toCheck(spots: Spots, evals: LineEvals): Check[] {
     };
     quick.set(s.key, { key: s.key, fen, depth: LOOK });
     for (const m of often) quick.set(m.to, after(m.san, LOOK));
-    const doubtful = often.filter((m) => m.games >= REPEAT && (lossOf(evals, s.key, m.to, s.side) ?? 0) >= COSTLY - 2);
+    const doubtful = often.filter((m) => m.games >= REPEAT && (lossOf(evals, s.key, m.to, s.side) ?? 0) >= costlyAt(m.to) - 2);
     if (!doubtful.length) continue;
     const others = [...new Set([...doubtful.map((m) => m.san), ...s.moves.filter((m) => m.games >= 2).map((m) => m.san).slice(0, 3), ...bookMoves(fen).slice(0, BOOK).map((m) => bare(m.san))])];
     deep.set(s.key, { key: s.key, fen, depth: CONFIRM });
@@ -276,7 +279,7 @@ export function lineMistakes(games: LineGame[], spots: Spots, evals: LineEvals, 
     for (const move of spot.moves) {
       if (move.games < REPEAT) break;
       const loss = lossOf(evals, spot.key, move.to, spot.side, CONFIRM);
-      if (loss === undefined || loss < COSTLY) continue;
+      if (loss === undefined || loss < costlyAt(move.to)) continue;
       if (picks[spot.key]?.san === move.san) continue; // you'd rather keep it
       const better = betterMove(spot, evals, move.san);
       if (better) found.push({ spot, move, loss, better });
@@ -397,7 +400,7 @@ export function lineView(path: string[], side: Side, games: LineGame[], spots: S
           ? "fix"
           : spot && !mine && isOpen(spot)
             ? "open"
-            : lost !== undefined && lost < COSTLY
+            : lost !== undefined && lost < costlyAt(m.to)
               ? "solid"
               : undefined;
     return { san: m.san, games: m.games, answer: mine?.san, state, key: m.to };
@@ -479,7 +482,7 @@ export function practiceItems(spots: Spots, evals: LineEvals, picks: LinePicks, 
     if (leftBehind(spot.path, picks)) continue;
     const top = spot.moves[0];
     if (!within && top.games / spot.games >= 0.9) continue;
-    if ((lossOf(evals, spot.key, top.to, spot.side) ?? Infinity) >= COSTLY) continue; // one to fix, not to practise
+    if ((lossOf(evals, spot.key, top.to, spot.side) ?? Infinity) >= costlyAt(top.to)) continue; // one to fix, not to practise
     put({ key: spot.key, path: spot.path, answer: mine.san, also: alsoGood(spot, evals, mine.san), met: reached(spots, spot), fresh: false });
   }
   const line = within?.path.join(" ");

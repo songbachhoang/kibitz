@@ -8,7 +8,7 @@ import type { LinesStatus } from '@/lib/lines';
 import { cn } from '@/lib/utils';
 import { sanWords } from '@lib/levels';
 import { fenAfter, type LineMistake } from '@lib/lines';
-import { moveLabel } from '@lib/opening-trainer';
+import { habitTitle } from '@lib/line-notes';
 import type { Side } from '@lib/types';
 import { Chess } from 'chess.js';
 import { router } from 'expo-router';
@@ -50,12 +50,12 @@ export function FixCard({ mistake: { spot, move, better }, beginner }: { mistake
   return (
     <Card className="gap-3 border-2 border-destructive/50 px-4 py-4">
       <Tag kind="fix">Fix this first</Tag>
-      <Text className="text-xl font-black">You keep playing {beginner ? sanWords(move.san) : moveLabel(spot.ply, move.san)}</Text>
+      <Text className="text-xl font-black">{habitTitle({ spot, move }, beginner)}</Text>
       <View className="items-center">
         <AfterBoard path={spot.path} san={move.san} side={spot.side} size={size} />
       </View>
       <Text className="leading-6">
-        In {move.games === spot.games ? `all ${move.games}` : `${move.games} of ${spot.games}`} games that got here as {COLOR[spot.side]}. There’s a better move, and it isn’t harder to play.
+        In {move.games === spot.games ? `all ${move.games}` : `${move.games} of ${spot.games}`} games that got here as {COLOR[spot.side]}. There’s a better move.
       </Text>
       <Button onPress={() => router.push(`/lines/fix/${spot.key}`)} accessibilityLabel={`Fix it: play ${sanWords(better)}`}>
         <Text>Fix it</Text>

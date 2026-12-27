@@ -86,6 +86,7 @@ function Openings({ view, beginner, busy }: { view: LinesView; beginner: boolean
   const chosen = Object.entries(view.picks)
     .filter(([, p]) => (p.path.length % 2 ? 'b' : 'w') === side)
     .sort((a, b) => b[1].at - a[1].at);
+  const kept = chosen.filter(([, p]) => p.kept).length;
   return (
     <>
       <View className="flex-row gap-1 rounded-2xl bg-card p-1">
@@ -99,8 +100,12 @@ function Openings({ view, beginner, busy }: { view: LinesView; beginner: boolean
         <FixCard mistake={fix[0]} beginner={beginner} />
       ) : !busy ? (
         <Card className="gap-1 px-4 py-4">
-          <Text className="text-lg font-black">Nothing to fix as {COLOR[side]}</Text>
-          <Text className="leading-6 text-muted-foreground">No opening move you repeat here costs you much. The mistakes come later in the game.</Text>
+          <Text className="text-lg font-black">
+            Nothing {kept ? 'else ' : ''}to fix as {COLOR[side]}
+          </Text>
+          <Text className="leading-6 text-muted-foreground">
+            {kept ? `Apart from the ${kept === 1 ? 'move' : 'moves'} you kept, no opening move you repeat here costs you much.` : 'No opening move you repeat here costs you much. The mistakes come later in the game.'}
+          </Text>
         </Card>
       ) : null}
       {practise}

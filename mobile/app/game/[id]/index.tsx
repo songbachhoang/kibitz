@@ -256,6 +256,8 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
           <Text>All moves</Text>
         </Button>
 
+        {!nobody && <LineNoteCard replay={replay} below />}
+
         <SaveGuest id={game.id} />
 
         <GoDeeper game={game} lesson={lesson} beginner={beginner} />

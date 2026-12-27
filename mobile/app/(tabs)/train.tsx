@@ -14,8 +14,8 @@ import { CONCEPTS } from '@lib/concepts';
 import { EASY_SETS } from '@lib/easy-sets';
 import { ENDGAMES } from '@lib/endgames';
 import { THEMES } from '@lib/lesson';
-import { sanWords, type Level } from '@lib/levels';
-import { moveLabel } from '@lib/opening-trainer';
+import type { Level } from '@lib/levels';
+import { habitTitle } from '@lib/line-notes';
 import { deckStatus, whenDue } from '@lib/srs';
 import { TRAPS } from '@lib/traps';
 import { router, type Href } from 'expo-router';
@@ -194,12 +194,11 @@ function YourOpenings({ fixOnly }: { fixOnly?: boolean }) {
   const due = useDueLines().length;
   const top = view?.mistakes[0];
   if (fixOnly && !top) return null;
-  const move = top && (fixOnly ? sanWords(top.move.san) : moveLabel(top.spot.ply, top.move.san));
   return (
     <Pressable onPress={() => router.push('/lines')} accessibilityRole="button">
       <Card className={cn('gap-1 px-4 py-4', top && 'border-primary')}>
         <Label>Your openings</Label>
-        <CardTitle>{top ? `You keep playing ${move}` : due ? `${plural(due, 'position')} to practise` : 'Your openings, from your games'}</CardTitle>
+        <CardTitle>{top ? habitTitle(top, fixOnly) : due ? `${plural(due, 'position')} to practise` : 'Your openings, from your games'}</CardTitle>
         <CardDescription>
           {top
             ? `In ${top.move.games} of ${plural(top.spot.games, 'game')} that got there. There’s a better move.`

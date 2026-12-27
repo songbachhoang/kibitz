@@ -185,7 +185,7 @@ async function doRead(force: boolean) {
 
 // ---- Stockfish -----------------------------------------------------------------------------------
 
-const evalCache = sqliteEvalCache(engineKind);
+const evalCache = sqliteEvalCache(engineKind); // an app closed halfway goes on from here
 const slim = (e: PositionEval): PositionEval => ({ ...e, pv: e.pv.slice(0, 12) });
 
 /** Reads the games, then has Stockfish look at what's new in them. Stops when the returned function is called. */
@@ -242,22 +242,25 @@ function work(force = false): () => void {
 
 /**
  * Keeps your openings up to date while this screen is in front. After `wait` ms, so passing through a
- * tab doesn't start anything. Returns a way to ask the sites again.
+ * tab doesn't start anything. `quiet` is for a screen that doesn't show them: there Stockfish starts only
+ * on a phone that has reviewed a game before, as it needs some 300 MB. Returns a way to ask the sites again.
  */
-export function useLinesWork(wait = 0) {
+export function useLinesWork(wait = 0, quiet = false) {
   const account = useAccount();
   const names = namesOf(account);
   const stop = React.useRef<() => void>(undefined);
   useFocusEffect(
     React.useCallback(() => {
       if (!names) return;
-      const t = setTimeout(() => (stop.current = work()), wait);
+      const t = setTimeout(() => {
+        if (!quiet || listGames().some((g) => g.summary)) stop.current = work();
+      }, wait);
       return () => {
         clearTimeout(t);
         stop.current?.();
         stop.current = undefined;
       };
-    }, [names, wait])
+    }, [names, wait, quiet])
   );
   return React.useCallback(() => {
     stop.current?.();

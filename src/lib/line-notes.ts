@@ -6,7 +6,7 @@ import { Chess, type Color, type Move, type PieceSymbol, type Square } from "che
 import { forSide, playLine } from "./analysis";
 import { explainMove, payoff } from "./explain";
 import { sanWords } from "./levels";
-import { fenAfter } from "./lines";
+import { fenAfter, type LineMistake } from "./lines";
 import { moveLabel } from "./opening-trainer";
 import { plainNote } from "./plain";
 import { bestCapture, motifOf, NAME, VALUE } from "./tactics";
@@ -71,7 +71,6 @@ export function whyNot({ path, played, before, after, beginner = false }: WhyInp
 
   const says: string[] = [];
   const them = COLOR[me === "w" ? "b" : "w"];
-  const it = move.piece === "q" ? "her" : "it";
   const hit = chase(after, move.to, move.piece, me);
   const again = move.piece !== "p" && !HOME[me][move.piece]?.includes(move.from) && !move.captured;
   const blocked = BLOCKS[move.to];
@@ -91,6 +90,7 @@ export function whyNot({ path, played, before, after, beginner = false }: WhyInp
   }
   if (hit) {
     const last = hit.at(-1)!;
+    const it = !says.length ? `your ${NAME[move.piece]}` : move.piece === "q" ? "her" : "it";
     says.push(hit.length === 1 ? `${them} plays ${named(last, beginner)} and attacks ${it}, so you have to move again.` : `${them} plays ${list(hit.slice(0, -1).map((m) => named(m, beginner)))}, then ${named(last, beginner)} attacks ${it}.`);
   } else if (reply[0]) {
     const r = reply[0];
@@ -118,7 +118,10 @@ export function whyThis(path: string[], san: string, instead?: string): string {
     .filter((p) => was.attackers(p!.square, them).length > was.attackers(p!.square, me).length && now.attackers(p!.square, me).includes(m.to) && !was.attackers(p!.square, me).includes(m.from))
     .sort((a, b) => VALUE[b!.type] - VALUE[a!.type])[0];
   if (m.captured) out.push(bestCapture(m.after).gain >= VALUE[m.captured] ? `takes the ${NAME[m.captured]} on ${m.to}` : `wins the ${NAME[m.captured]} on ${m.to}`);
-  if (was.isAttacked(m.from, them) && !was.isAttacked(m.from, me) && !m.captured) out.push(`takes your ${NAME[m.piece]} out of danger`);
+  // Attacked by something cheaper, a piece has to go even when it's protected.
+  const cheaper = m.captured ? undefined : attackedBy(was, m.from, them).find((a) => VALUE[a.type] < VALUE[m.piece]);
+  if (cheaper && !attackedBy(now, m.to, them).some((a) => VALUE[a.type] < VALUE[m.piece])) out.push(`gets your ${NAME[m.piece]} away from the ${NAME[cheaper.type]} on ${cheaper.square}, which attacks it`);
+  else if (was.isAttacked(m.from, them) && !was.isAttacked(m.from, me) && !m.captured) out.push(`takes your ${NAME[m.piece]} out of danger`);
   if (guards) out.push(`guards your ${NAME[guards.type]} on ${guards.square}`);
   if (m.isKingsideCastle() || m.isQueensideCastle()) out.push("gets your king to safety and a rook into the game");
   else if ((m.piece === "n" || m.piece === "b") && HOME[me][m.piece]!.includes(m.from)) out.push(`brings a ${NAME[m.piece]} out`);
@@ -136,6 +139,13 @@ export function whyThis(path: string[], san: string, instead?: string): string {
   if (!out.length) out.push(`puts your ${NAME[m.piece]} on ${m.to}, Stockfish’s choice here`);
   return `It ${list(out.slice(0, 3))}.`;
 }
+
+/** The pieces of `by` that could take on `sq`; the king only counts when it may. */
+const attackedBy = (c: Chess, sq: Square, by: Color) =>
+  c
+    .attackers(sq, by)
+    .map((a) => ({ square: a, type: c.get(a)!.type }))
+    .filter((a) => a.type !== "k");
 
 /** An enemy piece the move attacks that isn't protected, or is worth more. */
 function prey(m: Move) {
@@ -167,4 +177,9 @@ export function fixTitle(path: string[], better: string, beginner = false) {
   if (beginner) return last ? `After ${sanWords(last)}, play ${sanWords(better)}` : `Start with ${sanWords(better)}`;
   const move = moveLabel(path.length, better);
   return last ? `After ${moveLabel(path.length - 1, last)}, play ${move}` : `Open with ${move}`;
+}
+
+/** "You keep playing 2…Qf6", or "You sometimes play" when it's fewer than a third of your games there. */
+export function habitTitle({ spot, move }: Pick<LineMistake, "spot" | "move">, beginner = false) {
+  return `You ${move.games * 3 >= spot.games ? "keep playing" : "sometimes play"} ${beginner ? sanWords(move.san) : moveLabel(spot.ply, move.san)}`;
 }

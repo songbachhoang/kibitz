@@ -83,7 +83,7 @@ function greeting(now = new Date()) {
 }
 
 function Today() {
-  useLinesWork(4000); // so the move to fix is found without going to look for it
+  useLinesWork(4000, true); // so the move to fix is found without going to look for it
   const account = useAccount();
   const level = useLevel();
   const deck = useDeck();
