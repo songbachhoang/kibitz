@@ -642,6 +642,15 @@ Still to do in this phase:
 25 endgames against the Lichess tablebase API; repertoire from your games on spaced repetition;
 "you left your line here" in reviews.
 
+- [ ] **Your openings** (planned 2026-12-27; waiting for Bach's yes and two decisions. Plan with samples:
+      https://claude.ai/artifact/L4JAGD84ci3xERMEvRkmrX). Your lines come from your own games; the page leads with the
+      opening mistake you repeat, then practice against the replies you really meet, then a note in reviews.
+      - Tried on 43 public players rated 130 to 2065, up to 200 games each: 35 repeat a costly opening move 3+ times
+        (median two such moves). The 25 games the phone loads now are too few (3 to 5 positions met 4+ times; 200
+        games give 19 to 39). Only about 1 game in 20 leaves the player's usual line, and that move can be as good.
+      - Rules: a mistake is a move played 3+ times that loses 7+ points of winning chance; the earliest one first, as
+        later ones often come from it; results are shown, never blamed.
+
 ### Weeks 11–15 · Long-term plan and mobile
 Monthly report and weekly plan; iOS/Android app with a share extension.
 
