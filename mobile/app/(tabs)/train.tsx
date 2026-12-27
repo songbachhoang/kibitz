@@ -33,9 +33,9 @@ export default function TrainScreen() {
   const level = useLevel();
   const [more, setMore] = React.useState(false);
   const sections: Record<Level, React.ReactNode[]> = {
-    beginner: [<StartHereCard key="path" />, <DeckCard key="deck" hideEmpty />, <YourOpenings key="openings" fixOnly />, <EasyPuzzles key="easy" />, <BasicMates key="mates" />],
-    improving: [<PatternCard key="pattern" />, <DeckCard key="deck" />, <Themes key="themes" />, <Library key="lib" order={['lines', 'openings', 'endgames', 'traps', 'concepts', 'basics']} />],
-    club: [<PatternCard key="pattern" />, <DeckCard key="deck" />, <YourOpenings key="openings" />, <Library key="lib" order={['openings', 'endgames', 'traps', 'concepts', 'basics']} />, <Themes key="themes" />] };
+    beginner: [<StartHereCard key="path" />, <WorkoutCard key="workout" />, <DeckCard key="deck" hideEmpty />, <YourOpenings key="openings" fixOnly />, <EasyPuzzles key="easy" />, <BasicMates key="mates" />],
+    improving: [<WorkoutCard key="workout" />, <PatternCard key="pattern" />, <DeckCard key="deck" />, <Themes key="themes" />, <Library key="lib" order={['lines', 'openings', 'endgames', 'traps', 'concepts', 'basics']} />],
+    club: [<WorkoutCard key="workout" />, <PatternCard key="pattern" />, <DeckCard key="deck" />, <YourOpenings key="openings" />, <Library key="lib" order={['openings', 'endgames', 'traps', 'concepts', 'basics']} />, <Themes key="themes" />] };
 
   return (
     <>
@@ -61,6 +61,21 @@ export default function TrainScreen() {
 }
 
 const Label = ({ children }: { children: React.ReactNode }) => <SectionTitle className="mt-0">{children}</SectionTitle>;
+
+/** Ten positions from everything there is, for when you don't want to pick. */
+function WorkoutCard() {
+  return (
+    <Card className="gap-3 px-4 py-4">
+      <View className="gap-1">
+        <CardTitle>Mixed workout</CardTitle>
+        <CardDescription>Ten positions: puzzles, your own mistakes and your openings, all mixed.</CardDescription>
+      </View>
+      <Button onPress={() => router.push('/workout')}>
+        <Text>Start</Text>
+      </Button>
+    </Card>
+  );
+}
 
 function DeckCard({ hideEmpty }: { hideEmpty?: boolean }) {
   const deck = useDeck();

@@ -49,7 +49,8 @@ export default function PracticeScreen() {
 
   function done(o: Grade) {
     setOutcome(o);
-    recordPractice(valid!, p.id, o === 'first-try');
+    // A shown answer isn't a solve.
+    if (o !== 'revealed') recordPractice(valid!, p.id, o === 'first-try');
   }
 
   function next() {
