@@ -710,8 +710,16 @@ which Matewise has for free.
    here too: in 20 club games, 40 of 146 mistakes and blunders only said "Stockfish prefers X". Now 5 do. The note says
    what the better move guards, attacks, threatens or trades, or what the reply gets, always checked on the board.
    Players just starting get it in plain words. Saved reviews rebuild their notes by themselves.
-5. **Several positions at once** (C++ engine): faster reviews, but the riskiest of these. Its own week.
-6. Waiting on others: the 2 GB Lichess data (Bach's OK), Android https links (Play signing key), checks on real phones.
+5. **Any game you review counts for today** (built on branch `polish`): Today's 3 ticks its review whichever game you
+   open, and the counters on You say what they count.
+6. **Blunder check** (built on branch `blunder-check`). Three rivals added one this year (Chessalyz, Aimchess, Chessigma);
+   Matewise had nothing for the look before you let go of a piece. Two moves from a real game, one of them loses
+   something: pick the safe one, then the board plays what the other runs into and the note says it in words. Your own
+   reviewed games come first, then a bundled set from Lichess puzzles (each starts with a real blunder; Stockfish found
+   the safe move, `scripts/make-blunder-check.mts`). Players just starting get the ones lost on the next move. A missed
+   one comes back from the next day on, and results are in the backup file.
+7. **Several positions at once** (C++ engine): faster reviews, but the riskiest of these. Its own week.
+8. Waiting on others: the 2 GB Lichess data (Bach's OK), Android https links (Play signing key), checks on real phones.
 
 ## How to run
 

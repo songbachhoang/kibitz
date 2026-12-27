@@ -1,6 +1,7 @@
 // Your progress as one file, and how a file joins what's already on the phone. No server and no
 // accounts, so this is how it gets to another phone. Storage and the share sheet are in
 // `mobile/lib/backup.ts`; everything here is plain data.
+import type { CheckLog } from "./blunder-check";
 import { Chess } from "chess.js";
 import { getBot } from "./bots";
 import type { EasySet } from "./easy-sets";
@@ -50,6 +51,8 @@ export type Progress = {
   /** Your openings: the moves you settled on, and how practising them went. */
   lines: LinePicks;
   lineRuns: LineRuns;
+  /** Blunder check: how each position went, and when. */
+  checks: CheckLog;
 };
 
 /** Who you are to the app. Reminders aren't here: each phone asks for its own permission. */
@@ -247,6 +250,7 @@ export function readBackup(text: string): Backup {
       openings: table<LessonProgress>(p.openings, (o) => Object.values(o).every(num)),
       lines: table<LinePicks>(p.lines, (l) => str(l.san) && strs(l.path) && num(l.at) && optional((k) => typeof k === "boolean")(l.kept) && maybeText(l.was) && isLinePick(l as LinePicks[string])),
       lineRuns: table<LineRuns>(p.lineRuns, (r) => num(r.box) && !!INTERVALS[r.box] && num(r.due)),
+      checks: table<CheckLog>(p.checks, (c) => typeof c.right === "boolean" && num(c.at)),
     },
     days: Array.isArray(x.days) ? x.days.filter((d): d is string => str(d) && /^\d{4}-\d\d-\d\d$/.test(d)) : [],
     recent: list<Recent>(x.recent, (r) => !!oneOf<RecentKind>(r.kind, "theme", "easy", "endgame", "trap", "drill", "opening") && str(r.id) && num(r.at)),
@@ -303,6 +307,7 @@ export function joinProgress(a: Progress, b: Progress): Progress {
     // The later choice stands. Practice further along has the later date.
     lines: joinTables(a.lines, b.lines, (x, y) => (y.at > x.at ? y : x)),
     lineRuns: joinTables(a.lineRuns, b.lineRuns, (x, y) => (y.due > x.due ? y : x)),
+    checks: joinTables(a.checks, b.checks, (x, y) => (y.at > x.at ? y : x)),
   };
 }
 

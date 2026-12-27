@@ -33,9 +33,9 @@ export default function TrainScreen() {
   const level = useLevel();
   const [more, setMore] = React.useState(false);
   const sections: Record<Level, React.ReactNode[]> = {
-    beginner: [<StartHereCard key="path" />, <WorkoutCard key="workout" />, <DeckCard key="deck" hideEmpty />, <YourOpenings key="openings" fixOnly />, <EasyPuzzles key="easy" />, <BasicMates key="mates" />],
-    improving: [<WorkoutCard key="workout" />, <PatternCard key="pattern" />, <DeckCard key="deck" />, <Themes key="themes" />, <Library key="lib" order={['lines', 'openings', 'endgames', 'traps', 'concepts', 'basics']} />],
-    club: [<WorkoutCard key="workout" />, <PatternCard key="pattern" />, <DeckCard key="deck" />, <YourOpenings key="openings" />, <Library key="lib" order={['openings', 'endgames', 'traps', 'concepts', 'basics']} />, <Themes key="themes" />] };
+    beginner: [<StartHereCard key="path" />, <WorkoutCard key="workout" />, <DeckCard key="deck" hideEmpty />, <YourOpenings key="openings" fixOnly />, <EasyPuzzles key="easy" />, <BlunderCheckCard key="check" />, <BasicMates key="mates" />],
+    improving: [<WorkoutCard key="workout" />, <BlunderCheckCard key="check" />, <PatternCard key="pattern" />, <DeckCard key="deck" />, <Themes key="themes" />, <Library key="lib" order={['lines', 'openings', 'endgames', 'traps', 'concepts', 'basics']} />],
+    club: [<WorkoutCard key="workout" />, <PatternCard key="pattern" />, <DeckCard key="deck" />, <YourOpenings key="openings" />, <BlunderCheckCard key="check" />, <Library key="lib" order={['openings', 'endgames', 'traps', 'concepts', 'basics']} />, <Themes key="themes" />] };
 
   return (
     <>
@@ -71,6 +71,21 @@ function WorkoutCard() {
         <CardDescription>Ten positions: puzzles, your own mistakes and your openings, all mixed.</CardDescription>
       </View>
       <Button onPress={() => router.push('/workout')}>
+        <Text>Start</Text>
+      </Button>
+    </Card>
+  );
+}
+
+/** Two moves from a real game: which one is safe? */
+function BlunderCheckCard() {
+  return (
+    <Card className="gap-3 px-4 py-4">
+      <View className="gap-1">
+        <CardTitle>Blunder check</CardTitle>
+        <CardDescription>Two moves, and one of them loses something. Pick the safe one. Ten positions, your own games first.</CardDescription>
+      </View>
+      <Button variant="secondary" onPress={() => router.push('/blunder-check')}>
         <Text>Start</Text>
       </Button>
     </Card>

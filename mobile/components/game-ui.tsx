@@ -265,7 +265,7 @@ export function AccuracyBars({ values }: { values: number[] }) {
 export const LEVEL_COLORS = ['#2ed17a', '#5b8cff', '#ff8a3d', '#8b5cf6', '#2dd4bf', '#f5c542', '#ff4d57', '#c9a66b'];
 
 /** How a puzzle went, as a banner that pops in: gold for first try, green when found, plain when shown. */
-export function ResultBanner({ grade, children }: { grade: 'first-try' | 'solved' | 'revealed'; children?: React.ReactNode }) {
+export function ResultBanner({ grade, title, children }: { grade: 'first-try' | 'solved' | 'revealed'; title?: string; children?: React.ReactNode }) {
   const look = {
     'first-try': { bg: 'bg-gold/15 border-gold-lip', text: 'text-gold', title: 'First try!', icon: '★' },
     solved: { bg: 'bg-primary/15 border-primary-lip', text: 'text-primary', title: 'Found it', icon: '✓' },
@@ -275,7 +275,7 @@ export function ResultBanner({ grade, children }: { grade: 'first-try' | 'solved
     <Animated.View entering={ZoomIn.springify().damping(14)} className={cn('flex-row items-center gap-3 rounded-2xl border-b-4 px-4 py-3', look.bg)}>
       <Text className={cn('text-2xl font-black', look.text)}>{look.icon}</Text>
       <View className="flex-1 gap-0.5">
-        <Text className={cn('text-lg font-black', look.text)}>{look.title}</Text>
+        <Text className={cn('text-lg font-black', look.text)}>{title ?? look.title}</Text>
         {children}
       </View>
     </Animated.View>

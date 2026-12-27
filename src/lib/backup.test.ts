@@ -10,7 +10,7 @@ const NOW = new Date(2026, 11, 23, 12).getTime();
 const FEN = "4k3/8/8/8/8/8/8/3QK3 w - - 0 1";
 const card = (id: string) => newCard({ id, puzzle: { id, fen: FEN, line: ["d1d7"] }, label: "1.Qd2?", game: "A vs B" }, "solved", NOW);
 const lesson = (gameId: string, more: Partial<GameSummary> = {}): GameSummary => ({ gameId, endTime: 1, side: "w", title: "t", slips: [{ theme: "development", loss: 10 }] as GameSummary["slips"], ...more });
-const empty = (): Progress => ({ deck: [], lessonGames: [], practice: {}, endgames: {}, drills: {}, traps: {}, basics: { lessons: {}, puzzles: {} }, openings: {}, lines: {}, lineRuns: {} });
+const empty = (): Progress => ({ deck: [], lessonGames: [], practice: {}, endgames: {}, drills: {}, traps: {}, basics: { lessons: {}, puzzles: {} }, openings: {}, lines: {}, lineRuns: {}, checks: {} });
 const full = (): Progress => ({
   deck: [card("a"), card("b")],
   lessonGames: [lesson("g1", { tried: { 10: "solved" }, done: true })],
@@ -22,6 +22,7 @@ const full = (): Progress => ({
   openings: { italian: { build: 100 } },
   lines: { abc: { san: "Nc6", path: ["e4", "e5", "Nf3"], at: 100, was: "Qf6" } },
   lineRuns: { abc: { box: 1, due: 500 } },
+  checks: { "g1:24": { right: false, at: 300 } },
 });
 const week = (start: string) => planWeek({ start, level: "club", focus: { theme: "fork" }, counts: { "theme:fork": 4 }, left: { theme: 20 } });
 const saved = (more: Partial<Saved> = {}): Saved => ({
@@ -199,9 +200,10 @@ test("your openings: a choice that can't be played is left out", () => {
 });
 
 test("your openings: the later choice stands, and the practice that's further along", () => {
-  const later: Progress = { ...full(), lines: { abc: { san: "Nf6", path: ["e4", "e5", "Nf3"], at: 200 } }, lineRuns: { abc: { box: 2, due: 900 } } };
+  const later: Progress = { ...full(), lines: { abc: { san: "Nf6", path: ["e4", "e5", "Nf3"], at: 200 } }, lineRuns: { abc: { box: 2, due: 900 } }, checks: { "g1:24": { right: true, at: 800 } } };
   for (const j of [joinProgress(full(), later), joinProgress(later, full())]) {
     expect(j.lines.abc.san).toBe("Nf6");
     expect(j.lineRuns.abc.box).toBe(2);
+    expect(j.checks["g1:24"].right).toBe(true);
   }
 });
