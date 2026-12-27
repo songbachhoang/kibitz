@@ -14,7 +14,7 @@ import { noteReview, pickSide, useReplay, type Replay } from '@/lib/replay';
 import { BOARD_COLORS } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { variantName } from '@lib/chess960';
-import { clockOf, countPace, paceStory } from '@lib/clock';
+import { clockOf, countPace, paceStory, unusedStory } from '@lib/clock';
 import { plainLabel, story, swing, type Moment } from '@lib/moments';
 import { yourOpening } from '@lib/opening-lesson';
 import { getOpeningLesson } from '@lib/opening-lessons';
@@ -179,8 +179,8 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
   const pace = React.useMemo(() => {
     const clock = nobody ? undefined : clockOf(game.pgn, review.moves.length);
     const slips = review.moves.filter((m) => m.color === side && (m.cls === 'mistake' || m.cls === 'blunder')).map((m) => m.ply - 1);
-    return clock && paceStory(countPace(clock, slips));
-  }, [game, review, side, nobody]);
+    return clock && (paceStory(countPace(clock, slips)) ?? (lesson.result === 'lost' ? unusedStory(clock, slips) : undefined));
+  }, [game, review, side, nobody, lesson.result]);
   const facts = [
     game.timeClass && game.timeClass[0].toUpperCase() + game.timeClass.slice(1),
     review.opening?.name ?? game.opening ?? variantName(game),
