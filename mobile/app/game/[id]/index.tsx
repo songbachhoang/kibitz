@@ -1,4 +1,5 @@
 import { EvalGraph } from '@/components/eval-graph';
+import { LineNoteCard } from '@/components/line-note-card';
 import { AccuracyRing, Footer, GradeBadge, MoveIcon, SectionTitle } from '@/components/game-ui';
 import { OUTCOME } from '@/components/puzzle-board';
 import { SaveGuest } from '@/components/save-guest';
@@ -207,6 +208,8 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
             {facts.filter(Boolean).join(' · ')}
           </Text>
         </View>
+
+        {!nobody && <LineNoteCard replay={replay} />}
 
         <Card className="gap-4 px-4 py-4">
           <View className="flex-row gap-3">

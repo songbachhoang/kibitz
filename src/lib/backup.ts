@@ -7,6 +7,7 @@ import type { EasySet } from "./easy-sets";
 import type { Site } from "./importers";
 import { THEMES } from "./lesson";
 import type { Level } from "./levels";
+import { isLinePick, type LinePicks, type LineRuns } from "./lines";
 import type { LessonProgress } from "./opening-lesson";
 import { findExit, type BookSummary } from "./opening-trainer";
 import { isReplayed, type GameSummary } from "./pattern";
@@ -46,6 +47,9 @@ export type Progress = {
   traps: TrapStats;
   basics: BasicsStats;
   openings: LessonProgress;
+  /** Your openings: the moves you settled on, and how practising them went. */
+  lines: LinePicks;
+  lineRuns: LineRuns;
 };
 
 /** Who you are to the app. Reminders aren't here: each phone asks for its own permission. */
@@ -241,6 +245,8 @@ export function readBackup(text: string): Backup {
       traps: table<TrapStats>(p.traps, (t) => num(t.at)),
       basics: { lessons: table(basics.lessons, (l) => num(l.at) && optional(num)(l.moves)), puzzles: table(basics.puzzles, solved) },
       openings: table<LessonProgress>(p.openings, (o) => Object.values(o).every(num)),
+      lines: table<LinePicks>(p.lines, (l) => str(l.san) && strs(l.path) && num(l.at) && optional((k) => typeof k === "boolean")(l.kept) && maybeText(l.was) && isLinePick(l as LinePicks[string])),
+      lineRuns: table<LineRuns>(p.lineRuns, (r) => num(r.box) && !!INTERVALS[r.box] && num(r.due)),
     },
     days: Array.isArray(x.days) ? x.days.filter((d): d is string => str(d) && /^\d{4}-\d\d-\d\d$/.test(d)) : [],
     recent: list<Recent>(x.recent, (r) => !!oneOf<RecentKind>(r.kind, "theme", "easy", "endgame", "trap", "drill", "opening") && str(r.id) && num(r.at)),
@@ -294,6 +300,9 @@ export function joinProgress(a: Progress, b: Progress): Progress {
       puzzles: joinTables(a.basics.puzzles as Record<string, Solved>, b.basics.puzzles as Record<string, Solved>, joinSolved),
     },
     openings: joinTables(a.openings, b.openings, (x, y) => joinTables(x, y, Math.max)),
+    // The later choice stands. Practice further along has the later date.
+    lines: joinTables(a.lines, b.lines, (x, y) => (y.at > x.at ? y : x)),
+    lineRuns: joinTables(a.lineRuns, b.lineRuns, (x, y) => (y.due > x.due ? y : x)),
   };
 }
 

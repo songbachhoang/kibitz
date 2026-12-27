@@ -78,7 +78,7 @@ export default function ReviewScreen() {
           <Text className="text-2xl font-black tracking-tight">You played {card.label} here</Text>
           <Text className="text-sm text-muted-foreground">
             {card.puzzle.fen.split(' ')[1] === 'w' ? 'White' : 'Black'} to move.{' '}
-            {card.kind === 'opening' ? 'Play the book move.' : 'Find the better move.'}
+            {card.id.startsWith('line:') ? 'Play the move you go for here.' : card.kind === 'opening' ? 'Play the book move.' : 'Find the better move.'}
           </Text>
         </View>
 

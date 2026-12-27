@@ -38,8 +38,8 @@ export default function OpeningsScreen() {
           <Text className="leading-6 text-muted-foreground">
             Each lesson builds the opening move by move, shows what happens after each reply, and ends with a famous game.
           </Text>
-          <Button variant="outline" onPress={() => router.push('/drill')}>
-            <Text>Opening trainer: longer lines from memory</Text>
+          <Button variant="outline" onPress={() => router.push('/lines')}>
+            <Text>Your openings: what you play now, and what to fix</Text>
           </Button>
         </View>
         <Section title="Good first openings">{FIRST_OPENINGS.map((id, i) => row(getOpening(id)!, i))}</Section>

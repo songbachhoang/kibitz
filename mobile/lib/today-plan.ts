@@ -1,15 +1,16 @@
 import { useDoneToday } from '@/lib/activity';
 import { usePath } from '@/lib/basics-progress';
 import { useLevel } from '@/lib/level';
+import { useDueLines, useLines } from '@/lib/lines';
 import { BASIC_MATES, EASY_LIST, THEME_LIST, THEME_SIZE } from '@/lib/lists';
 import { useMyGames, type MyGame } from '@/lib/my-games';
 import { useNextOpening } from '@/lib/opening-progress';
 import { useBasics, useDeck, useEndgames, useGames, useOpeningProgress, usePractice } from '@/lib/store';
 import { EASY_SETS, easyPuzzles } from '@lib/easy-sets';
 import { ENDGAMES } from '@lib/endgames';
-import { ENDGAME_LEVEL, forLevel } from '@lib/levels';
+import { ENDGAME_LEVEL, forLevel, sanWords } from '@lib/levels';
 import { THEMES } from '@lib/lesson';
-import { yourExits } from '@lib/opening-trainer';
+import { moveLabel, yourExits } from '@lib/opening-trainer';
 import { findPattern, isReplayed } from '@lib/pattern';
 import { deckStatus } from '@lib/srs';
 import { behind } from '@lib/week';
@@ -45,6 +46,8 @@ export function useToday(): TodayView {
   const openings = useOpeningProgress();
   const nextOpening = useNextOpening();
   const week = useWeek();
+  const top = useLines().view?.mistakes[0];
+  const dueLines = useDueLines().length;
   const day = dayOf(Date.now());
 
   return React.useMemo(() => {
@@ -81,6 +84,8 @@ export function useToday(): TodayView {
       nextEasy: easySet && { set: easySet, title: EASY_SETS[easySet].title, left: easyPuzzles(easySet).length - (basics.puzzles[easySet]?.solved.length ?? 0) },
       nextEndgame: nextEndgame && { id: nextEndgame.id, title: nextEndgame.title },
       exits: yourExits(lessons).groups.map((g) => ({ key: g.key, label: `${g.opening ?? 'your games'}, move ${Math.floor(g.exit.ply / 2) + 1}` })),
+      fix: top && { key: top.spot.key, title: `Fix your opening: ${basic ? sanWords(top.move.san) : moveLabel(top.spot.ply, top.move.san)}` },
+      lines: dueLines,
       nextOpening,
       behind: behind(week, Date.now()),
     };
@@ -96,5 +101,5 @@ export function useToday(): TodayView {
     if (!started) Storage.setItemSync(KEY, JSON.stringify({ day, level, tasks } satisfies Saved));
     const view = tasks.map((t) => ({ ...t, done: isDone(t, state) }));
     return { tasks: view, done: view.filter((t) => t.done).length, next: view.find((t) => !t.done) };
-  }, [level, mine, lessons, deck, practice, basics, endgames, path, doneToday, day, openings, nextOpening, week]);
+  }, [level, mine, lessons, deck, practice, basics, endgames, path, doneToday, day, openings, nextOpening, week, top, dueLines]);
 }

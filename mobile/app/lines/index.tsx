@@ -1,0 +1,158 @@
+import { SectionTitle } from '@/components/game-ui';
+import { COLOR, FixCard, LinesProgress, LinkRow, plural, Tag } from '@/components/line-ui';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { useLevel } from '@/lib/level';
+import { useDueLines, useHasLines, useLines, useLinesWork, type LinesView } from '@/lib/lines';
+import { sanWords } from '@lib/levels';
+import { ENOUGH, lineRows, pathText, SESSION, type LineRow } from '@lib/lines';
+import { moveLabel } from '@lib/opening-trainer';
+import type { Side } from '@lib/types';
+import { router, Stack } from 'expo-router';
+import * as React from 'react';
+import { ScrollView, View } from 'react-native';
+
+// Your openings, from your own games: the one move to fix, what you play against each first move, and
+// where you have no set answer. A player just starting sees the fix alone until there's none left.
+
+export default function LinesScreen() {
+  const level = useLevel();
+  const beginner = level === 'beginner';
+  const { view, status } = useLines();
+  const again = useLinesWork();
+  const has = useHasLines();
+  const enough = (view?.games.length ?? 0) >= ENOUGH;
+  return (
+    <>
+      <Stack.Screen options={{ title: 'Your openings' }} />
+      <ScrollView contentContainerClassName="gap-4 px-4 pb-12 pt-2" contentInsetAdjustmentBehavior="automatic">
+        {!has ? <NoGames /> : <LinesProgress status={status} onRetry={again} />}
+        {view && enough ? (
+          <Openings view={view} beginner={beginner} busy={!!status.checking} />
+        ) : view && has && !status.reading && !status.error ? (
+          <Card className="gap-1.5 px-4 py-4">
+            <Text className="text-lg font-black">A few more games first</Text>
+            <Text className="leading-6 text-muted-foreground">
+              {view.games.length ? `You’ve played ${plural(view.games.length, 'game')}` : 'No games'} in the last three months. With {ENOUGH} there’s enough to see what you usually play.
+            </Text>
+          </Card>
+        ) : null}
+        <SectionTitle>Learn more lines</SectionTitle>
+        <Card className="gap-0 py-0">
+          <LinkRow first title="Opening lessons" detail="Move by move, and what to do after each reply" onPress={() => router.push('/openings')} />
+          <LinkRow title="Long lines to drill" detail="Play an opening’s main lines from memory" onPress={() => router.push('/drill')} />
+        </Card>
+      </ScrollView>
+    </>
+  );
+}
+
+function NoGames() {
+  return (
+    <Card className="gap-3 px-4 py-4">
+      <Text className="text-xl font-black">Your openings come from your games</Text>
+      <Text className="leading-6 text-muted-foreground">Add your Chess.com or Lichess username. Matewise reads your last three months and shows the opening move that costs you most.</Text>
+      <Button onPress={() => router.push('/settings')}>
+        <Text>Add your username</Text>
+      </Button>
+    </Card>
+  );
+}
+
+function Openings({ view, beginner, busy }: { view: LinesView; beginner: boolean; busy: boolean }) {
+  const { mistakes, open, games } = view;
+  const due = useDueLines();
+  const top = mistakes[0];
+  const most: Side = games.filter((g) => g.side === 'w').length * 2 >= games.length ? 'w' : 'b';
+  const [picked, setPicked] = React.useState<Side>();
+  const side = picked ?? top?.spot.side ?? most;
+  const practise = due.length > 0 && (
+    <Button variant={top ? 'secondary' : 'default'} onPress={() => router.push('/lines/practice')}>
+      <Text>Practise {plural(Math.min(due.length, SESSION), 'position')}</Text>
+    </Button>
+  );
+
+  if (beginner && top)
+    return (
+      <>
+        <FixCard mistake={top} beginner />
+        {practise}
+      </>
+    );
+  const fix = mistakes.filter((m) => m.spot.side === side);
+  const rows = lineRows(games, side);
+  const gaps = open.filter((o) => o.spot.side === side).slice(0, 3);
+  const chosen = Object.entries(view.picks)
+    .filter(([, p]) => (p.path.length % 2 ? 'b' : 'w') === side)
+    .sort((a, b) => b[1].at - a[1].at);
+  return (
+    <>
+      <View className="flex-row gap-1 rounded-2xl bg-card p-1">
+        {(['w', 'b'] as const).map((s) => (
+          <Button key={s} size="sm" variant={side === s ? 'secondary' : 'ghost'} className="flex-1" accessibilityState={{ selected: side === s }} onPress={() => setPicked(s)}>
+            <Text>{COLOR[s]}</Text>
+          </Button>
+        ))}
+      </View>
+      {fix[0] ? (
+        <FixCard mistake={fix[0]} beginner={beginner} />
+      ) : !busy ? (
+        <Card className="gap-1 px-4 py-4">
+          <Text className="text-lg font-black">Nothing to fix as {COLOR[side]}</Text>
+          <Text className="leading-6 text-muted-foreground">No opening move you repeat here costs you much. The mistakes come later in the game.</Text>
+        </Card>
+      ) : null}
+      {practise}
+      {rows.length > 0 && (
+        <>
+          <SectionTitle>{side === 'b' ? 'What you play against' : 'What you play'}</SectionTitle>
+          <Card className="gap-0 py-0">
+            {rows.map((r, i) => (
+              <LinkRow key={r.path.join()} first={!i} title={rowTitle(r)} aside={plural(r.games, 'game')} onPress={() => router.push({ pathname: '/lines/line', params: { side, path: r.path.join('_') } })} />
+            ))}
+          </Card>
+        </>
+      )}
+      {(gaps.length > 0 || fix.length > 1) && (
+        <Card className="gap-0 py-0">
+          {fix.slice(1, 4).map((m, i) => (
+            <LinkRow key={m.spot.key} first={!i} title={pathText(m.spot.path)} detail={`You play ${moveLabel(m.spot.ply, m.move.san)} in ${m.move.games} of ${plural(m.spot.games, 'game')}.`} onPress={() => router.push(`/lines/fix/${m.spot.key}`)}>
+              <Tag kind="fix">Costs you too</Tag>
+            </LinkRow>
+          ))}
+          {gaps.map((o, i) => (
+            <LinkRow
+              key={o.spot.key}
+              first={!i && fix.length < 2}
+              title={pathText(o.spot.path)}
+              detail={`${o.spot.moves.length} different moves in ${o.spot.games} games. Pick one, and you won’t have to think here.`}
+              onPress={() => router.push(`/lines/fix/${o.spot.key}`)}>
+              <Tag kind="open">No set answer</Tag>
+            </LinkRow>
+          ))}
+        </Card>
+      )}
+      {chosen.length > 0 && (
+        <>
+          <SectionTitle>Moves you chose</SectionTitle>
+          <Card className="gap-0 py-0">
+            {chosen.map(([key, p], i) => (
+              <LinkRow
+                key={key}
+                first={!i}
+                title={beginner ? sanWords(p.san) : moveLabel(p.path.length, p.san)}
+                detail={`${p.path.length ? `After ${pathText(p.path)}` : 'Your first move'}${p.kept ? '. Kept, though there’s a better one.' : p.was ? `, instead of ${p.was}.` : '.'}`}
+                onPress={() => router.push(`/lines/fix/${key}`)}
+              />
+            ))}
+          </Card>
+        </>
+      )}
+      <Text className="text-center text-xs text-muted-foreground">From {plural(games.length, 'game')} in the last three months.</Text>
+    </>
+  );
+}
+
+/** "1.d4 d5" as Black is "1.d4: you play 1…d5". */
+const rowTitle = (r: LineRow) => (r.side === 'b' ? `${moveLabel(0, r.path[0])}: you play ${moveLabel(1, r.path[1])}` : `${moveLabel(0, r.path[0])}, against ${moveLabel(1, r.path[1])}`);
