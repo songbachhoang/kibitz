@@ -15,7 +15,7 @@ import { moveLabel } from '@lib/opening-trainer';
 import { findPattern } from '@lib/pattern';
 import type { Theme } from '@lib/positional';
 import { puzzlesFor } from '@lib/puzzle-bank';
-import { deckStatus, schedule, type Grade } from '@lib/srs';
+import { cardAsk, deckStatus, schedule, type Grade } from '@lib/srs';
 import type { Side } from '@lib/types';
 import { buildWorkout, onceMore, type PuzzlePool, type WorkoutStep } from '@lib/workout';
 import { Chess } from 'chess.js';
@@ -144,6 +144,7 @@ function Heading({ step, beginner }: { step: WorkoutStep; beginner: boolean }) {
   const side: Side = step.puzzle.fen.split(' ')[1] === 'w' ? 'w' : 'b';
   const { from } = step;
   const card = from.kind === 'card' ? getDeck().find((c) => c.id === from.id) : undefined;
+  const ask = card && cardAsk(card);
   const last = from.kind === 'line' ? from.item.path.at(-1) : undefined;
   const label = from.kind === 'line' ? 'Your openings' : card ? 'From your game' : step.puzzle.rating ? `Puzzle · rated ${step.puzzle.rating}` : 'Puzzle';
   const text =
@@ -151,8 +152,8 @@ function Heading({ step, beginner }: { step: WorkoutStep; beginner: boolean }) {
       ? last
         ? `${COLOR[side === 'w' ? 'b' : 'w']} plays ${beginner ? sanWords(last) : moveLabel(from.item.path.length - 1, last)}. What do you play?`
         : 'What do you open with?'
-      : card
-        ? `You played ${card.label} here. Find something better.`
+      : ask
+        ? `${ask.title}${ask.title.endsWith('?') ? '' : '.'} ${ask.task}`
         : from.kind === 'easy'
           ? EASY_SETS[from.key as EasySet].goal
           : 'Find the best move.';
