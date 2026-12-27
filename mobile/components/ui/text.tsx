@@ -66,12 +66,17 @@ const ARIA_LEVEL: Partial<Record<TextVariant, string>> = {
 // SF Pro Rounded everywhere on iOS: the friendlier, game-like face of the app.
 const ROUNDED_STYLE = ROUNDED ? { fontFamily: ROUNDED } : undefined;
 
+// Keeps "2…Nf6" on one line, with a word joiner after the dots.
+const joined = (s: string) => s.replace(/(\d…)(?=\w)/g, '$1\u2060');
+const unbroken = (c: React.ReactNode): React.ReactNode => (typeof c === 'string' ? joined(c) : Array.isArray(c) ? c.map((x) => (typeof x === 'string' ? joined(x) : x)) : c);
+
 const TextClassContext = React.createContext<string | undefined>(undefined);
 
 function Text({
   className,
   asChild = false,
   variant = 'default',
+  children,
   ...props
 }: React.ComponentProps<typeof RNText> &
   React.RefAttributes<typeof RNText> &
@@ -86,8 +91,9 @@ function Text({
       role={variant ? ROLE[variant] : undefined}
       aria-level={variant ? ARIA_LEVEL[variant] : undefined}
       {...props}
-      style={[ROUNDED_STYLE, props.style]}
-    />
+      style={[ROUNDED_STYLE, props.style]}>
+      {unbroken(children)}
+    </Component>
   );
 }
 

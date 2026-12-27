@@ -703,8 +703,9 @@ which Matewise has for free.
    review's summary says so when most mistakes share that cause.
 2. **Review your newest games in one go** (built on branch `review-all`). Asked for in a rival's reviews ("analyze all button"). Ten
    at a time from the Games tab, about ten seconds each.
-3. **Mixed workout.** Asked for in a rival's reviews ("infinite mixed workout"). One button: your due mistakes, opening
-   positions and puzzles on your weak themes, shuffled, without picking a school first.
+3. **Mixed workout** (built on branch `workout`). Asked for in a rival's reviews ("infinite mixed workout"). Ten positions
+   from your due mistakes, your openings and puzzles, weak theme first, with nothing said about what to look for. Each
+   counts where it came from, and what you miss comes round once more at the end.
 4. **Several positions at once** (C++ engine): faster reviews, but the riskiest of these. Its own week.
 5. Waiting on others: the 2 GB Lichess data (Bach's OK), Android https links (Play signing key), checks on real phones.
 

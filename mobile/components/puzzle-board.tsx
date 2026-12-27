@@ -61,6 +61,14 @@ export function PuzzleBoard({
     busyRef.current = b;
     setBusyState(b);
   };
+  // Skipped while the answer still plays: the next puzzle mustn't be marked as shown.
+  const alive = React.useRef(true);
+  React.useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const solving = !outcome;
   const fenAt = steps[at]?.before ?? puzzle.fen;
   const lastAt = at === 0 ? puzzle.lastMove : steps[at - 1]?.uci;
@@ -138,8 +146,10 @@ export function PuzzleBoard({
     board.current?.resetBoard(fenAt, { lastMove: sq(lastAt) });
     for (const s of steps.slice(at)) {
       await new Promise((r) => setTimeout(r, 380));
+      if (!alive.current) return;
       await board.current?.move({ ...sq(s.uci)!, promotion: s.uci[4] as never });
     }
+    if (!alive.current) return;
     setBusy(false);
     onDone('revealed');
   }
