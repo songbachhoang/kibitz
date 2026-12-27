@@ -19,6 +19,7 @@
     "opening-book": "node scripts/build-opening-book.mjs",
     "opening-lines": "node scripts/build-opening-lines.mjs",
     "traps": "tsx scripts/check-traps.mts",
+    "clips": "tsx scripts/make-trap-clips.mts",
     "lessons": "tsx scripts/check-lessons.mts",
     "bot-match": "tsx scripts/bot-match.mts"
   },
@@ -45,6 +46,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",
