@@ -257,6 +257,8 @@ export function addGames(list: GameMeta[]): GameMeta[] {
         Date.now()
       );
       if (r.changes) added.push(g);
+      // Shared with the app before the import got to it: now it's fetched like the others.
+      else if (!g.shared && db.runSync("UPDATE games SET meta = json_remove(meta, '$.shared') WHERE id = ? AND json_extract(meta, '$.shared')", g.id).changes) matched = true;
     }
   });
   if (added.length || matched) changed();
