@@ -19,6 +19,9 @@ export function isBook(fen: string) {
   return BOOK.has(positionKey(fen));
 }
 
+/** The opening named after exactly this position, by its key (see position-key). */
+export const openingAt = (key: string): string | undefined => NAMES[key]?.slice(4);
+
 /** How many of the top players' games reached this position, by any move order (0 if not counted). */
 export function bookGames(fen: string) {
   return GAMES[positionKey(fen)] ?? 0;

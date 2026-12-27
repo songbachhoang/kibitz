@@ -1,4 +1,5 @@
 import type { Level } from "./levels";
+import { SESSION } from "./lines";
 
 // Today's 3: three small tasks for the day, picked from what the phone already knows (games not yet
 // reviewed, mistakes due, your weak theme, where you are on the path). Picked once a day and kept, so
@@ -13,7 +14,7 @@ export type TaskCheck =
   | { kind: "due"; from: number; count: number }
   /** A counter (puzzles solved in a theme or set) went up by `need` from `from`. */
   | { kind: "count"; key: string; from: number; need: number }
-  /** Something got done: a path step, an endgame won, an opening exit or lesson step, a game's moments replayed. */
+  /** Something got done: a path step, an endgame won, an opening move changed, an opening exit or lesson step, a game's moments replayed. */
   | { kind: "flag"; key: string };
 
 export type TodayTask = {
@@ -47,6 +48,10 @@ export type TodayInput = {
   nextEndgame?: { id: string; title: string };
   /** Places your games left the opening book, most frequent first. */
   exits: { key: string; label: string }[];
+  /** The opening move that costs you most, to change. */
+  fix?: { key: string; title: string };
+  /** Positions of your openings to practise now. Undefined while they aren't known. */
+  lines?: number;
   /** The next step of the opening lesson you're on, or of one to start. */
   nextOpening?: { id: string; step: string; title: string; started: boolean };
   /** Kinds of task that are behind in the week's plan ("theme", "review"): these come first. */
@@ -55,6 +60,8 @@ export type TodayInput = {
 
 const PUZZLES = 5;
 const DUE_MAX = 5;
+/** Fewer positions than this aren't worth a task of their own. */
+const LINES_MIN = 3;
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 type Make = () => TodayTask | undefined;
@@ -100,6 +107,18 @@ export function planToday(i: TodayInput): TodayTask[] {
     return x && { id: `exit:${x.key}`, title: `Find the book move: ${x.label}`, minutes: 2, href: `/drill/exit/${encodeURIComponent(x.key)}`, tone: "tan", check: { kind: "flag", key: `exit:${x.key}` } };
   };
 
+  const fix: Make = () => {
+    const f = i.fix;
+    return f && { id: `linefix:${f.key}`, title: f.title, minutes: 2, href: `/lines/fix/${f.key}`, tone: "tan", check: { kind: "flag", key: `linefix:${f.key}` } };
+  };
+  const lines: Make = () => {
+    if (!i.lines || i.lines < LINES_MIN) return undefined;
+    const n = Math.min(i.lines, SESSION);
+    return { id: "lines", title: `Practise ${n} positions from your openings`, minutes: Math.ceil(n / 2), href: "/lines/practice", tone: "tan", check: { kind: "flag", key: "lines" } };
+  };
+  // One opening task a day: the move to change, else practice, else where you left the book.
+  const mine: Make = () => fix() ?? lines() ?? (i.level === "club" ? exit() : undefined);
+
   // A lesson you've started comes sooner than the offer of a new one.
   const opening = (started: boolean): Make => () => {
     const o = i.nextOpening;
@@ -111,9 +130,9 @@ export function planToday(i: TodayInput): TodayTask[] {
   const weak = theme(i.pattern, "Your weak spot: ");
   const next = theme(i.nextTheme, "");
   const order: Record<Level, Make[]> = {
-    beginner: [step, easy, opening(true), endgame, due, review, opening(false), next],
-    improving: [due, review, opening(true), weak, replay, opening(false), endgame, next],
-    club: [exit, due, opening(true), review, weak, opening(false), endgame, next],
+    beginner: [step, easy, fix, opening(true), endgame, due, review, opening(false), next],
+    improving: [due, mine, review, opening(true), weak, replay, opening(false), endgame, next],
+    club: [mine, due, opening(true), review, weak, opening(false), endgame, next],
   };
   const out: TodayTask[] = [];
   for (const make of order[i.level]) {

@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { getDeck, setDeck } from '@/lib/store';
-import { deckStatus, schedule, whenDue, type Card as DeckCard, type Grade } from '@lib/srs';
+import { cardAsk, deckStatus, schedule, whenDue, type Card as DeckCard, type Grade } from '@lib/srs';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
@@ -63,6 +63,7 @@ export default function ReviewScreen() {
     );
   }
 
+  const ask = cardAsk(card);
   return (
     <>
       <Stack.Screen options={{ title: 'Review' }} />
@@ -75,10 +76,9 @@ export default function ReviewScreen() {
         </View>
         <View className="gap-1">
           <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">{card.game}</Text>
-          <Text className="text-2xl font-black tracking-tight">You played {card.label} here</Text>
+          <Text className="text-2xl font-black tracking-tight">{ask.title}</Text>
           <Text className="text-sm text-muted-foreground">
-            {card.puzzle.fen.split(' ')[1] === 'w' ? 'White' : 'Black'} to move.{' '}
-            {card.kind === 'opening' ? 'Play the book move.' : 'Find the better move.'}
+            {card.puzzle.fen.split(' ')[1] === 'w' ? 'White' : 'Black'} to move. {ask.task}
           </Text>
         </View>
 

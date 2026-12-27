@@ -67,6 +67,16 @@ describe("planToday", () => {
     expect(planToday({ ...input, nextOpening: { ...o, started: false } }).map((x) => x.id)).toEqual(["theme:fork", "opening:italian:branch:giuoco", "endgame:lucena"]);
   });
 
+  test("one opening task a day: the move to change, else practice, else the exit", () => {
+    const club = { ...base, level: "club" as const, exits: [{ key: "rnbq k", label: "Caro-Kann, move 6" }], lines: 11 };
+    const fix = { key: "a b", title: "Fix your opening: 2…Qf6" };
+    expect(planToday({ ...club, fix })[0]).toMatchObject({ id: "linefix:a b", title: fix.title, check: { kind: "flag", key: "linefix:a b" } });
+    expect(planToday(club)[0]).toMatchObject({ id: "lines", title: "Practise 8 positions from your openings", minutes: 4 });
+    expect(planToday({ ...club, lines: 2 })[0].id).toBe("exit:rnbq k");
+    expect(planToday({ ...club, fix }).filter((t) => /^(linefix|lines|exit)/.test(t.id))).toHaveLength(1);
+    expect(planToday({ ...club, level: "beginner", lines: 11 }).some((t) => t.id === "lines")).toBe(false);
+    expect(planToday({ ...club, level: "beginner", fix }).some((t) => t.id.startsWith("linefix"))).toBe(true);
+  });
   test("club: an opening exit first", () => {
     const t = planToday({ ...base, level: "club", due: 2, exits: [{ key: "rnbq k", label: "Caro-Kann, move 6" }], unreviewed: [{ id: "g", opponent: "X" }] });
     expect(t.map((x) => x.id)).toEqual(["exit:rnbq k", "due", "review:g"]);

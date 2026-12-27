@@ -1,6 +1,7 @@
 import type { BasicsStats, DrillStats, EndgameStats, PracticeStats, Progress, TrapStats } from '@lib/backup';
 import type { EasySet } from '@lib/easy-sets';
 import type { GameSummary } from '@lib/pattern';
+import { nextRun, type LinePick, type LinePicks, type LineRuns } from '@lib/lines';
 import type { LessonProgress } from '@lib/opening-lesson';
 import type { Theme } from '@lib/positional';
 import type { Card } from '@lib/srs';
@@ -19,6 +20,8 @@ const DRILLS = 'kibitz:drills';
 const TRAP_PROGRESS = 'kibitz:traps';
 const BASICS = 'kibitz:basics';
 const OPENING_LESSONS = 'matewise:opening-lessons';
+const LINES = 'matewise:line-picks';
+const LINE_RUNS = 'matewise:line-runs';
 
 export type { BasicsStats, DrillStats, EndgameStats, PracticeStats, TrapStats };
 
@@ -63,6 +66,8 @@ export const getProgress = (): Progress => ({
   traps: getTraps(),
   basics: getBasics(),
   openings: get(OPENING_LESSONS, EMPTY_LESSONS),
+  lines: getLinePicks(),
+  lineRuns: getLineRuns(),
 });
 
 /** Puts a restored backup in place. Not training done today, so the streak doesn't move. */
@@ -76,6 +81,8 @@ export function setProgress(p: Progress) {
     [TRAP_PROGRESS, p.traps],
     [BASICS, p.basics],
     [OPENING_LESSONS, p.openings],
+    [LINES, p.lines],
+    [LINE_RUNS, p.lineRuns],
   ];
   for (const [key, value] of all) {
     Storage.setItemSync(key, JSON.stringify(value));
@@ -178,4 +185,27 @@ export function recordEasy(setId: EasySet, id: string, firstTry: boolean) {
   const t = all.puzzles[setId] ?? { solved: [], firstTry: 0 };
   if (t.solved.includes(id)) return;
   set(BASICS, { ...all, puzzles: { ...all.puzzles, [setId]: { solved: [...t.solved, id], firstTry: t.firstTry + (firstTry ? 1 : 0) } } });
+}
+
+const EMPTY_PICKS: LinePicks = {};
+export const getLinePicks = () => get(LINES, EMPTY_PICKS);
+export const useLinePicks = () => useStored(LINES, EMPTY_PICKS);
+
+/** The move you settled on in a position of your openings. Cards for another move there go. */
+export function pickLine(key: string, pick: LinePick) {
+  set(LINES, { ...getLinePicks(), [key]: pick });
+  const { [key]: _run, ...runs } = getLineRuns();
+  set(LINE_RUNS, runs);
+  const deck = getDeck().filter((c) => !c.id.startsWith(`line:${key}:`));
+  if (deck.length < getDeck().length) setDeck(deck);
+}
+
+const EMPTY_RUNS: LineRuns = {};
+export const getLineRuns = () => get(LINE_RUNS, EMPTY_RUNS);
+export const useLineRuns = () => useStored(LINE_RUNS, EMPTY_RUNS);
+
+/** Records one position of your openings practised. */
+export function recordLineRun(key: string, right: boolean) {
+  const all = getLineRuns();
+  set(LINE_RUNS, { ...all, [key]: nextRun(all[key], right, Date.now()) });
 }

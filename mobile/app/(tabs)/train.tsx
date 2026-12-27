@@ -6,14 +6,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Text } from '@/components/ui/text';
 import { usePath } from '@/lib/basics-progress';
 import { useLevel } from '@/lib/level';
+import { useDueLines, useLines, useLinesWork } from '@/lib/lines';
 import { BASIC_MATES, EASY_LIST, THEME_LIST } from '@/lib/lists';
-import { useBasics, useDeck, useEndgames, useGames, usePractice, useTraps } from '@/lib/store';
+import { cn } from '@/lib/utils';
+import { useBasics, useDeck, useEndgames, usePractice, useTraps } from '@/lib/store';
 import { CONCEPTS } from '@lib/concepts';
 import { EASY_SETS } from '@lib/easy-sets';
 import { ENDGAMES } from '@lib/endgames';
 import { THEMES } from '@lib/lesson';
 import type { Level } from '@lib/levels';
-import { yourExits } from '@lib/opening-trainer';
+import { habitTitle } from '@lib/line-notes';
 import { deckStatus, whenDue } from '@lib/srs';
 import { TRAPS } from '@lib/traps';
 import { router, type Href } from 'expo-router';
@@ -27,12 +29,13 @@ import { Pressable, ScrollView, View } from 'react-native';
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default function TrainScreen() {
+  useLinesWork(1000);
   const level = useLevel();
   const [more, setMore] = React.useState(false);
   const sections: Record<Level, React.ReactNode[]> = {
-    beginner: [<StartHereCard key="path" />, <DeckCard key="deck" hideEmpty />, <EasyPuzzles key="easy" />, <BasicMates key="mates" />],
-    improving: [<PatternCard key="pattern" />, <DeckCard key="deck" />, <Themes key="themes" />, <Library key="lib" order={['openings', 'endgames', 'traps', 'concepts', 'drill', 'basics']} />],
-    club: [<PatternCard key="pattern" />, <DeckCard key="deck" />, <OpeningTrainer key="openings" />, <Library key="lib" order={['openings', 'endgames', 'traps', 'concepts', 'basics']} />, <Themes key="themes" />] };
+    beginner: [<StartHereCard key="path" />, <DeckCard key="deck" hideEmpty />, <YourOpenings key="openings" fixOnly />, <EasyPuzzles key="easy" />, <BasicMates key="mates" />],
+    improving: [<PatternCard key="pattern" />, <DeckCard key="deck" />, <Themes key="themes" />, <Library key="lib" order={['lines', 'openings', 'endgames', 'traps', 'concepts', 'basics']} />],
+    club: [<PatternCard key="pattern" />, <DeckCard key="deck" />, <YourOpenings key="openings" />, <Library key="lib" order={['openings', 'endgames', 'traps', 'concepts', 'basics']} />, <Themes key="themes" />] };
 
   return (
     <>
@@ -45,7 +48,7 @@ export default function TrainScreen() {
               <SectionTitle>When you're ready</SectionTitle>
               <PatternCard />
               <Themes />
-              <Library order={['openings', 'endgames', 'traps', 'concepts', 'drill']} />
+              <Library order={['lines', 'openings', 'endgames', 'traps', 'concepts']} />
             </>
           ) : (
             <Button variant="outline" onPress={() => setMore(true)}>
@@ -185,24 +188,30 @@ function BasicMates() {
   );
 }
 
-function OpeningTrainer() {
-  const games = useGames();
-  const exits = React.useMemo(() => yourExits(games), [games]);
-  const yours = exits.counts.yours;
+/** The opening move that costs you most, else what there is to practise. A beginner sees it only when there's one to fix. */
+function YourOpenings({ fixOnly }: { fixOnly?: boolean }) {
+  const { view, status } = useLines();
+  const due = useDueLines().length;
+  const top = view?.mistakes[0];
+  if (fixOnly && !top) return null;
   return (
-    <Pressable onPress={() => router.push('/drill')} accessibilityRole="button">
-      <Card className={`gap-1 px-4 py-4 ${yours ? 'border-primary' : ''}`}>
-        <Label>Opening trainer</Label>
-        <CardTitle>{yours ? `You left the book in ${yours} of ${plural(exits.games, 'game')}` : 'Drill your openings'}</CardTitle>
+    <Pressable onPress={() => router.push('/lines')} accessibilityRole="button">
+      <Card className={cn('gap-1 px-4 py-4', top && 'border-primary')}>
+        <Label>Your openings</Label>
+        <CardTitle>{top ? habitTitle(top, fixOnly) : due ? `${plural(due, 'position')} to practise` : 'Your openings, from your games'}</CardTitle>
         <CardDescription>
-          {yours ? 'Find the book move where you left it, then drill the line.' : 'Play each line from memory while the board answers.'}
+          {top
+            ? `In ${top.move.games} of ${plural(top.spot.games, 'game')} that got there. There’s a better move.`
+            : status.reading || status.checking
+              ? 'Looking at the moves you repeat…'
+              : 'What you play, what they answer, and where it goes wrong.'}
         </CardDescription>
       </Card>
     </Pressable>
   );
 }
 
-type LibraryItem = 'endgames' | 'traps' | 'concepts' | 'drill' | 'openings' | 'basics';
+type LibraryItem = 'endgames' | 'traps' | 'concepts' | 'lines' | 'openings' | 'basics';
 
 function Library({ order }: { order: LibraryItem[] }) {
   const traps = useTraps();
@@ -213,7 +222,7 @@ function Library({ order }: { order: LibraryItem[] }) {
     endgames: { title: 'Endgames', detail: `${endgamesDone} of ${ENDGAMES.length} won`, href: '/endgames', icon: Crown, color: '#8b5cf6' },
     traps: { title: 'Traps', detail: `${trapsFound} of ${TRAPS.length} punished`, href: '/traps', icon: Bomb, color: '#ff4d57' },
     concepts: { title: 'Concepts', detail: `${CONCEPTS.length} ideas`, href: '/concepts', icon: Lightbulb, color: '#5b8cff' },
-    drill: { title: 'Opening trainer', detail: 'Lines from memory', href: '/drill', icon: Repeat, color: '#2ed17a' },
+    lines: { title: 'Your openings', detail: 'From your own games', href: '/lines', icon: Repeat, color: '#2ed17a' },
     openings: { title: 'Openings', detail: 'Lessons, move by move', href: '/openings', icon: BookOpen, color: '#c9a66b' },
     basics: { title: 'Start here', detail: 'Back to basics', href: '/basics', icon: GraduationCap, color: '#2dd4bf' } };
   // Two tiles a row.

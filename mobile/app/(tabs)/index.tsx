@@ -11,6 +11,7 @@ import { useRecent, type Recent } from '@/lib/activity';
 import { usePath } from '@/lib/basics-progress';
 import { APP_NAME } from '@/lib/brand';
 import { useLevel } from '@/lib/level';
+import { useLinesWork } from '@/lib/lines';
 import { THEME_SIZE } from '@/lib/lists';
 import { useMonthCard } from '@/lib/month';
 import { hasUsername, updateAccount, useAccount, useMyGames } from '@/lib/my-games';
@@ -55,6 +56,7 @@ import {
   Sparkles,
   Swords,
   Target,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react-native';
 import * as React from 'react';
@@ -81,6 +83,7 @@ function greeting(now = new Date()) {
 }
 
 function Today() {
+  useLinesWork(4000, true); // so the move to fix is found without going to look for it
   const account = useAccount();
   const level = useLevel();
   const deck = useDeck();
@@ -181,6 +184,8 @@ const TASK_ICON: Record<string, LucideIcon> = {
   step: GraduationCap,
   endgame: Crown,
   exit: Repeat,
+  linefix: Wrench,
+  lines: Repeat,
   opening: BookOpen,
 };
 const TASK_CTA: Record<string, string> = {
@@ -192,6 +197,8 @@ const TASK_CTA: Record<string, string> = {
   step: 'Start the lesson',
   endgame: 'Play it',
   exit: 'Find the move',
+  linefix: 'Fix it',
+  lines: 'Practise them',
   opening: 'Start the lesson',
 };
 const kindOf = (t: TodayTask) => t.id.split(':')[0];

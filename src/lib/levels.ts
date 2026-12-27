@@ -20,7 +20,7 @@ export const LEVELS: Record<Level, { name: string; who: string; changes: string 
   club: {
     name: "Club",
     who: "I know my openings and want to sharpen plans and endgames.",
-    changes: "Your opening exits, the endgame school and pawn structures come first.",
+    changes: "Your openings, the endgame school and pawn structures come first.",
   },
 };
 

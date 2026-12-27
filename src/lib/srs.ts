@@ -72,3 +72,9 @@ export function whenDue(due: number, now: number) {
   const days = Math.round((dayAfter(due, 0) - dayAfter(now, 0)) / 86_400_000);
   return days <= 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
 }
+
+/** What a card asks. One from your openings doesn't name the move you played: shown the answer, that move is the answer. */
+export function cardAsk(card: Card): { title: string; task: string } {
+  if (card.id.startsWith("line:")) return { title: "What do you play here?", task: "Play the move you go for here." };
+  return { title: `You played ${card.label} here`, task: card.kind === "opening" ? "Play the book move." : "Find the better move." };
+}

@@ -10,7 +10,7 @@ const NOW = new Date(2026, 11, 23, 12).getTime();
 const FEN = "4k3/8/8/8/8/8/8/3QK3 w - - 0 1";
 const card = (id: string) => newCard({ id, puzzle: { id, fen: FEN, line: ["d1d7"] }, label: "1.Qd2?", game: "A vs B" }, "solved", NOW);
 const lesson = (gameId: string, more: Partial<GameSummary> = {}): GameSummary => ({ gameId, endTime: 1, side: "w", title: "t", slips: [{ theme: "development", loss: 10 }] as GameSummary["slips"], ...more });
-const empty = (): Progress => ({ deck: [], lessonGames: [], practice: {}, endgames: {}, drills: {}, traps: {}, basics: { lessons: {}, puzzles: {} }, openings: {} });
+const empty = (): Progress => ({ deck: [], lessonGames: [], practice: {}, endgames: {}, drills: {}, traps: {}, basics: { lessons: {}, puzzles: {} }, openings: {}, lines: {}, lineRuns: {} });
 const full = (): Progress => ({
   deck: [card("a"), card("b")],
   lessonGames: [lesson("g1", { tried: { 10: "solved" }, done: true })],
@@ -20,6 +20,8 @@ const full = (): Progress => ({
   traps: { legal: { found: true, firstTry: false, at: 5 } },
   basics: { lessons: { rook: { at: 7, moves: 4 } }, puzzles: { "mate-in-1": { solved: ["e1"], firstTry: 1 } } },
   openings: { italian: { build: 100 } },
+  lines: { abc: { san: "Nc6", path: ["e4", "e5", "Nf3"], at: 100, was: "Qf6" } },
+  lineRuns: { abc: { box: 1, due: 500 } },
 });
 const week = (start: string) => planWeek({ start, level: "club", focus: { theme: "fork" }, counts: { "theme:fork": 4 }, left: { theme: 20 } });
 const saved = (more: Partial<Saved> = {}): Saved => ({
@@ -187,4 +189,19 @@ test("the phone's own unfinished games all stay", () => {
 test("going back to following your rating isn't undone by an older backup", () => {
   expect(joinIdentity({ levelPick: null }, { levelPick: "club" }).levelPick).toBeNull();
   expect(joinIdentity({}, { levelPick: "club" }).levelPick).toBe("club");
+});
+
+test("your openings: a choice that can't be played is left out", () => {
+  const lines = { good: full().lines.abc, bad: { san: "Nc3", path: ["e4", "e5", "Nf3"], at: 1 }, worse: { san: "e4", path: "e4", at: 1 } } as unknown as Progress["lines"];
+  const back = readBackup(file(saved({ progress: { ...full(), lines, lineRuns: { a: { box: 99, due: 1 }, b: { box: 0, due: 1 } } } })));
+  expect(Object.keys(back.progress.lines)).toEqual(["good"]);
+  expect(Object.keys(back.progress.lineRuns)).toEqual(["b"]);
+});
+
+test("your openings: the later choice stands, and the practice that's further along", () => {
+  const later: Progress = { ...full(), lines: { abc: { san: "Nf6", path: ["e4", "e5", "Nf3"], at: 200 } }, lineRuns: { abc: { box: 2, due: 900 } } };
+  for (const j of [joinProgress(full(), later), joinProgress(later, full())]) {
+    expect(j.lines.abc.san).toBe("Nf6");
+    expect(j.lineRuns.abc.box).toBe(2);
+  }
 });
