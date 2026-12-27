@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { hasProgress, isDone, planToday, type TodayInput } from "./today";
+import { hasProgress, isDone, planToday, REVIEWED, type TodayInput } from "./today";
 
 const base: TodayInput = {
   level: "improving",
@@ -126,6 +126,13 @@ describe("isDone", () => {
     const after = { due: 2, reviewed: new Set(["g2"]), counts: { "theme:fork": 17 }, flags: new Set<string>() };
     expect([due, review, theme].map((t) => isDone(t, after))).toEqual([true, true, true]);
     expect(isDone(theme, { ...after, counts: { "theme:fork": 16 } })).toBe(false);
+  });
+
+  test("ticks the review when you reviewed another of your games instead", () => {
+    const other = { ...state, reviewed: new Set(["g7"]), flags: new Set([REVIEWED]) };
+    expect(isDone(review, other)).toBe(true);
+    expect(isDone(review, { ...other, flags: new Set<string>() })).toBe(false); // reviewed on another day
+    expect(isDone(theme, other)).toBe(false);
   });
 
   test("part done counts as under way, so the plan keeps its starting points", () => {

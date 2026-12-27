@@ -8,7 +8,7 @@ import { SESSION } from "./lines";
 export type Tone = "green" | "gold" | "orange" | "teal" | "violet" | "tan" | "blue";
 
 export type TaskCheck =
-  /** This game has been reviewed. */
+  /** This game has been reviewed, or another of yours today: reviewing one is what it asks for. */
   | { kind: "review"; gameId: string }
   /** The deck's due count dropped by `count` from `from`. */
   | { kind: "due"; from: number; count: number }
@@ -57,6 +57,9 @@ export type TodayInput = {
   /** Kinds of task that are behind in the week's plan ("theme", "review"): these come first. */
   behind?: string[];
 };
+
+/** The flag for "you reviewed a game today". */
+export const REVIEWED = "reviewed";
 
 const PUZZLES = 5;
 const DUE_MAX = 5;
@@ -165,7 +168,7 @@ export function isDone(t: TodayTask, s: TodayState): boolean {
   const c = t.check;
   switch (c.kind) {
     case "review":
-      return s.reviewed.has(c.gameId);
+      return s.reviewed.has(c.gameId) || s.flags.has(REVIEWED);
     case "due":
       return s.due <= c.from - c.count;
     case "count":
