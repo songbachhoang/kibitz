@@ -1,11 +1,15 @@
 import { GameRow } from '@/components/game-cards';
 import { IconButton, ScreenHeader, SectionTitle, StreakPill } from '@/components/game-ui';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
+import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { UsernameForm } from '@/components/username-form';
 import { APP_NAME } from '@/lib/brand';
+import { useLevel } from '@/lib/level';
 import { hasUsername, SITES, syncGames, useAccount, useMyGames, useSyncState } from '@/lib/my-games';
+import { BATCH, reviewAll, stopReviewing, useReviewQueue, waiting, type Queue } from '@/lib/review-queue';
 import { SAMPLE_REVIEW } from '@/lib/sample-game';
 import { THEME } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -62,6 +66,9 @@ function YourGames() {
   const [pulling, setPulling] = React.useState(false);
   const shown = both && site !== 'all' ? games.filter((g) => g.source === site) : games;
   const left = shown.filter((g) => !g.summary).length;
+  const todo = waiting(shown);
+  const queue = useReviewQueue();
+  const beginner = useLevel() === 'beginner';
 
   async function refresh() {
     setPulling(true);
@@ -102,6 +109,13 @@ function YourGames() {
             </Button>
           )}
           {both && <SiteFilter value={site} onChange={setSite} />}
+          {queue ? (
+            <QueueCard queue={queue} />
+          ) : todo.length > 1 ? (
+            <Button variant="secondary" onPress={() => reviewAll(shown, beginner)}>
+              <Text>{todo.length > BATCH ? `Review your ${BATCH} newest games` : `Review all ${todo.length} games`}</Text>
+            </Button>
+          ) : null}
           {shown.length > 0 && <SectionTitle>Recent games</SectionTitle>}
         </View>
       }
@@ -133,6 +147,35 @@ function YourGames() {
         </View>
       }
     />
+  );
+}
+
+/** The games being reviewed one after another, then what that gave. */
+function QueueCard({ queue: { ids, done, failed, now } }: { queue: Queue }) {
+  const total = ids.length;
+  const over = done >= total;
+  const reviewed = done - failed;
+  const vs = now && (now.game.side === 'w' ? now.game.black : now.game.white);
+  return (
+    <Card className="gap-2.5 px-4 py-4">
+      <Text className="text-lg font-black">{over ? `${reviewed} ${reviewed === 1 ? 'game' : 'games'} reviewed` : `Reviewing game ${done + 1} of ${total}`}</Text>
+      {over ? (
+        <Text className="leading-6 text-muted-foreground">
+          {failed ? `${failed} couldn’t be reviewed. Open ${failed === 1 ? 'it' : 'them'} to try again. ` : ''}Open any of them for the moments that mattered.
+        </Text>
+      ) : (
+        <>
+          <Text className="text-muted-foreground" numberOfLines={1}>
+            {vs ? `Your game vs ${vs}` : 'Getting ready…'}
+          </Text>
+          <Progress value={((done + (now?.part ?? 0)) / total) * 100} />
+          <Text className="text-xs text-muted-foreground">Keep this page open. If you leave, it goes on when you’re back.</Text>
+        </>
+      )}
+      <Button size="sm" variant="secondary" onPress={stopReviewing}>
+        <Text>{over ? 'Done' : 'Stop'}</Text>
+      </Button>
+    </Card>
   );
 }
 

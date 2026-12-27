@@ -69,6 +69,13 @@ export function useReplay(game: MyGame, review: Review | undefined): Replay | nu
   return React.useMemo(() => told && { ...told, tried }, [told, tried]);
 }
 
+/** A game of yours was reviewed without opening it: it counts the same, and its moments still wait to be replayed. */
+export function noteReviewed(game: MyGame, review: Review, beginner: boolean) {
+  if (!game.side) return;
+  const lesson = buildLesson(review, game.side, game.result);
+  noteReview({ game, review, side: game.side, lesson, moments: reviewMoments(review, lesson, beginner), beginner, tried: NONE, sample: false });
+}
+
 const plies = (r: Replay) => r.moments.map((m) => m.ply);
 
 /** The review was opened: it counts toward your pattern from now on. */
