@@ -37,8 +37,10 @@ export default function YouScreen() {
   const accuracies = lastAccuracies(games);
   const average = accuracies.length ? Math.round(accuracies.reduce((a, b) => a + b, 0) / accuracies.length) : null;
   const reviewed = games.filter((g) => g.summary).length;
+  const replayed = lessons.reduce((n, g) => n + Object.keys(g.tried ?? {}).length, 0);
   const solved = Object.values(practice).reduce((n, t) => n + (t?.solved.length ?? 0), 0);
   const lessonsDone = Object.keys(basics.lessons).length + Object.values(basics.puzzles).reduce((n, t) => n + (t?.solved.length ?? 0), 0);
+  const trained = solved + lessonsDone;
 
   return (
     <ScrollView contentContainerClassName="gap-4 px-4 pb-12" contentInsetAdjustmentBehavior="automatic">
@@ -81,9 +83,9 @@ export default function YouScreen() {
       </View>
 
       <View className="flex-row gap-3">
-        <Stat value={reviewed} label="games reviewed" />
-        <Stat value={lessons.length} label="reviews" />
-        <Stat value={solved + lessonsDone} label="puzzles and tasks" />
+        <Stat value={reviewed} label={reviewed === 1 ? 'game reviewed' : 'games reviewed'} />
+        <Stat value={replayed} label={replayed === 1 ? 'mistake replayed' : 'mistakes replayed'} />
+        <Stat value={trained} label={trained === 1 ? 'puzzle or task' : 'puzzles and tasks'} />
       </View>
 
       {average != null && (
@@ -91,14 +93,14 @@ export default function YouScreen() {
           <View className="flex-row items-center gap-4">
             <AccuracyRing value={average} size={64} stroke={6} />
             <View className="flex-1">
-              <Text className="text-lg font-bold">Average accuracy</Text>
+              <Text className="text-lg font-bold">{accuracies.length === 1 ? 'Accuracy' : 'Average accuracy'}</Text>
               <Text className="text-sm text-muted-foreground">
                 {accuracies.length === 1 ? 'Your last reviewed game' : `Your last ${accuracies.length} reviewed games, oldest on the left`}. Counted the way
                 Lichess does, so one bad blunder costs a lot.
               </Text>
             </View>
           </View>
-          <AccuracyBars values={accuracies} />
+          {accuracies.length > 1 && <AccuracyBars values={accuracies} />}
         </Card>
       )}
 

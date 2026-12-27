@@ -146,7 +146,7 @@ function Openings({ view, beginner, busy }: { view: LinesView; beginner: boolean
               <LinkRow
                 key={key}
                 first={!i}
-                title={beginner ? sanWords(p.san) : moveLabel(p.path.length, p.san)}
+                title={beginner ? sanWords(p.san).replace(/^./, (c) => c.toUpperCase()) : moveLabel(p.path.length, p.san)}
                 detail={`${p.path.length ? `After ${pathText(p.path)}` : 'Your first move'}${p.kept ? '. Kept, though there’s a better one.' : p.was ? `, instead of ${p.was}.` : '.'}`}
                 onPress={() => router.push(`/lines/fix/${key}`)}
               />

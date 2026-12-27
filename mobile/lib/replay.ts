@@ -1,3 +1,4 @@
+import { markDone } from '@/lib/activity';
 import { useLevel } from '@/lib/level';
 import { isSample, type MyGame } from '@/lib/my-games';
 import { getDeck, getGames, setDeck, setGames, useGames } from '@/lib/store';
@@ -7,6 +8,7 @@ import { openReview, recordMoment, summarize } from '@lib/pattern';
 import { plainText } from '@lib/plain';
 import { fromTurningPoint, type Puzzle } from '@lib/practice';
 import { addCards, newCard, type Grade } from '@lib/srs';
+import { REVIEWED } from '@lib/today';
 import { nobodys } from '@lib/tree';
 import type { Review, Side } from '@lib/types';
 import * as React from 'react';
@@ -83,7 +85,9 @@ export function noteReview(r: Replay) {
   if (r.sample) return;
   const list = getGames();
   const next = openReview(list, summarize(r.game.id, r.game.endTime, r.lesson, r.review), plies(r));
-  if (next !== list) setGames(next);
+  if (next === list) return;
+  setGames(next);
+  markDone(REVIEWED);
 }
 
 export const momentPuzzle = (r: Replay, m: Moment): Puzzle | null =>
