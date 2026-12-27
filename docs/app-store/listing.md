@@ -1,6 +1,6 @@
 # App Store listing
 
-What is entered in App Store Connect: 1.0.0 on 2026-12-24, 1.0.1 on 2026-12-26 (only What's New changed). Pictures are in this folder, 1320×2868, in store order.
+What is entered in App Store Connect: 1.0.0 on 2026-12-24, 1.0.1 on 2026-12-26 and 1.0.2 on 2026-12-27 (only What's New changed). Pictures are in this folder, 1320×2868, in store order.
 
 - **Name:** Matewise: Chess Review
 - **Subtitle:** Turn mistakes into lessons
@@ -10,6 +10,18 @@ What is entered in App Store Connect: 1.0.0 on 2026-12-24, 1.0.1 on 2026-12-26 (
 - **App privacy:** Data Not Collected
 - **Release:** automatic after approval
 - **Keywords:** `analysis,lessons,puzzles,openings,tactics,coach,blunder,trainer,engine,learn,endgame,chess960,bot`
+
+## What's New in 1.0.2
+
+• Your openings: see which opening move costs you most, and practise a better one.
+• Reviews now say why the better move was better, and how your clock stood at each mistake. If you're just starting out, they use plain words.
+• Review your 10 newest games with one tap.
+• Blunder check: two moves, one is safe. Find it. Positions from your own games come first.
+• A mixed workout: ten positions from your mistakes, openings and puzzles.
+• Puzzles explain their own answer.
+• 25 endgames to learn, a monthly report, and a plan for the week.
+• Watch an opening trap play out and share it as a video.
+• Send a game to Matewise from another app's Share button.
 
 ## What's New in 1.0.1
 

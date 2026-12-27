@@ -338,7 +338,7 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
       sure two-bishop win at +2.3. The next endgame suggested follows your level. PR #40, merged;
       TestFlight build 23 uploaded the same day
 - [x] App Store 1.0.1 (build 22): lesson stars, Lichess accuracy, 40 traps. Submitted 2026-12-26, **live 2026-12-27**.
-- [ ] App Store 1.0.2: everything merged since build 22 (PRs #40 to #52). Needs the version raised to 1.0.2, a new build (31) and Bach's yes to submit.
+- [ ] App Store 1.0.2 (build 31): everything merged since build 22 (PRs #40 to #52). **Submitted for review 2026-12-27**, goes live by itself once approved. The next upload is build 32, and 1.0.3 once this one is approved.
 - [x] LiveSoft apps page links to the App Store (live 2026-12-26, ontariostartupstudio/livesoftca#76)
       Apple may ask for a screen recording from a real iPhone, as for other new apps on this account: only Bach can record it.
 - [ ] Waiting on Bach: `matewise.app` was registered on 2026-12-23, not needed now that links use LiveSoft; wider trademark
@@ -695,8 +695,8 @@ Monthly report and weekly plan; iOS/Android app with a share extension.
 ### Next, ranked 2026-12-27 (Bach: "review, look for improvement, look at backlog, find opportunity from the market")
 
 Status 2026-12-27: Your openings and items 1 to 7 are merged (PRs #45 to #52). `main` is the same code as TestFlight
-build 30 (1.0.1). They are not in the live
-1.0.1 (build 22); they go out as 1.0.2 when Bach says so. Checked in the iPhone simulator and on the
+build 30 (1.0.1). They go out in
+1.0.2 (build 31, with Apple since 2026-12-27). Checked in the iPhone simulator and on the
 Android 14 emulator; not yet on a real phone.
 
 What the market says, from eight pages (App Store listings and reviews, review write-ups; few reviews each, so a hint
