@@ -706,8 +706,12 @@ which Matewise has for free.
 3. **Mixed workout** (built on branch `workout`). Asked for in a rival's reviews ("infinite mixed workout"). Ten positions
    from your due mistakes, your openings and puzzles, weak theme first, with nothing said about what to look for. Each
    counts where it came from, and what you miss comes round once more at the end.
-4. **Several positions at once** (C++ engine): faster reviews, but the riskiest of these. Its own week.
-5. Waiting on others: the 2 GB Lichess data (Bach's OK), Android https links (Play signing key), checks on real phones.
+4. **A reason for every mistake** (built on branch `reasons`). The second most common complaint above, and it was true
+   here too: in 20 club games, 40 of 146 mistakes and blunders only said "Stockfish prefers X". Now 5 do. The note says
+   what the better move guards, attacks, threatens or trades, or what the reply gets, always checked on the board.
+   Players just starting get it in plain words. Saved reviews rebuild their notes by themselves.
+5. **Several positions at once** (C++ engine): faster reviews, but the riskiest of these. Its own week.
+6. Waiting on others: the 2 GB Lichess data (Bach's OK), Android https links (Play signing key), checks on real phones.
 
 ## How to run
 

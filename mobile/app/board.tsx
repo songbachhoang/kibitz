@@ -226,7 +226,7 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
       <ScrollView ref={page} contentContainerClassName="gap-3 px-4 pb-6 pt-1">
         <View className="flex-row gap-2">
           <EvalBar height={size} share={share} />
-          <View style={{ width: size, height: size }} className="overflow-hidden rounded-xl">
+          <View style={{ width: size, height: size }} className="overflow-hidden rounded-[6px]">
             <Chessboard
               ref={board}
               boardSize={size}

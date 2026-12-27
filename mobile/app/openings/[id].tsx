@@ -71,7 +71,7 @@ export default function OpeningScreen() {
             You play {lesson.side === 'w' ? 'White' : 'Black'} · {numbered(lesson.learn.map(([san]) => san).join(' '))}
           </Text>
         </View>
-        <View style={{ width: boardSize, height: boardSize }} className="self-center overflow-hidden rounded-xl">
+        <View style={{ width: boardSize, height: boardSize }} className="self-center overflow-hidden rounded-[6px]">
           <StaticBoard fen={fen} size={boardSize} flipped={lesson.side === 'b'} />
         </View>
         <Text className="leading-6">{o.idea}</Text>

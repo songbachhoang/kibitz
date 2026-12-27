@@ -88,7 +88,7 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
         <PlayerBar name={name(top)} you={false} color={top} accuracy={review.accuracy[top]} />
         <View className="flex-row gap-2">
           <EvalBar height={boardSize} share={forBottom(review.evals[ply], bottom)} />
-          <View className="overflow-hidden rounded-xl">
+          <View className="overflow-hidden rounded-[6px]">
             <Chessboard
               ref={board}
               boardSize={boardSize}

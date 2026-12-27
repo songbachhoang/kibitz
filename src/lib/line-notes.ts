@@ -7,32 +7,23 @@ import { forSide, playLine } from "./analysis";
 import { explainMove, payoff } from "./explain";
 import { sanWords } from "./levels";
 import { fenAfter, type LineMistake } from "./lines";
+import { CENTER, has, HOME, list, moveFacts } from "./move-facts";
 import { moveLabel } from "./opening-trainer";
 import { plainNote } from "./plain";
-import { bestCapture, motifOf, NAME, VALUE } from "./tactics";
+import { NAME, VALUE } from "./tactics";
 import type { PositionEval, Side } from "./types";
 
 const COLOR: Record<Side, string> = { w: "White", b: "Black" };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const list = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const plyOf = (m: Move) => (Number(m.before.split(" ")[5]) - 1) * 2 + (m.color === "b" ? 1 : 0);
 const named = (m: Move, plain: boolean) => (plain ? sanWords(m.san) : moveLabel(plyOf(m), m.san));
 
-const HOME: Record<Color, Partial<Record<PieceSymbol, string[]>>> = {
-  w: { n: ["b1", "g1"], b: ["c1", "f1"], q: ["d1"], r: ["a1", "h1"] },
-  b: { n: ["b8", "g8"], b: ["c8", "f8"], q: ["d8"], r: ["a8", "h8"] },
-};
 /** Where each knight belongs. */
 const KNIGHT: Record<string, string> = { f3: "g1", c3: "b1", f6: "g8", c6: "b8" };
 /** A piece in front of one of these pawns keeps it, and the bishop behind it, at home. */
 const BLOCKS: Record<string, [string, string]> = { d3: ["d2", "c1"], e3: ["e2", "f1"], d6: ["d7", "c8"], e6: ["e7", "f8"] };
-const CENTER = ["d4", "e4", "d5", "e5"];
 
 const atHome = (c: Chess, color: Color) => (["n", "b"] as const).flatMap((t) => HOME[color][t]!.filter((sq) => c.get(sq as Square)?.type === t && c.get(sq as Square)?.color === color)).length;
-const has = (c: Chess, sq: string, type: PieceSymbol, color: Color) => {
-  const p = c.get(sq as Square);
-  return p?.type === type && p.color === color;
-};
 
 /** The enemy moves of the engine's line that go after the piece on `sq` while it stands there. */
 function chase(after: PositionEval, sq: Square, piece: PieceSymbol, me: Color): Move[] | undefined {
@@ -105,70 +96,11 @@ const standing = (win: number) => (win >= 55 ? "you give away part of your lead"
 /** What a move in the opening does, most telling first: "It guards your pawn on e5 and brings a knight out." */
 export function whyThis(path: string[], san: string, instead?: string): string {
   const fen = fenAfter(path);
-  const was = new Chess(fen);
   const m = new Chess(fen).move(san);
-  const now = new Chess(m.after);
-  const me = m.color;
-  const them: Color = me === "w" ? "b" : "w";
-  const out: string[] = [];
-  const guards = was
-    .board()
-    .flat()
-    .filter((p) => p && p.color === me && p.type !== "k" && p.square !== m.from)
-    .filter((p) => was.attackers(p!.square, them).length > was.attackers(p!.square, me).length && now.attackers(p!.square, me).includes(m.to) && !was.attackers(p!.square, me).includes(m.from))
-    .sort((a, b) => VALUE[b!.type] - VALUE[a!.type])[0];
-  if (m.captured) out.push(bestCapture(m.after).gain >= VALUE[m.captured] ? `takes the ${NAME[m.captured]} on ${m.to}` : `wins the ${NAME[m.captured]} on ${m.to}`);
-  // Attacked by something cheaper, a piece has to go even when it's protected.
-  const cheaper = m.captured ? undefined : attackedBy(was, m.from, them).find((a) => VALUE[a.type] < VALUE[m.piece]);
-  if (cheaper && !attackedBy(now, m.to, them).some((a) => VALUE[a.type] < VALUE[m.piece])) out.push(`gets your ${NAME[m.piece]} away from the ${NAME[cheaper.type]} on ${cheaper.square}, which attacks it`);
-  else if (was.isAttacked(m.from, them) && !was.isAttacked(m.from, me) && !m.captured) out.push(`takes your ${NAME[m.piece]} out of danger`);
-  if (guards) out.push(`guards your ${NAME[guards.type]} on ${guards.square}`);
-  if (m.isKingsideCastle() || m.isQueensideCastle()) out.push("gets your king to safety and a rook into the game");
-  else if ((m.piece === "n" || m.piece === "b") && HOME[me][m.piece]!.includes(m.from)) out.push(`brings a ${NAME[m.piece]} out`);
-  const motif = motifOf(m);
-  const target = !motif && !m.captured ? prey(m) : undefined;
-  if (motif?.kind === "fork") out.push(`attacks ${list(motif.targets.map((t) => `the ${NAME[t.piece]}`))} at once`);
-  else if (target) out.push(`attacks the ${NAME[target.type]} on ${target.square}`);
-  if (m.piece === "p") {
-    const opens = (["b", "q"] as const).flatMap((t) => HOME[me][t]!.filter((sq) => has(now, sq, t, me)).map((sq) => sq as Square)).filter((sq) => was.moves({ square: sq }).length === 0 && mobile(now.fen(), sq, me));
-    if (CENTER.includes(m.to) && !m.captured) out.push("takes space in the center");
-    if (opens.some((sq) => HOME[me].b!.includes(sq))) out.push("opens the way for a bishop");
-    if (!out.length && ["c", "d", "e"].includes(m.to[0])) out.push("holds the center");
-  }
+  const out = moveFacts(m);
   if (instead && new Chess(fen).move(instead).piece === "q" && m.piece !== "q") out.push("keeps your queen safe at home");
   if (!out.length) out.push(`puts your ${NAME[m.piece]} on ${m.to}, Stockfish’s choice here`);
   return `It ${list(out.slice(0, 3))}.`;
-}
-
-/** The pieces of `by` that could take on `sq`; the king only counts when it may. */
-const attackedBy = (c: Chess, sq: Square, by: Color) =>
-  c
-    .attackers(sq, by)
-    .map((a) => ({ square: a, type: c.get(a)!.type }))
-    .filter((a) => a.type !== "k");
-
-/** An enemy piece the move attacks that isn't protected, or is worth more. */
-function prey(m: Move) {
-  const c = new Chess(m.after);
-  return c
-    .board()
-    .flat()
-    .filter((p) => !!p)
-    .filter((p) => p!.color !== m.color && p!.type !== "k" && c.attackers(p!.square, m.color).includes(m.to))
-    .filter((p) => VALUE[p!.type] > VALUE[m.piece] || !c.isAttacked(p!.square, p!.color))
-    .sort((a, b) => VALUE[b!.type] - VALUE[a!.type])[0];
-}
-
-/** Whether the piece on `sq` can move once it's its side's turn again. */
-function mobile(fen: string, sq: Square, color: Color) {
-  const parts = fen.split(" ");
-  parts[1] = color;
-  parts[3] = "-";
-  try {
-    return new Chess(parts.join(" ")).moves({ square: sq }).length > 0;
-  } catch {
-    return false; // their king would be in check: the move gives one
-  }
 }
 
 /** The fix in a line: "After 2.Nf3, play 2…Nc6", or in words for a player just starting. */

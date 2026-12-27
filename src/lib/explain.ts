@@ -3,12 +3,14 @@
 // A note has two parts: what the move did wrong (the problem) and what the better move does. Both
 // come from playing the engine's lines out to their payoff — the point where material has settled —
 // rather than from the first move alone, so a note can say "the pawn takes your rook as it promotes"
-// instead of "you lose your pawn". Every claim in a note is something the line shows. When nothing
-// checks out, the note says less ("Stockfish prefers…" with the line) instead of filling in a reason.
+// instead of "you lose your pawn". Every claim in a note is something the line shows. When there's
+// no material in it and no plan that stands out, the note falls back to what the better move does on the
+// board; when that says nothing either, it gives the line ("Stockfish prefers…") and no reason.
 import { Chess, type Move, type PieceSymbol, type Square } from "chess.js";
 import { landed } from "./chess960";
-import { compareFor, joinReasons, pieceMaterial, type Theme } from "./positional";
-import { describeMotif, isBackRankMate, isDefended, motifOf, NAME, VALUE } from "./tactics";
+import { attackedBy, list, moveFacts } from "./move-facts";
+import { compareFor, features, joinReasons, pieceMaterial, type Theme } from "./positional";
+import { bestCapture, describeMotif, isBackRankMate, isDefended, motifOf, NAME, passTurn, VALUE } from "./tactics";
 import type { PositionEval, Side } from "./types";
 
 export type Explanation = {
@@ -146,8 +148,23 @@ export function pieces(ps: PieceSymbol[], owner = "") {
   return words.length <= 1 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 }
 
-/** What `side` comes out with: "you lose a pawn", "you've given a rook for a bishop". */
-function lossWords(p: Payoff) {
+/** The piece their pawn became, when it's still there at the end and `side` didn't get one too. */
+export function newQueen(p: Payoff, side: Side): PieceSymbol | undefined {
+  if (p.moves.some((m) => m.promotion && m.color === side)) return undefined;
+  const i = p.moves.findIndex((m) => m.promotion);
+  if (i < 0) return undefined;
+  let at = p.moves[i].to;
+  for (const m of p.moves.slice(i + 1)) {
+    if (m.color === side && m.captured && m.to === at) return undefined;
+    if (m.color !== side && m.from === at) at = m.to;
+  }
+  return p.moves[i].promotion;
+}
+
+/** What `side` comes out with: "you lose a pawn", "you've given a rook for a bishop", "White's pawn becomes a queen". */
+function lossWords(p: Payoff, side: Side) {
+  const queen = newQueen(p, side);
+  if (queen) return `${COLOR[other(side)]}'s pawn becomes a ${NAME[queen]}`;
   if (!p.lost.length) {
     const n = Math.round(-p.balance);
     return `you're about ${n === 1 ? "a pawn's" : `${n} pawns'`} worth down`;
@@ -283,6 +300,8 @@ export function explainMove({ move, before, after, winBefore, winAfter, threat }
 
   // What went wrong, and what was better, are worked out separately and joined.
   const parts = problemPart();
+  const free = parts.text && !parts.mate ? toTake(parts) : null;
+  if (free) return { text: `${free} ${parts.text}`, problem: parts.text, theme: "missed-tactic" };
   const fix = betterPart(parts);
   const text = [parts.text, fix?.text].filter(Boolean).join(" ");
   // With nothing wrong to name, the short note is the better move without its line.
@@ -325,7 +344,7 @@ export function explainMove({ move, before, after, winBefore, winAfter, threat }
       const end = lost.moves.at(-1)!.after;
       const kingStays = kingSquare(end, me) === kingSquare(before.fen, me);
       const cover = middlegame && kingStays && loss >= 20 && kingCover(end, me) < kingCover(before.fen, me) ? ", and your king loses its pawn cover" : "";
-      const result = `${lossWords(lost)}${cover}`;
+      const result = `${lossWords(lost, me)}${cover}`;
       // The lesson theme: the tactic if there is one, else a piece left undefended, else not seeing the threat.
       const loose = first.captured && !isDefended(after.fen, first.to);
       const theme: Theme = motif ? motif.kind : loose ? "loose-piece" : threatened ? "prophylaxis" : "bad-trade";
@@ -373,7 +392,7 @@ export function explainMove({ move, before, after, winBefore, winAfter, threat }
     }
     if (poison) {
       // The trap is set even though the engine's reply only wins a little or nothing.
-      const win = lost && lost.balance <= -1 ? `, and ${lossWords(lost)}` : "";
+      const win = lost && lost.balance <= -1 ? `, and ${lossWords(lost, me)}` : "";
       return {
         text: `${moveName(move)} lets ${COLOR[them]} play ${moveName(first!)}.${trap.trimEnd()}${win ? ` Otherwise${win.replace(/^, and/, "")}.` : ""}`,
         theme: "king-attack",
@@ -383,6 +402,16 @@ export function explainMove({ move, before, after, winBefore, winAfter, threat }
       };
     }
     return { text: "", keys, lost };
+  }
+
+  /** A big piece you could simply take, worth more than what the move lost: that comes first. */
+  function toTake(p: Problem): string | null {
+    if (!best?.captured || isBest || (move.captured && VALUE[move.captured] >= VALUE[best.captured]) || bestLine[0]?.lan !== best.lan) return null;
+    const back = bestLine[1]?.captured && bestLine[1].to === best.to ? bestLine[1] : undefined;
+    const now = VALUE[best.captured] - (back ? VALUE[best.piece] : 0);
+    const gain = payoff(before.fen, bestLine, me, 1);
+    if (now < 3 || now <= -(p.lost?.balance ?? 0) || !gain || gain.balance < now) return null;
+    return `${COLOR[them]}'s ${NAME[best.captured]} was there to take: ${moveName(best)} wins it${back ? ` for a ${NAME[best.piece]} (${formatLine([back])})` : ""}.`;
   }
 
   function betterPart(p: Problem): Part | null {
@@ -461,9 +490,80 @@ export function explainMove({ move, before, after, winBefore, winAfter, threat }
       const top = reasons.slice(0, 2);
       return { text: `${name} ${better}: it ${joinReasons(top.map((r) => r.text))}.`, theme: top[0].theme };
     }
+    const plain = plainReason(best, p);
+    if (plain) return plain;
     // Nothing checks out: say less, and show the line.
     const then = bestLine[0]?.lan === best.lan && bestLine.length > 1 ? ` (then ${formatLine(bestLine.slice(1, 6))})` : "";
     const slip = !p.text && loss < 10 ? (winAfter >= 70 ? "A small slip, and you're still clearly better. " : winAfter <= 30 ? "A small slip in a hard position. " : "A small slip. ") : "";
     return { text: `${slip}Stockfish prefers ${name}${then}.` };
+  }
+
+  /** What the piece that just moved would win next if they did nothing. */
+  function aims(m: Move): Move | undefined {
+    const free = passTurn(m.after);
+    const { move: next, gain } = free ? bestCapture(free) : { gain: 0 };
+    return next && gain >= 1 && next.from === landed(m) ? next : undefined;
+  }
+
+  /** Nothing won or lost, and no plan that stands out: what their reply gets, or what the better move does that yours doesn't. */
+  function plainReason(best: Move, p: Problem): Part | null {
+    const name = moveName(best);
+    const first = reply[0];
+    const known = bestLine[0]?.lan === best.lan;
+    const opening = Number(move.before.split(" ")[5]) <= 12;
+    if (!p.text) {
+      // It trades into a king and pawn ending that's worse than what you had.
+      const bare = played.slice(0, 4).some((m) => m.captured && pieceMaterial(m.after) === 0);
+      if (bare && known && bestLine.length >= 4 && !bestLine.slice(0, 4).some((m) => pieceMaterial(m.after) === 0)) {
+        const how = winAfter <= 25 ? "is lost" : winAfter < 45 ? "is worse for you" : winBefore >= 60 ? "is only level" : "";
+        if (how) return { text: `This trades the last pieces, and the ending with only kings and pawns ${how}. ${name} ${better}: it keeps the pieces on.`, theme: "endgame-king" };
+      }
+      // Their king walks in, and couldn't have after the better move.
+      if (first?.piece === "k" && !first.captured && !move.san.includes("+") && !best.san.includes("+") && pieceMaterial(before.fen) <= 20) {
+        const up = (Number(first.to[1]) - Number(first.from[1])) * sign < 0;
+        if (up && !new Chess(best.after).moves({ verbose: true }).some((m) => m.lan === first.lan))
+          return { text: `This lets ${COLOR[them]}'s king come forward with ${moveName(first)}. ${name} ${better}: it stops that.`, theme: "endgame-king" };
+      }
+    }
+    // Their reply attacks the piece you've just moved.
+    const at = landed(move);
+    const hit =
+      !p.text && first && !first.captured && move.piece !== "p" && move.piece !== "k" && VALUE[first.piece] < VALUE[move.piece] && attackedBy(new Chess(first.after), at, them).some((x) => x.square === landed(first));
+    const lead = hit ? `${moveName(first)} then attacks your ${NAME[move.piece]}. ` : "";
+    // The same thing taken, with another piece.
+    if (best.captured && move.captured && best.to === move.to && best.piece !== move.piece)
+      return { text: `${lead}Taking on ${best.to} with the ${NAME[best.piece]}, ${name}, ${better}.`, theme: "bad-trade" };
+    const back = best.captured && known && bestLine[1]?.captured && bestLine[1].to === best.to;
+    if (back && best.piece !== "p" && VALUE[best.captured!] === VALUE[best.piece])
+      return { text: `${lead}${name} ${better}: it trades ${best.captured === best.piece ? `${NAME[best.piece]}s` : `your ${NAME[best.piece]} for the ${NAME[best.captured!]}`}.`, theme: "bad-trade" };
+    const shared = moveFacts(move);
+    const facts = moveFacts(best)
+      .map((f) => f.replace(/^wins the/, "takes the"))
+      .filter((f) => !shared.includes(f) && !/^attacks the pawn/.test(f) && !/^holds/.test(f) && (opening || !/^(brings|takes space|opens the way)/.test(f)));
+    const say = (what: string) => ({ text: `${lead}${name} ${better}: it ${what}.`, theme: hit ? ("activity" as const) : undefined });
+    // "Brings a knight out" says little next to a lost piece.
+    const small = !facts.length || /^(brings|takes space|opens the way)/.test(facts[0]);
+    if (!small) return say(list(facts.slice(0, 2)));
+    // Yours loses something, and the better line doesn't.
+    if (p.lost && known && bestLine.length > 2 && !payoff(before.fen, bestLine, me, -1)) return { text: `${name} ${better}: nothing is lost there (${formatLine(bestLine.slice(0, 4))}).` };
+    const next = aims(best);
+    if (next && next.to !== aims(move)?.to) {
+      const fork = motifOf(next);
+      const does = fork?.kind === "fork" ? `, attacking ${list(fork.targets.map((t) => `the ${NAME[t.piece]}`))} at once` : `, winning the ${NAME[next.captured!]}`;
+      return say(`threatens ${Number(before.fen.split(" ")[5]) + 1}${me === "w" ? "." : "…"}${next.san}${does}`);
+    }
+    if (facts.length) return say(list(facts.slice(0, 2)));
+    // The same comparison a few moves on, where the pawns show what the trades did.
+    const passed = [...features(before.fen, me).passed, ...features(before.fen, them).passed];
+    const already = (text: string) => passed.some((sq) => text.endsWith(`passed pawn on ${sq}`));
+    for (const k of [3, 5]) {
+      if (!known || !reply[k - 1] || !bestLine[k] || reply[k]?.captured || bestLine[k + 1]?.captured) continue;
+      const [why] = compareFor(reply[k - 1].after, bestLine[k].after, me, { opening }).filter((r) => r.weight >= 1.5 && r.theme !== "king-safety" && !r.text.startsWith("keeps") && !already(r.text));
+      if (!why) continue;
+      // Shown in the line where it happens: yours for what goes wrong, the better one for what goes right.
+      const line = /^(avoids|doesn't|stops)/.test(why.text) ? played.slice(0, k + 1) : bestLine.slice(0, k + 1);
+      return { text: `${name} ${better}: it ${why.text} (${formatLine(line)}).`, theme: why.theme };
+    }
+    return hit ? { text: `${lead}${name} ${better}.`, theme: "activity" } : null;
   }
 }

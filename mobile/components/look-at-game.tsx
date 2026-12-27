@@ -58,7 +58,7 @@ export function LookAtIt({ game, ply: at = 0, from }: { game: MyGame; ply?: numb
             {[game.opening ?? variantName(game), count === 1 ? '1 move' : `${count} moves`].filter(Boolean).join(' · ')}
           </Text>
         </View>
-        <View className="items-center overflow-hidden rounded-xl">
+        <View className="items-center overflow-hidden rounded-[6px]">
           <Chessboard
             ref={board}
             boardSize={size}

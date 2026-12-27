@@ -210,7 +210,7 @@ function positiveNote(cls: MoveClass, m: Move, before: PositionEval, winBefore: 
 }
 
 /** Version of the move notes. A saved review with an older one gets its notes rebuilt from its evals. */
-export const NOTES_VERSION = 2;
+export const NOTES_VERSION = 3;
 
 /**
  * Labels and notes for every move, from the evals of the positions around it. `threats` holds, per

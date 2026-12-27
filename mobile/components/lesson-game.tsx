@@ -133,7 +133,7 @@ export function LessonGame({ game, line, side, onSeen, onDone }: { game: FamousG
             {game.white} – {game.black}, {game.event} {game.year}
           </Text>
         </View>
-        <View style={{ width: size, height: size }} className="self-center overflow-hidden rounded-xl">
+        <View style={{ width: size, height: size }} className="self-center overflow-hidden rounded-[6px]">
           <Chessboard
             ref={board}
             boardSize={size}

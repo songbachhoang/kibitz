@@ -301,7 +301,7 @@ describe("why", () => {
   });
   it("says a protected piece leaves when a pawn attacks it", () => {
     const caro = ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Nf6", "Ng5", "h6"];
-    expect(whyThis(caro, "N5f3", "Nxf7")).toBe("It gets your knight away from the pawn on h6, which attacks it.");
+    expect(whyThis(caro, "N5f3", "Nxf7")).toBe("It gets your knight out of reach of the pawn on h6.");
   });
   it("names what's lost when something is, in words for a beginner", () => {
     const text = whyNot({ path: ["e4", "e5", "Qh5"], played: "g6", before: at("e4 e5 Qh5", 0, "Nc6"), after: at("e4 e5 Qh5 g6", 520, "Qxe5+ Qe7 Qxh8 Nf6"), beginner: true });

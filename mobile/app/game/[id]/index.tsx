@@ -139,7 +139,7 @@ function Reviewing({ run, fens, flipped, onRetry }: { run: Run; fens: string[]; 
   }, [fens, at]);
   return (
     <ScrollView contentContainerClassName="gap-4 px-4 pb-12 pt-1" contentInsetAdjustmentBehavior="automatic">
-      <View className="items-center overflow-hidden rounded-xl">
+      <View className="items-center overflow-hidden rounded-[6px]">
         <Chessboard ref={board} boardSize={size} fen={fens[0]} flipped={flipped} colors={BOARD_COLORS} gestureEnabled={false} />
       </View>
       {run.error ? (

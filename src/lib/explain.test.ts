@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Chess } from "chess.js";
 import { buildMoves, classify, NOTES_VERSION, refreshNotes } from "./analysis";
-import { formatLine, mateInTwo } from "./explain";
+import { explainMove, formatLine, mateInTwo, newQueen } from "./explain";
 import { parseGame } from "./pgn";
 import fixtures from "./__fixtures__/reviews.json";
 import type { MoveReview, Review } from "./types";
@@ -72,10 +72,73 @@ describe("move notes", () => {
     expect(quiet.explanation).toMatch(/\(then .+\)\.$/);
     expect(quiet.problem).toMatch(/^A small slip\. Stockfish prefers \S+\.$/);
   });
+});
 
-  it("says less when no reason checks out, and shows the line", () => {
-    const quiet = flagged(notes("hikaru")).find((m) => m.explanation!.includes("Stockfish prefers"));
-    expect(quiet?.explanation).toMatch(/Stockfish prefers \d+(\.|…)\S+ \(then .+\)\.$/);
+describe("a reason when nothing is won or lost", () => {
+  /** The note for one move, from the lines the engine gave before and after it. */
+  const note = (fen: string, played: string, best: string[], reply: string[], cp: [number, number]) => {
+    const c = new Chess(fen);
+    const uci = (sans: string[], from: string) => {
+      const b = new Chess(from);
+      return sans.map((san) => b.move(san).lan);
+    };
+    const move = c.move(played);
+    const pv = uci(best, fen);
+    const sign = move.color === "w" ? 1 : -1;
+    const win = (x: number) => 100 / (1 + Math.exp(-0.00368208 * x * sign));
+    return explainMove({
+      move,
+      before: { fen, cp: cp[0], best: pv[0], pv, depth: 14 },
+      after: { fen: c.fen(), cp: cp[1], pv: uci(reply, c.fen()), depth: 14 },
+      winBefore: win(cp[0]),
+      winAfter: win(cp[1]),
+    }).text;
+  };
+
+  it("says what the better move guards", () => {
+    const text = note("r2q1rk1/1p4bp/p1n1pnp1/2ppp1B1/4P1NP/2PP4/PP3PP1/RN1Q1RK1 w - - 0 13", "exd5", ["Nd2", "Qe8", "Bxf6", "Bxf6"], ["exd5", "Qe2", "Qd6", "Nd2"], [40, -10]);
+    expect(text).toBe("13.Nd2 was better: it guards your pawn on e4.");
+  });
+
+  it("says which attacker the better move shuts out", () => {
+    const text = note("r1bqkb1r/1ppppppp/p1n2n2/6N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 3 4", "Ne5", ["e6", "d4", "d5", "exd5"], ["Bb3", "h6", "Nf3", "Nxf3+"], [10, 90]);
+    expect(text).toContain("4…e6 was better: it blocks the bishop's line to your pawn on f7");
+  });
+
+  it("starts with the queen that was there to take", () => {
+    const fen = "r2qkb1r/1bpp1p1p/p3p3/5P2/1p6/1B3Q2/PPPP1PPP/R1B1K2R b KQkq - 0 12";
+    const text = note(fen, "exf5", ["Bxf3", "gxf3", "Qf6", "fxe6"], ["Qxb7", "Rb8", "Qxa6", "Bg7"], [-600, 400]);
+    expect(text).toMatch(/^White's queen was there to take: 12…Bxf3 wins it for a bishop \(13\.gxf3\)\. .*13\.Qxb7/);
+  });
+
+  it("names the piece to take with", () => {
+    const text = note("r2q1rk1/1p4bp/p1n1pnp1/2pPp1B1/6NP/2PP4/PP3PP1/RN1Q1RK1 b - - 0 13", "Qxd5", ["exd5", "Qe2", "Qd6", "Nd2"], ["Nd2", "Nxg4", "Qxg4", "b6"], [-10, 150]);
+    expect(text).toMatch(/Taking on d5 with the pawn, 13…exd5, was (much )?better\.$/);
+  });
+
+  it("says what the better move threatens", () => {
+    const text = note("r1b1k2r/pppp1p1p/6p1/4p3/2BbP1n1/2NP4/PPP2PPP/R1B1K2R w KQkq - 2 10", "O-O", ["Nd5", "Rb8", "Nxc7+", "Kd8", "Nb5", "Bxf2+", "Ke2"], ["c6", "Ne2", "Bc5", "h3"], [430, 100]);
+    expect(text).toBe("10.Nd5 was much better: it threatens 11.Nxc7+, attacking the rook and the king at once.");
+  });
+
+  it("gives only the line when nothing checks out", () => {
+    const text = note("r1bqk2r/ppp2ppp/2np1n2/8/4P3/2N4P/PPP2PP1/R1BQKB1R w KQkq - 2 9", "Bc4", ["g4", "O-O", "Bg2", "Rb8", "f4", "Nd7"], ["Be6", "Bd3", "d5", "O-O"], [145, 75]);
+    expect(text).toBe("A small slip. Stockfish prefers 9.g4 (then 9…O-O 10.Bg2 Rb8 11.f4 Nd7).");
+  });
+
+  it("says a pawn becomes a queen, not what it's worth", () => {
+    const text = note("8/1P6/8/8/6k1/8/7K/1r6 b - - 0 1", "Rb2+", ["Rxb7"], ["Kg1", "Kf3", "b8=Q", "Rxb8"].slice(0, 3), [0, 900]);
+    expect(text).toContain("White's pawn becomes a queen");
+  });
+
+  it("doesn't call it theirs alone when both sides get a new queen, or when it's taken", () => {
+    const line = (fen: string, sans: string[]) => {
+      const c = new Chess(fen);
+      return { balance: -1, lost: [], won: [], moves: sans.map((san) => c.move(san)) };
+    };
+    expect(newQueen(line("8/1P6/8/8/6k1/8/p6K/8 w - - 0 1", ["b8=Q", "a1=Q"]), "b")).toBeUndefined();
+    expect(newQueen(line("r7/1P6/8/8/6k1/8/7K/8 w - - 0 1", ["b8=Q", "Rxb8"]), "b")).toBeUndefined();
+    expect(newQueen(line("8/1P6/8/8/6k1/8/7K/8 w - - 0 1", ["b8=Q", "Kf3", "Qb3+"]), "b")).toBe("q");
   });
 });
 
