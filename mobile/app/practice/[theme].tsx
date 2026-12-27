@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/text';
 import { getPractice, recordPractice, usePractice } from '@/lib/store';
 import { conceptFor } from '@lib/concepts';
 import { THEMES } from '@lib/lesson';
-import { LICHESS_THEMES, solution } from '@lib/practice';
+import { SPOT, LICHESS_THEMES, solution } from '@lib/practice';
 import type { Theme } from '@lib/positional';
 import { puzzlesFor } from '@lib/puzzle-bank';
 import type { Grade } from '@lib/srs';
@@ -81,7 +81,9 @@ export default function PracticeScreen() {
 
         {outcome && (
           <>
-            <ResultBanner grade={outcome} />
+            <ResultBanner grade={outcome}>
+              <Text className="text-sm leading-5">{SPOT[valid]}</Text>
+            </ResultBanner>
             <PlayItOut
               start={solution(p).at(-1)!.after}
               side={p.fen.split(' ')[1] as Side}

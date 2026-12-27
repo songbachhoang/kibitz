@@ -8,12 +8,12 @@ import { keepLineMiss, practiceNow } from '@/lib/lines';
 import { EASY_LIST, THEME_LIST } from '@/lib/lists';
 import { getBasics, getDeck, getGames, getPractice, recordEasy, recordLineRun, recordPractice, setDeck } from '@/lib/store';
 import { EASY_SETS, easyPuzzles, type EasySet } from '@lib/easy-sets';
-import { THEMES } from '@lib/lesson';
 import { sanWords, type Level } from '@lib/levels';
 import { whyThis } from '@lib/line-notes';
 import { moveLabel } from '@lib/opening-trainer';
 import { findPattern } from '@lib/pattern';
 import type { Theme } from '@lib/positional';
+import { SPOT } from '@lib/practice';
 import { puzzlesFor } from '@lib/puzzle-bank';
 import { cardAsk, deckStatus, schedule, type Grade } from '@lib/srs';
 import type { Side } from '@lib/types';
@@ -47,6 +47,7 @@ export default function WorkoutScreen() {
   const [at, setAt] = React.useState(0);
   const [outcome, setOutcome] = React.useState<Grade>();
   const [right, setRight] = React.useState(0);
+  const [missed, setMissed] = React.useState({ all: 0, mine: 0 }); // `mine`: from your games and openings
   const scroll = React.useRef<ScrollView>(null);
   const step = steps[at];
 
@@ -58,12 +59,20 @@ export default function WorkoutScreen() {
 
   if (!step) {
     const first = steps.filter((s) => !s.again).length;
+    const skipped = first - right - missed.all;
     return (
       <View className="flex-1 justify-center gap-4 p-6">
         <Stack.Screen options={{ title: 'Workout' }} />
         <Text className="text-3xl font-black tracking-tight">{first ? `${right} of ${first} first try` : 'Nothing left to solve'}</Text>
         <Text className="leading-6 text-muted-foreground">
-          {!first ? 'You’ve solved every puzzle here. Your mistakes come back when it’s time.' : right === first ? 'A clean sheet. The next ten are a little harder.' : 'Your own mistakes come back on another day.'}
+          {!first ? 'You’ve solved every puzzle here. Your mistakes come back when it’s time.' : right === first
+              ? 'All of them. That’s a clean sheet.'
+              : [
+                  missed.mine ? `${missed.mine === 1 ? 'The one' : `The ${missed.mine}`} you missed from your own games ${missed.mine === 1 ? 'comes' : 'come'} back in the next few days.` : '',
+                  skipped ? `${skipped} skipped, still waiting for you.` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ') || 'You’ve now seen the answer to each one you missed.'}
         </Text>
         {first > 0 && (
           <Button
@@ -71,6 +80,7 @@ export default function WorkoutScreen() {
               setSteps(newWorkout(level));
               setAt(0);
               setRight(0);
+              setMissed({ all: 0, mine: 0 });
             }}>
             <Text>Ten more</Text>
           </Button>
@@ -88,6 +98,7 @@ export default function WorkoutScreen() {
     const { from, puzzle } = step;
     if (grade === 'first-try') setRight((n) => n + 1);
     else {
+      setMissed((m) => ({ all: m.all + 1, mine: m.mine + (from.kind === 'card' || from.kind === 'line' ? 1 : 0) }));
       const more = onceMore(step);
       if (more) setSteps((s) => [...s, more]);
     }
@@ -178,5 +189,5 @@ function after({ from }: WorkoutStep, beginner: boolean): string {
   }
   if (from.kind === 'card') return getDeck().find((c) => c.id === from.id)?.note ?? 'That’s the move to remember.';
   if (from.kind === 'easy') return EASY_SETS[from.key as EasySet].tip;
-  return `${THEMES[from.key as Theme].topic}. ${THEMES[from.key as Theme].principle}`;
+  return SPOT[from.key as Theme];
 }

@@ -38,6 +38,24 @@ export const LICHESS_THEMES: Record<Theme, string[]> = {
   prophylaxis: ["defensiveMove"],
 };
 
+/** What a puzzle on each theme was about, and how to spot the next one: said once it's solved. */
+export const SPOT: Record<Theme, string> = {
+  "loose-piece": "A loose piece: nothing protected it, or it had nowhere to go. Look for those first.",
+  fork: "A fork: one move, two targets. Look for a square where your piece hits both.",
+  pin: "A pin: a piece can’t leave, because of what stands behind it. Attack it again, or take what it no longer protects.",
+  skewer: "Two pieces on one line. Attack through the first to reach the second.",
+  "back-rank": "A back-rank mate: the king couldn’t leave the last row. Look for it whenever pawns or pieces shut him in.",
+  "king-attack": "An attack on the king. Look at checks and captures near him first, even ones that cost you something.",
+  "missed-tactic": "A forcing move. It opens a line for the piece behind it, or drags one of theirs to the wrong square.",
+  "bad-trade": "Don’t take back at once. A move in between, or taking the piece that protects, can win more.",
+  "king-safety": "An open king. With little cover around him, a check can win something elsewhere.",
+  pawns: "A pawn near the last row. Before anything else, see whether it can get there.",
+  activity: "Not the obvious move. One that makes room, or a quiet one, can leave them without a good answer.",
+  development: "An opening trick. Look for targets every move: a piece nobody protects, or a king still in the middle.",
+  "endgame-king": "An ending. Count the moves, and see who has to give way.",
+  prophylaxis: "Defence. Find what they threaten first, then the move that stops it.",
+};
+
 const play = (c: Chess, uci: string) => c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
 
 /** A Lichess puzzle: its FEN is before the opponent's move, the first of `moves`. */
