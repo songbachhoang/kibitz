@@ -54,7 +54,7 @@
           }
         ]
       },
-      "buildNumber": "26"
+      "buildNumber": "27"
     },
     "android": {
       "adaptiveIcon": {
@@ -94,6 +94,25 @@
       "expo-asset",
       "./plugins/with-pod-deployment-target",
       "./plugins/with-scene-lifecycle",
+      "./plugins/with-share-extension",
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": true,
+            "extensionBundleIdentifier": "app.matewise.ios.share",
+            "appGroupId": "group.app.matewise.ios",
+            "activationRule": {
+              "supportsText": true,
+              "supportsWebUrlWithMaxCount": 1
+            }
+          },
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": ["text/plain"]
+          }
+        }
+      ],
       "expo-background-task",
       [
         "expo-notifications",

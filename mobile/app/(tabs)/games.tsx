@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { UsernameForm } from '@/components/username-form';
+import { APP_NAME } from '@/lib/brand';
 import { hasUsername, SITES, syncGames, useAccount, useMyGames, useSyncState } from '@/lib/my-games';
 import { SAMPLE_REVIEW } from '@/lib/sample-game';
 import { THEME } from '@/lib/theme';
@@ -120,11 +121,16 @@ function YourGames() {
         )
       }
       ListFooterComponent={
-        __DEV__ ? (
-          <Button variant="link" className="mt-6" onPress={() => router.push('/engine-check')}>
-            <Text className="text-muted-foreground">Engine check (dev)</Text>
-          </Button>
-        ) : null
+        <View className="gap-2 pt-4">
+          <Text className="text-center text-sm leading-5 text-muted-foreground">
+            Any other game: open it on Chess.com or Lichess, tap Share and pick {APP_NAME}.
+          </Text>
+          {__DEV__ && (
+            <Button variant="link" onPress={() => router.push('/engine-check')}>
+              <Text className="text-muted-foreground">Engine check (dev)</Text>
+            </Button>
+          )}
+        </View>
       }
     />
   );

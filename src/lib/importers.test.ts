@@ -4,6 +4,8 @@ import {
   fetchBetween,
   fetchChesscom,
   fetchLichess,
+  fetchLichessGame,
+  findChesscomGame,
   findPlayer,
   ImportError,
   parseChesscomMonth,
@@ -11,6 +13,7 @@ import {
   resetRateLimits,
   resultFor,
   userSide,
+  type ChesscomGame,
   type Fetch,
 } from "./importers";
 import { is960 } from "./chess960";
@@ -55,6 +58,12 @@ describe("Chess.com", () => {
     ]);
     expect(games.map((g) => g.variant)).toEqual([undefined, undefined, undefined, "chess960"]);
     expect(games.every((g) => g.endTime > 1.7e12)).toBe(true);
+  });
+
+  it("names the opening without the moves after it", () => {
+    const opening = (eco: string) => parseChesscomMonth({ games: [{ ...(month as never as { games: ChesscomGame[] }).games[0], rules: "chess", eco: `https://www.chess.com/openings/${eco}` }] })[0].opening;
+    expect(opening("Pirc-Defense-Main-Line...5.f3-O-O-6.Qd2-e5")).toBe("Pirc Defense Main Line");
+    expect(opening("Italian-Game-3...Bc5-4.O-O")).toBe("Italian Game");
   });
 
   it("reads players, ratings, result and opening", () => {
@@ -215,6 +224,90 @@ describe("findPlayer", () => {
   it("refuses a closed account", async () => {
     const { f } = fakeFetch({ "https://lichess.org/api/user/gone": { body: { username: "gone", disabled: true } } });
     await expect(findPlayer("lichess", "gone", { fetch: f })).rejects.toThrow("closed");
+  });
+});
+
+describe("one Lichess game from its link", () => {
+  const first = JSON.parse(lichessText.split("\n")[0]);
+  const get = (over: object) => fetchLichessGame("L07dBpjM", { fetch: fakeFetch({ "https://lichess.org/game/export/L07dBpjM": { body: { ...first, ...over } } }).f });
+
+  it("reads a finished game", async () => {
+    expect(await get({})).toMatchObject({ id: "lichess-L07dBpjM", source: "lichess" });
+  });
+  it("says when it can't be read", async () => {
+    await expect(get({ status: "started" })).rejects.toThrow("still being played");
+    await expect(get({ variant: "atomic" })).rejects.toThrow("another kind");
+    await expect(get({ pgn: '[Event "x"]\n\n 0-1' })).rejects.toThrow("no moves");
+    await expect(fetchLichessGame("nothere1", { fetch: fakeFetch({}).f })).rejects.toThrow("doesn't exist");
+  });
+});
+
+describe("one Chess.com game from its link", () => {
+  const PGN = "1. e4 e5 2. Nf3 *";
+  const base = "https://api.chess.com/pub/player/anna/games";
+  const game = (type: string, id: number, over = {}) => ({
+    url: `https://www.chess.com/game/${type}/${id}`, pgn: PGN, end_time: 1, rules: "chess",
+    white: { username: "anna", result: "win" }, black: { username: "ben", result: "resigned" }, ...over,
+  });
+  /** 60 months from January 2022. Month m has live games 1000m, 1000m+10 … 1000m+90 and one daily. */
+  const site = (change: (months: ReturnType<typeof game>[][]) => void = () => undefined) => {
+    const months = Array.from({ length: 60 }, (_, m) => [...Array.from({ length: 10 }, (_, k) => game("live", 1000 * (m + 1) + 10 * k)), game("daily", 500 + m)]);
+    change(months);
+    const url = (m: number) => `${base}/${2022 + Math.floor(m / 12)}/${String((m % 12) + 1).padStart(2, "0")}`;
+    const routes = Object.fromEntries(months.map((games, m) => [url(m), { body: { games } as unknown }]));
+    return fakeFetch({ [`${base}/archives`]: { body: { archives: months.map((_, m) => url(m)) } }, ...routes });
+  };
+  const find = (s: ReturnType<typeof site>, id: string | number, type: "live" | "daily" = "live") => findChesscomGame("Anna", { type, id: String(id) }, { fetch: s.f });
+
+  it("finds any live game, in few requests", async () => {
+    for (let m = 0; m < 60; m++) {
+      const s = site();
+      expect((await find(s, 1000 * (m + 1) + 50))?.id).toBe(`chesscom-live-${1000 * (m + 1) + 50}`);
+      expect(s.calls.length).toBeLessThanOrEqual(11);
+    }
+  });
+
+  it("still finds it with empty months, and when it's filed a month late", async () => {
+    for (let m = 0; m < 60; m++) {
+      const id = 1000 * (m + 1) + 95;
+      const s = site((months) => {
+        months.forEach((_, i) => i % 3 === 1 && i !== m && (months[i] = [game("daily", 7000 + i)]));
+        months[Math.min(59, m + 1)].push(game("live", id));
+      });
+      expect((await find(s, id))?.id, `month ${m}`).toBe(`chesscom-live-${id}`);
+    }
+  });
+
+  it("finds a daily game, also one that ended months after it started", async () => {
+    for (const m of [0, 20, 51, 59]) expect((await find(site(), 500 + m, "daily"))?.id).toBe(`chesscom-daily-${500 + m}`);
+    const late = site((months) => months.forEach((_, i) => (months[i] = [game("daily", 10 * i), ...(i === 25 ? [game("daily", 205)] : [])])));
+    expect((await find(late, 205, "daily"))?.id).toBe("chesscom-daily-205");
+  });
+
+  it("goes past a month that's listed but gone", async () => {
+    const s = site();
+    const gone: Fetch = async (url, init) => (/\/2024\/0[5-8]$/.test(url) ? { ok: false, status: 404, json: async () => ({}), text: async () => "" } : s.f(url, init));
+    expect((await findChesscomGame("anna", { type: "live", id: "3050" }, { fetch: gone }))?.id).toBe("chesscom-live-3050");
+  });
+
+  it("goes straight to the month a uuid was made in", async () => {
+    // Made on 1 December 2026 by its own clock.
+    const uuid = "804c837c-ed98-11f1-961a-f1d1c101000b";
+    const s = site((months) => months[59].push(game("live", 77, { uuid })));
+    expect((await find(s, uuid))?.id).toBe("chesscom-live-77");
+    expect(s.calls).toHaveLength(2);
+  });
+
+  it("says so when the player has no such game, or it isn't one we read", async () => {
+    expect(await find(site(), 30_055)).toBeUndefined();
+    expect(await find(site(), 551)).toBeUndefined(); // a daily game's number in a link to a live one
+    await expect(find(site((m) => m[59].push(game("live", 60_095, { rules: "crazyhouse" }))), 60_095)).rejects.toThrow("another kind");
+    await expect(findChesscomGame("nobody", { type: "live", id: "1" }, { fetch: site().f })).rejects.toThrow('No Chess.com player called "nobody".');
+  });
+
+  it("copes with a player who has no games", async () => {
+    const { f } = fakeFetch({ [`${base}/archives`]: { body: { archives: [] } } });
+    expect(await findChesscomGame("anna", { type: "live", id: "5" }, { fetch: f })).toBeUndefined();
   });
 });
 

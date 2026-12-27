@@ -75,6 +75,8 @@ export function resetRateLimits() {
   pausedUntil.lichess = 0;
 }
 
+const OTHER_KIND = "Matewise reads ordinary chess and Chess960. That game is another kind, or has no moves.";
+
 /** Lost on time or left before the first move: nothing to look at. */
 const hasMoves = (pgn: string) => /(^|\n)\s*\d+\.\s*[^\s]/.test(pgn);
 
@@ -83,6 +85,7 @@ const hasMoves = (pgn: string) => /(^|\n)\s*\d+\.\s*[^\s]/.test(pgn);
 type ChesscomPlayer = { username: string; rating?: number; result: string };
 export type ChesscomGame = {
   url: string;
+  uuid?: string;
   pgn?: string;
   end_time: number;
   time_class?: string;
@@ -108,7 +111,7 @@ function openingFromEcoUrl(eco?: string) {
   if (!eco) return undefined;
   const slug = eco.split("/openings/")[1];
   if (!slug) return undefined;
-  return slug.replace(/-with-.*$/, "").replace(/-\d.*$/, "").replace(/-/g, " ");
+  return slug.replace(/-with-.*$/, "").replace(/[-.]+\d.*$/, "").replace(/-/g, " ");
 }
 
 /** One month's archive (oldest first, as served) → its games of chess and Chess960, newest first. */
@@ -152,6 +155,92 @@ export async function fetchChesscom(username: string, opts: FetchOptions = {}): 
     if (since && monthStart(url) <= since) break;
   }
   return games.slice(0, max);
+}
+
+/** Which game a Chess.com link is about: its number, or the uuid its PGN gives. */
+export type ChesscomRef = { type: "live" | "daily"; id: string };
+
+/** A daily game is filed under the month it ended in, which can be this many after it got its number. */
+const DAILY_MONTHS = 6;
+
+/** When a uuid (version 1) was made, in ms: the start of its game. */
+function uuidTime(id: string) {
+  const u = /^([0-9a-f]{8})-([0-9a-f]{4})-1([0-9a-f]{3})-/i.exec(id);
+  return u ? Number((BigInt(`0x${u[3]}${u[2]}${u[1]}`) - BigInt("0x01b21dd213814000")) / BigInt(10_000)) : undefined;
+}
+
+/**
+ * One game among a player's, from its link. Chess.com has no address for a single game, only a player's
+ * months. Game numbers rise with time, near enough: the search halves the months, then looks at the ones
+ * next to where it lands. Undefined when the player has no such game.
+ */
+export async function findChesscomGame(username: string, ref: ChesscomRef, opts: FetchOptions = {}): Promise<GameMeta | undefined> {
+  checkUsername(username);
+  const failed = (status: number) => new ImportError(502, `Chess.com answered ${status}. Try again in a minute.`);
+  const res = await get("chesscom", `https://api.chess.com/pub/player/${username.toLowerCase()}/games/archives`, "application/json", opts);
+  if (res.status === 404) throw new ImportError(404, `No Chess.com player called "${username}".`);
+  if (!res.ok) throw failed(res.status);
+  const { archives = [] } = (await res.json()) as { archives?: string[] };
+
+  const number = /^\d+$/.test(ref.id) ? Number(ref.id) : undefined;
+  const numberOf = (g: ChesscomGame) => Number(g.url.split("/").pop());
+  const months = new Map<number, ChesscomGame[]>();
+  let found: ChesscomGame | undefined;
+  /** Fetches a month once; true when the game is in it. */
+  const look = async (i: number) => {
+    if (found || i < 0 || i >= archives.length) return !!found;
+    if (!months.has(i)) {
+      const r = await get("chesscom", archives[i], "application/json", opts);
+      if (!r.ok && r.status !== 404) throw failed(r.status); // some very old months are listed but gone
+      months.set(i, r.ok ? (((await r.json()) as { games?: ChesscomGame[] }).games ?? []) : []);
+    }
+    found = months.get(i)!.find((g) => (number === undefined ? g.uuid?.toLowerCase() === ref.id.toLowerCase() : chesscomId(g.url) === `chesscom-${ref.type}-${number}`));
+    return !!found;
+  };
+  /** The number in the middle of a month's games of this type: a few stray ones don't move it. */
+  const middle = (i: number) => {
+    const all = (months.get(i) ?? []).filter((g) => g.url.includes(`/${ref.type}/`)).map(numberOf).sort((a, b) => a - b);
+    return all.length ? all[all.length >> 1] : undefined;
+  };
+
+  const last = archives.length - 1;
+  const started = number === undefined ? uuidTime(ref.id) : undefined;
+  if (started !== undefined) {
+    const from = archives.findIndex((u) => nextMonth(u) > started);
+    const until = ref.type === "live" ? from + 1 : last;
+    for (let i = from; from >= 0 && i <= until && !(await look(i)); i++);
+  } else if (number !== undefined && !(await look(last))) {
+    // The last month whose middle number isn't past this one, or one next to it.
+    let lo = 0;
+    let hi = last;
+    while (lo < hi && !found) {
+      const half = (lo + hi + 1) >> 1;
+      const order = Array.from({ length: hi - lo }, (_, k) => lo + 1 + k).sort((a, b) => Math.abs(a - half) - Math.abs(b - half));
+      let at: number | undefined;
+      // A month without games of this type says nothing: go by the nearest one that does.
+      for (const i of order) {
+        if ((await look(i)) || middle(i) !== undefined) {
+          at = i;
+          break;
+        }
+      }
+      if (at === undefined || found) break;
+      if (middle(at)! <= number) lo = at;
+      else hi = at - 1;
+    }
+    const after = ref.type === "daily" ? DAILY_MONTHS : 2;
+    for (const i of [lo, lo + 1, lo - 1, ...Array.from({ length: after - 1 }, (_, k) => lo + 2 + k)]) if (await look(i)) break;
+  }
+  if (!found) return undefined;
+  const [game] = parseChesscomMonth({ games: [found] });
+  if (!game) throw new ImportError(422, OTHER_KIND);
+  return game;
+}
+
+/** ".../games/2026/12" → 1 Jan 2027 (UTC): when the month is over. */
+function nextMonth(url: string) {
+  const [y, m] = url.split("/").slice(-2).map(Number);
+  return Date.UTC(y, m, 1);
 }
 
 /** ".../games/2026/12" → 1 Dec 2026 (UTC), so the new-games check never walks back past `since`. */
@@ -260,7 +349,10 @@ export async function fetchLichessGame(id: string, opts: FetchOptions = {}): Pro
   const res = await get("lichess", `https://lichess.org/game/export/${id}?pgnInJson=true&opening=true`, "application/json", opts);
   if (res.status === 404) throw new ImportError(404, "That Lichess game doesn't exist.");
   if (!res.ok) throw new ImportError(502, `Lichess answered ${res.status}. Try again in a minute.`);
-  return lichessMeta((await res.json()) as LichessGame);
+  const game = (await res.json()) as LichessGame;
+  if (["created", "started"].includes(game.status ?? "")) throw new ImportError(422, "That game is still being played. Share it again when it’s over.");
+  if (!["standard", "chess960", "fromPosition"].includes(game.variant ?? "standard") || !hasMoves(game.pgn)) throw new ImportError(422, OTHER_KIND);
+  return lichessMeta(game);
 }
 
 /**

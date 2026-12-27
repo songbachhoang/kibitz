@@ -9,6 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { getLive, isSaved, keepBoard, openBoard, saveBoard, setLive, type OpenBoard } from '@/lib/board';
+import { APP_NAME } from '@/lib/brand';
 import { useLive } from '@/lib/live';
 import { BOARD_COLORS } from '@/lib/theme';
 import { CANCELABLE, cn } from '@/lib/utils';
@@ -440,7 +441,7 @@ function Paste({ input, onLoad, onCancel }: { input: React.Ref<TextInput>; onLoa
       <Text className="text-2xl font-black tracking-tight" accessibilityRole="header">
         Paste a game or a position
       </Text>
-      <Text className="text-sm text-muted-foreground">On Chess.com and Lichess it’s in the share menu, as PGN (the whole game) or FEN (one position).</Text>
+      <Text className="text-sm text-muted-foreground">On Chess.com and Lichess it’s in the share menu, as PGN (the whole game) or FEN (one position). Or pick {APP_NAME} in that menu to open it right away.</Text>
       <Input
         ref={input}
         // Uncontrolled, like the username fields: a busy JS thread would write old text back.

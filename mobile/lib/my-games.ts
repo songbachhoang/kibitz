@@ -3,6 +3,7 @@ import { ACCURACY_VERSION, refreshAccuracy, refreshNotes, reviewGame } from '@li
 import { joinIdentity, switches, type Identity, type SavedGame } from '@lib/backup';
 import { fetchGames, resultFor, SITE_NAME, userSide, type Site, type Usernames } from '@lib/importers';
 import { levelFromGames, settleLevel, type Level } from '@lib/levels';
+import { pgnUuid, siteGameId } from '@lib/pgn';
 import { joinLines, sameMainLine } from '@lib/tree';
 import type { GameMeta, Review, Side } from '@lib/types';
 import Storage from 'expo-sqlite/kv-store';
@@ -151,15 +152,16 @@ export const isGuest = (id: string) => isSample(id) && !SAMPLE_GAMES.some((g) =>
 
 /**
  * Opens a game from a link. One that's in your games is that one; any other stays out of them until you
- * save it, like a sample game. Your side is known when you're one of its players.
+ * save it, like a sample game. Your side is known when you're one of its players. `maybeYours`: it could
+ * be your own game under a name the app doesn't know, so once it's saved the review asks who you were.
  */
-export function openGuest(meta: GameMeta): MyGame {
+export function openGuest(meta: GameMeta, maybeYours = false): MyGame {
   const mine = getGame(meta.id);
   if (mine) return mine;
   const at = SAMPLES.findIndex((g) => g.id === meta.id);
   if (at >= 0 && !isGuest(meta.id)) return SAMPLES[at]; // someone shared a sample game
   const side = userSide(meta, getAccount());
-  const guest: MyGame = { ...meta, shared: true, side, outcome: side && resultFor(meta.result, side), reviewed: false };
+  const guest: MyGame = { ...meta, ...(!maybeYours && { shared: true }), side, outcome: side && resultFor(meta.result, side), reviewed: false };
   if (at >= 0) SAMPLES[at] = guest;
   else SAMPLES.push(guest);
   return guest;
@@ -226,11 +228,26 @@ export async function refreshOldAccuracy() {
   if (old.length) changed();
 }
 
-/** Adds games not saved yet; returns the ones that were new. */
+/**
+ * Adds games not saved yet; returns the ones that were new. One that came as Chess.com's PGN is saved under
+ * its uuid: when the import brings it, it keeps that id (its review and cards go by it) and gets the rest.
+ */
 export function addGames(list: GameMeta[]): GameMeta[] {
   const added: GameMeta[] = [];
+  let matched = false;
   db.withTransactionSync(() => {
+    const byUuid = new Map(db.getAllSync<{ id: string }>("SELECT id FROM games WHERE id GLOB 'chesscom-*-*-*-*-*-*'").map((r) => [r.id.split('-').slice(2).join('-'), r.id]));
     for (const g of list) {
+      const same = byUuid.size && g.source === 'chesscom' ? byUuid.get(pgnUuid(g.pgn) ?? '') : undefined;
+      if (same && same !== g.id) {
+        const row = db.getFirstSync<{ meta: string }>('SELECT meta FROM games WHERE id = ?', same)!;
+        const here = JSON.parse(row.meta) as GameMeta;
+        if (siteGameId(here) === g.id && !here.shared) continue;
+        // Its moves stay as they are: they can have side lines by now.
+        db.runSync('UPDATE games SET meta = ?, end_time = ? WHERE id = ?', JSON.stringify({ ...g, id: same, pgn: here.pgn }), g.endTime, same);
+        matched = true;
+        continue;
+      }
       const r = db.runSync(
         'INSERT OR IGNORE INTO games (id, source, end_time, meta, added) VALUES (?, ?, ?, ?, ?)',
         g.id,
@@ -242,7 +259,7 @@ export function addGames(list: GameMeta[]): GameMeta[] {
       if (r.changes) added.push(g);
     }
   });
-  if (added.length) changed();
+  if (added.length || matched) changed();
   return added;
 }
 
@@ -414,8 +431,9 @@ async function doSync({ force = false }): Promise<SyncResult> {
     if (!name) continue;
     const last = a.lastSync?.[site];
     if (!force && last && Date.now() - last < REFRESH_EVERY_MS) continue;
-    // Yours only: a friend's newer game, saved from a link or pasted, must not hide the ones before it.
-    const newest = listGames().find((g) => g.source === site && g.side)?.endTime;
+    // Yours, and fetched: a friend's newer game, or one of yours you shared with the app, must not hide the
+    // ones before it.
+    const newest = listGames().find((g) => g.source === site && g.side && !g.shared)?.endTime;
     try {
       const got = await fetchGames(site, name, { since: newest });
       if (getAccount()[site] !== name) continue; // the username changed while this was in flight
