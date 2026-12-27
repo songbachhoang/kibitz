@@ -660,7 +660,7 @@ Monthly report and weekly plan; iOS/Android app with a share extension.
         what's behind first. It's in the backup file.
       - "Your December is ready" at 9:00 on the 1st, only for people with reminders on.
       - Not seen yet: the notification arriving on a real phone (first chance 1 January 2027), and Android.
-- [ ] **Share a game into Matewise** (built 2026-12-26, build 27; waiting for the merge). Matewise is in the share
+- [x] **Share a game into Matewise** (merged 2026-12-27, PR #44; TestFlight build 27). Matewise is in the share
       sheet for links and text, with `expo-sharing`'s share extension rather than expo-share-intent.
       - Reads (`src/lib/incoming.ts`): a Chess.com or Lichess link, a PGN, a position (FEN), our own links. Your own
         game goes straight to its review; anyone else's opens on the board first, to save or review.
