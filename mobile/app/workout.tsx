@@ -3,7 +3,6 @@ import { COLOR } from '@/components/line-ui';
 import { PuzzleBoard } from '@/components/puzzle-board';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { markDone } from '@/lib/activity';
 import { useLevel } from '@/lib/level';
 import { keepLineMiss, practiceNow } from '@/lib/lines';
 import { EASY_LIST, THEME_LIST } from '@/lib/lists';
@@ -100,7 +99,6 @@ export default function WorkoutScreen() {
       if (from.kind === 'easy') recordEasy(from.key as EasySet, puzzle.id, grade === 'first-try');
       else recordPractice(from.key as Theme, puzzle.id, grade === 'first-try');
     }
-    markDone('workout');
   }
 
   const line = step.from.kind === 'line' ? step.from.item : undefined;
