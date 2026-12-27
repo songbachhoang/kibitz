@@ -642,7 +642,7 @@ Still to do in this phase:
 25 endgames against the Lichess tablebase API; repertoire from your games on spaced repetition;
 "you left your line here" in reviews.
 
-- [ ] **Your openings** (approved by Bach 2026-12-27, "Yes, build it"; built on branch `your-openings`. Plan with samples:
+- [x] **Your openings** (approved by Bach 2026-12-27, "Yes, build it"; merged 2026-12-27, PR #45. Plan with samples:
       https://claude.ai/artifact/L4JAGD84ci3xERMEvRkmrX). Your lines come from your own games; the page leads with the
       opening mistake you repeat, then practice against the replies you really meet, then a note in reviews.
       - Bach's picks: it takes the Opening trainer's place on Train (the long lines stay one tap further in), and you
@@ -693,8 +693,8 @@ Monthly report and weekly plan; iOS/Android app with a share extension.
 
 ### Next, ranked 2026-12-27 (Bach: "review, look for improvement, look at backlog, find opportunity from the market")
 
-Status 2026-12-27: Your openings and items 1 to 7 are built and wait for Bach's merge, as eight stacked pull requests
-(#45 to #52, in that order). All of them are in TestFlight build 30 (1.0.1). Checked in the iPhone simulator and on the
+Status 2026-12-27: Your openings and items 1 to 7 are merged (PRs #45 to #52). `main` is the same code as TestFlight
+build 30 (1.0.1). They are not in the 1.0.1 with Apple (build 22), so they go out as 1.0.2 when Bach says so. Checked in the iPhone simulator and on the
 Android 14 emulator; not yet on a real phone.
 
 What the market says, from eight pages (App Store listings and reviews, review write-ups; few reviews each, so a hint
@@ -702,27 +702,27 @@ rather than proof): game review behind a paywall or a daily limit is the most co
 a move is wrong. Rivals charge $3 to $10 a month for puzzles from your own mistakes, a weekly report and opening checks,
 which Matewise has for free.
 
-1. **The clock in reviews** (built on branch `clock-notes`). Both sites write the clock time after every move, and nothing here used it.
+1. **The clock in reviews** (merged, PR #46). Both sites write the clock time after every move, and nothing here used it.
    A mistake says "You played this in 2 seconds, with 2:31 on your clock" or "You had 12 seconds left here", and the
    review's summary says so when most mistakes share that cause.
-2. **Review your newest games in one go** (built on branch `review-all`). Asked for in a rival's reviews ("analyze all button"). Ten
+2. **Review your newest games in one go** (merged, PR #47). Asked for in a rival's reviews ("analyze all button"). Ten
    at a time from the Games tab, about ten seconds each.
-3. **Mixed workout** (built on branch `workout`). Asked for in a rival's reviews ("infinite mixed workout"). Ten positions
+3. **Mixed workout** (merged, PR #48). Asked for in a rival's reviews ("infinite mixed workout"). Ten positions
    from your due mistakes, your openings and puzzles, weak theme first, with nothing said about what to look for. Each
    counts where it came from, and what you miss comes round once more at the end.
-4. **A reason for every mistake** (built on branch `reasons`). The second most common complaint above, and it was true
+4. **A reason for every mistake** (merged, PR #49). The second most common complaint above, and it was true
    here too: in 20 club games, 40 of 146 mistakes and blunders only said "Stockfish prefers X". Now 5 do. The note says
    what the better move guards, attacks, threatens or trades, or what the reply gets, always checked on the board.
    Players just starting get it in plain words. Saved reviews rebuild their notes by themselves.
-5. **Any game you review counts for today** (built on branch `polish`): Today's 3 ticks its review whichever game you
+5. **Any game you review counts for today** (merged, PR #50): Today's 3 ticks its review whichever game you
    open, and the counters on You say what they count.
-6. **Blunder check** (built on branch `blunder-check`). Three rivals added one this year (Chessalyz, Aimchess, Chessigma);
+6. **Blunder check** (merged, PR #51). Three rivals added one this year (Chessalyz, Aimchess, Chessigma);
    Matewise had nothing for the look before you let go of a piece. Two moves from a real game, one of them loses
    something: pick the safe one, then the board plays what the other runs into and the note says it in words. Your own
    reviewed games come first, then a bundled set from Lichess puzzles (each starts with a real blunder; Stockfish found
    the safe move, `scripts/make-blunder-check.mts`). Players just starting get the ones lost on the next move. A missed
    one comes back from the next day on, and results are in the backup file.
-7. **Every puzzle explains its own answer** (built on branch `puzzle-notes`). After a puzzle, the practice themes, the easy
+7. **Every puzzle explains its own answer** (merged, PR #52). After a puzzle, the practice themes, the easy
    sets and the workout showed one of 17 stock sentences, sometimes about another idea than the puzzle's. Now the note
    is read off the solution (`src/lib/puzzle-notes.ts`): who protects the piece that mates and what blocks the king, what
    a fork hits and which piece falls, whose guard was taken away. More than four in five of the 680 bundled puzzles get one;
