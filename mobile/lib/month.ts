@@ -23,6 +23,7 @@ import {
   type MonthReport,
   type ReportMoment,
 } from '@lib/report';
+import { siteGameId } from '@lib/pgn';
 import { nobodys } from '@lib/tree';
 import Storage from 'expo-sqlite/kv-store';
 import * as React from 'react';
@@ -140,6 +141,9 @@ async function make(month: Month, beginner: boolean, from: string, saved: Saved 
     if (review) digests.push(digest(g.id, g.endTime, g.side!, review));
   }
 
+  // A game that came as a PGN first has an id of its own; the report goes by that one.
+  const own = new Map(mine.filter((g) => siteGameId(g) !== g.id).map((g) => [siteGameId(g), g.id]));
+  if (own.size) online = online.map((g) => (own.has(g.id) ? { ...g, id: own.get(g.id)! } : g));
   const ids = new Set(online.map((g) => g.id));
   const games = [...online, ...mine.filter((g) => g.side && !nobodys(g) && !ids.has(g.id) && monthOf(g.endTime) === month).map((g) => monthGame(g, g.side!))];
   const report = buildReport({ month, beginner, games, digests, days: getDays() });

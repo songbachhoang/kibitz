@@ -141,7 +141,7 @@ export function packGame(game: GameMeta, at: LinkSpot = {}): string {
   const { tree } = fromPgn(game.pgn);
   const moves = mainLine(tree);
   const start = tree.start === START_FEN ? undefined : tree.start;
-  const site = SITES.findIndex((s) => s && game.id.startsWith(s));
+  const site = SITES.findIndex((s) => s && game.id.startsWith(s) && /^[A-Za-z0-9]+$/.test(game.id.slice(s.length)));
   const w = writer();
   w.num(VERSION);
   w.num(index(RESULTS, game.result) + 4 * index(SIDES, at.side) + 12 * (start ? 1 : 0) + 24 * Math.max(0, site) + 96 * (at.find ? 1 : 0));

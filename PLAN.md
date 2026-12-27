@@ -389,8 +389,8 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
   - opening the app from a tapped notification on iPhone (simulator lock-screen taps didn't register; works on Android);
   - the background check for new games on Android: registered there, but not yet seen finding a game;
   - typing in the username boxes lags while the engine loads at launch;
-  - the tab bar from the native plan comes with a phone Progress screen;
-  - share-in (expo-share-intent).
+  - the tab bar from the native plan comes with a phone Progress screen.
+  - share-in: built 2026-12-26, see Weeks 11–15.
 - Dev note: React Native 0.85 is prebuilt, so `RCT_METRO_PORT` is ignored. To load the bundle from
   another Metro port in the simulator, run
   `xcrun simctl spawn <device> defaults write app.matewise.ios RCT_jsLocation "localhost:<port>"`.
@@ -660,6 +660,21 @@ Monthly report and weekly plan; iOS/Android app with a share extension.
         what's behind first. It's in the backup file.
       - "Your December is ready" at 9:00 on the 1st, only for people with reminders on.
       - Not seen yet: the notification arriving on a real phone (first chance 1 January 2027), and Android.
+- [ ] **Share a game into Matewise** (built 2026-12-26, build 27; waiting for the merge). Matewise is in the share
+      sheet for links and text, with `expo-sharing`'s share extension rather than expo-share-intent.
+      - Reads (`src/lib/incoming.ts`): a Chess.com or Lichess link, a PGN, a position (FEN), our own links. Your own
+        game goes straight to its review; anyone else's opens on the board first, to save or review.
+      - Chess.com has no public address for a single game, only a player's months. The app looks through yours and
+        any player the message names (by halving, 12 requests at most in the live check), then asks "Who played
+        this game?".
+      - A PGN from Chess.com has a different id from the imported game. The next sync matches the two, so there's
+        one copy. A game against a bot only comes as a PGN.
+      - Checked in the iPhone simulator, from Safari's share sheet and by handing the app the same data.
+      - Checked on the Android 14 emulator 2026-12-27: links, PGN, position, friend links, the username question and a
+        review, handed over as Android apps do.
+      - iPhone signing needs the App Group `group.app.matewise.ios` (made on Apple's developer website 2026-12-27) on
+        both `app.matewise.ios` and `app.matewise.ios.share`.
+      - Not checked: the share buttons in the Chess.com and Lichess apps themselves (need a real phone).
 
 ## How to run
 

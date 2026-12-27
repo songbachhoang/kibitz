@@ -1,27 +1,23 @@
-import Chessboard, { type ChessboardRef } from '@/components/chess-board';
-import { Footer } from '@/components/game-ui';
+import Chessboard from '@/components/chess-board';
+import { LookAtIt, Next, useBoardSize } from '@/components/look-at-game';
 import { PuzzleBoard } from '@/components/puzzle-board';
-import { SaveGuest } from '@/components/save-guest';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { createNativeEngine } from '@/engine/native-engine';
-import { openGuest, type MyGame, useGame } from '@/lib/my-games';
+import { openGuest, type MyGame } from '@/lib/my-games';
 import { tellFrom } from '@/lib/replay';
 import { BOARD_COLORS } from '@/lib/theme';
 import { uciToSan } from '@lib/analysis';
-import { variantName } from '@lib/chess960';
 import { parseGame, pliesBefore } from '@lib/pgn';
 import type { Puzzle } from '@lib/practice';
-import { findPuzzle, whoWon } from '@lib/share';
+import { findPuzzle } from '@lib/share';
 import { unpackGame, type Shared } from '@lib/share-link';
 import type { Grade } from '@lib/srs';
 import { plyLabel } from '@lib/traps';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import * as React from 'react';
-import { ActivityIndicator, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 
 // A game someone sent as a link. It opens on the board, or on the move they ask you to find; from there
 // the phone reviews it like any other game. It joins your games only when you save it.
@@ -57,71 +53,7 @@ function Opening({ link }: { link?: string }) {
       </View>
     );
   }
-  return opened.shared.find ? <FindIt {...opened} /> : <LookAtIt {...opened} />;
-}
-
-const useBoardSize = () => Math.floor((useWindowDimensions().width - 32) / 8) * 8;
-
-/** What's left to do with the game, on every screen here. */
-function Next({ game }: { game: MyGame }) {
-  const now = useGame(game.id); // it may have been reviewed since
-  return (
-    <Footer>
-      <SaveGuest id={game.id} className="px-4" />
-      <Button className="flex-1" onPress={() => router.push({ pathname: '/game/[id]', params: { id: game.id } })}>
-        <Text>{now?.reviewed ? 'Open the review' : 'Review this game'}</Text>
-      </Button>
-    </Footer>
-  );
-}
-
-function LookAtIt({ shared, game }: { shared: Shared; game: MyGame }) {
-  const size = useBoardSize();
-  const board = React.useRef<ChessboardRef>(null);
-  const { moves, fens } = React.useMemo(() => parseGame(shared.game.pgn), [shared]);
-  const [ply, setPly] = React.useState(shared.ply || moves.length);
-  const last = moves[ply - 1];
-  React.useEffect(() => {
-    board.current?.resetBoard(fens[ply], { lastMove: last ? { from: last.from, to: last.to } : null });
-  }, [fens, ply, last]);
-  const before = pliesBefore(fens[0]);
-  const count = Math.ceil(moves.length / 2);
-  return (
-    <>
-      <Stack.Screen options={{ title: 'Shared game' }} />
-      <ScrollView contentContainerClassName="gap-4 px-4 pb-6 pt-1" contentInsetAdjustmentBehavior="automatic">
-        <View className="gap-1">
-          <Text className="text-2xl font-black tracking-tight" accessibilityRole="header">
-            {whoWon(shared.game)}
-          </Text>
-          <Text className="text-sm font-semibold text-muted-foreground">
-            {[shared.game.opening ?? variantName(shared.game), count === 1 ? '1 move' : `${count} moves`].filter(Boolean).join(' · ')}
-          </Text>
-        </View>
-        <View className="items-center overflow-hidden rounded-xl">
-          <Chessboard
-            ref={board}
-            boardSize={size}
-            fen={fens[ply]}
-            flipped={(game.side ?? shared.side) === 'b'}
-            colors={BOARD_COLORS}
-            durations={{ move: 140 }}
-            gestureEnabled={false}
-          />
-        </View>
-        <View className="flex-row items-center gap-3">
-          <Button variant="secondary" className="flex-1" disabled={ply === 0} onPress={() => setPly(ply - 1)} accessibilityLabel="Previous move">
-            <Icon as={ChevronLeft} size={26} className="text-foreground" />
-          </Button>
-          <Text className="min-w-20 text-center font-extrabold">{last ? plyLabel(before + ply, last.san) : 'Start'}</Text>
-          <Button variant="secondary" className="flex-1" disabled={ply === moves.length} onPress={() => setPly(ply + 1)} accessibilityLabel="Next move">
-            <Icon as={ChevronRight} size={26} className="text-foreground" />
-          </Button>
-        </View>
-      </ScrollView>
-      <Next game={game} />
-    </>
-  );
+  return opened.shared.find ? <FindIt {...opened} /> : <LookAtIt game={opened.game} ply={opened.shared.ply} from={opened.shared.side} />;
 }
 
 /**
