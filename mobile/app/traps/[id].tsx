@@ -7,13 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { shareTrapClip } from '@/lib/share';
+import { fetchTrapClip, sendTrapClip } from '@/lib/share';
 import { getTraps, recordTrap } from '@/lib/store';
 import { formatEval } from '@lib/analysis';
 import { getOpening } from '@lib/opening-plans';
 import type { Grade } from '@lib/srs';
 import { getTrap, numberedFrom, plyLabel, trapCheck, trapLine, trapPuzzle, TRAPS, type Trap } from '@lib/traps';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Play, Share2 } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
@@ -50,6 +50,15 @@ function TrapLesson({ t }: { t: Trap }) {
   const [asked, setAsked] = React.useState(met); // the puzzle has been shown, and keeps its misses and hint under a clip
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string>();
+  const here = React.useRef(true); // on screen, not left or under another
+  useFocusEffect(
+    React.useCallback(() => {
+      here.current = true;
+      return () => {
+        here.current = false;
+      };
+    }, [])
+  );
   React.useEffect(() => noteOpened('trap', t.id), [t]);
   const puzzle = React.useMemo(() => trapPuzzle(t), [t]);
 
@@ -73,7 +82,8 @@ function TrapLesson({ t }: { t: Trap }) {
     setSending(true);
     setError(undefined);
     try {
-      await shareTrapClip(t.id);
+      const clip = await fetchTrapClip(t.id);
+      if (here.current) await sendTrapClip(clip); // not over another screen, if you've moved on
     } catch (e) {
       setError(e instanceof Error ? e.message : 'That didn’t work. Try again.');
     }
@@ -84,7 +94,7 @@ function TrapLesson({ t }: { t: Trap }) {
     // The next trap you haven't punished yet; once all are done, simply the next one.
     const progress = getTraps();
     const at = TRAPS.findIndex((x) => x.id === t.id);
-    const order = TRAPS.map((_, k) => TRAPS[(at + 1 + k) % TRAPS.length]);
+    const order = [...TRAPS.slice(at + 1), ...TRAPS.slice(0, at)];
     const n = order.find((x) => !progress[x.id]?.found) ?? order[0];
     router.replace(`/traps/${n.id}`);
   }

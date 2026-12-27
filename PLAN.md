@@ -625,13 +625,17 @@ Still to do in this phase:
       too small a mistake by the engine's count: Fried Liver (+1.3), Greco's Italian line (+1.4), 4.Ng5 Nxe4 (+1.5), Damiano
       (Black is already lost before it), Opera game (same), Danish, the h3/Bh5 Légal, Dragon ...Na5. A new test plays
       out every numbered move in the explanations, so "11.Bxf7 is mate" can't ship when it's move 10.
-- [ ] **Short clips of traps** (planned 2026-12-26, waiting for Bach's go-ahead; plan and three sample videos:
-      https://claude.ai/artifact/VqjyaPdVBnuff1CHV63jf2).
+- [ ] **Short clips of traps** (built 2026-12-26, build 26; the videos aren't on the live site yet, so Share clip
+      says it can't fetch them until the next web deploy. Plan: https://claude.ai/artifact/VqjyaPdVBnuff1CHV63jf2).
       - Watch in the app: the trap page's own board plays the lead-in and stops at the mistake, then the puzzle as now;
         after the answer, the whole trap plays through. No video in the app.
       - Share clip: 40 vertical videos (1080x1920, no sound, 11 to 21 s) made ahead on the Mac and hosted on the web site.
-        Measured on all 40: 12 MB in total, 38 s to make, biggest 389 KB.
-      - Two hand-written lines per trap. Still to check: the words against the buttons of Reels, Shorts and TikTok.
+        `npm run clips` makes them (`scripts/make-trap-clips.mts`, about 40 s, 13 MB in all) into `public/clips`; a test
+        fails when a trap or its words change and its video wasn't made again.
+      - Two hand-written lines per trap (`src/lib/trap-clips.ts`). All words sit above the board, clear of where guides
+        put the buttons of Reels, Shorts and TikTok; not yet looked at inside those apps.
+      - To check on a real phone: "Save Video" in the share sheet. The iPhone simulator offers Save to Files, but no
+        Save Video (nor Save Image for our pictures).
 
 ### Weeks 7–10 · Endgames and openings
 25 endgames against the Lichess tablebase API; repertoire from your games on spaced repetition;

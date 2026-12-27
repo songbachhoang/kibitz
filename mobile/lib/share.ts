@@ -37,8 +37,8 @@ export async function sharePicture(card: React.RefObject<View | null>) {
   await Sharing.shareAsync(file.uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Share the picture' });
 }
 
-/** Fetches a trap's video from the site and opens the share sheet with it. They're made by scripts/make-trap-clips.mts. */
-export async function shareTrapClip(id: string) {
+/** A trap's video, fetched from the site. They're made by scripts/make-trap-clips.mts. */
+export async function fetchTrapClip(id: string) {
   const folder = new Directory(Paths.cache, 'clips');
   folder.create({ intermediates: true, idempotent: true });
   const file = new File(folder, `matewise-${id}.mp4`);
@@ -48,8 +48,10 @@ export async function shareTrapClip(id: string) {
   } catch {
     throw new Error('The clip couldn’t be fetched. Check your connection and try again.');
   }
-  await Sharing.shareAsync(file.uri, { mimeType: 'video/mp4', UTI: 'public.mpeg-4', dialogTitle: 'Share the clip' });
+  return file;
 }
+
+export const sendTrapClip = (clip: File) => Sharing.shareAsync(clip.uri, { mimeType: 'video/mp4', UTI: 'public.mpeg-4', dialogTitle: 'Share the clip' });
 
 export const linkTo = (game: GameMeta, at: LinkSpot) => `${WEB_URL}${SHARE_PATH}#${packGame(game, at)}`;
 
