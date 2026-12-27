@@ -34,6 +34,12 @@ describe("plainNote", () => {
     expect(plainNote(knightToD6, false).problem).toMatch(/^Their knight wasn't safe on d6: your bishop can take it\./);
   });
 
+  it("says what the better move does when nothing is lost, only about your own moves", () => {
+    const quiet = at("r2q1rk1/1p4bp/p1n1pnp1/2ppp1B1/4P1NP/2PP4/PP3PP1/RN1Q1RK1 w - - 0 13", "e4d5", { cp: 40, pv: ["b1d2", "d8e8", "g5f6", "g7f6"] }, { cp: -30, pv: ["e6d5", "d1e2", "d8d6", "b1d2"] });
+    expect(plainNote(quiet)).toMatchObject({ topic: "quiet", problem: "Nothing is lost right away, but there was a stronger move.", missed: "The better move guards your pawn on e4." });
+    expect(plainNote(quiet, false).missed).toBe("");
+  });
+
   it("says a piece was already attacked and the move left it there", () => {
     const n = plainNote(
       at("r2qkb1r/1pp4p/p2p2p1/n2p4/4p3/3B1Q2/PPPP1PPP/R1B1K2R w KQkq - 0 13", "e1g1", { cp: -159, pv: ["f3e3", "f8g7"] }, { cp: -993, pv: ["e4f3", "b2b4", "a5c6"] }),

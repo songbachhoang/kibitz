@@ -5,8 +5,9 @@ import { Chess, type Move, type PieceSymbol, type Square } from "chess.js";
 import { forSide, playLine } from "./analysis";
 import { landed } from "./chess960";
 import type { EasySet } from "./easy-sets";
-import { payoff, pieces, type ExplainInput, type Payoff } from "./explain";
+import { newQueen, payoff, pieces, type ExplainInput, type Payoff } from "./explain";
 import { beginnerHabit } from "./levels";
+import { moveFacts } from "./move-facts";
 import type { Theme } from "./positional";
 import { isDefended, motifOf, NAME, VALUE } from "./tactics";
 import type { MoveClass, Review, Side } from "./types";
@@ -73,8 +74,8 @@ function exchange(line: Move[]) {
 
 /** "you've lost your rook", "you've given up your rook and only got a pawn back". */
 function lossWords(p: Payoff, me: Side, v: Voice) {
-  const queened = p.moves.find((m) => m.promotion && m.color !== me);
-  if (queened) return `${v.theirs} pawn has become a ${NAME[queened.promotion!]}`;
+  const queen = newQueen(p, me);
+  if (queen) return `${v.theirs} pawn has become a ${NAME[queen]}`;
   if (!p.lost.length) return `${v.i}'ve come out with less than before`;
   return p.won.length ? `${v.i}'ve given up ${pieces(p.lost, v.mine)} and only got ${pieces(p.won)} back` : `${v.i}'ve lost ${pieces(p.lost, v.mine)}`;
 }
@@ -127,7 +128,16 @@ export function plainNote({ move, before, after, winBefore, winAfter }: ExplainI
   const both = p && m && (m.topic === "missed-mate" || (m.clear === 2 && m.worth >= Math.max(3, -(lost?.balance ?? 0))));
   if (p) return { problem: p.text, missed: both ? m.text : "", topic: p.topic, clear: p.clear };
   if (m) return { problem: "", missed: m.text, topic: m.topic, clear: m.clear };
-  return { problem: quiet(), missed: "", topic: "quiet", clear: 0 };
+  return { problem: quiet(), missed: does(), topic: "quiet", clear: 0 };
+
+  /** What the better move does that this one doesn't, when the board shows it. */
+  function does() {
+    if (!you || !best || best.lan === move.lan) return "";
+    const same = moveFacts(move);
+    const early = Number(move.before.split(" ")[5]) <= 12;
+    const [fact] = moveFacts(best).filter((f) => !same.includes(f) && !/^(holds|attacks the pawn|opens the way)/.test(f) && (early || !/^(brings|takes space)/.test(f)));
+    return fact ? `The better move ${fact}.` : "";
+  }
 
   function problem(): Part | null {
     const first = reply[0];
