@@ -642,14 +642,20 @@ Still to do in this phase:
 25 endgames against the Lichess tablebase API; repertoire from your games on spaced repetition;
 "you left your line here" in reviews.
 
-- [ ] **Your openings** (planned 2026-12-27; waiting for Bach's yes and two decisions. Plan with samples:
+- [ ] **Your openings** (approved by Bach 2026-12-27, "Yes, build it"; built on branch `your-openings`. Plan with samples:
       https://claude.ai/artifact/L4JAGD84ci3xERMEvRkmrX). Your lines come from your own games; the page leads with the
       opening mistake you repeat, then practice against the replies you really meet, then a note in reviews.
+      - Bach's picks: it takes the Opening trainer's place on Train (the long lines stay one tap further in), and you
+        choose the new move yourself, with "Keep" to stop hearing about it.
       - Tried on 43 public players rated 130 to 2065, up to 200 games each: 35 repeat a costly opening move 3+ times
-        (median two such moves). The 25 games the phone loads now are too few (3 to 5 positions met 4+ times; 200
-        games give 19 to 39). Only about 1 game in 20 leaves the player's usual line, and that move can be as good.
-      - Rules: a mistake is a move played 3+ times that loses 7+ points of winning chance; the earliest one first, as
-        later ones often come from it; results are shown, never blamed.
+        (median two such moves). Only about 1 game in 20 leaves the player's usual line, and that move can be as good.
+      - Rules (`src/lib/lines.ts`): a mistake is a move played 3+ times that loses 7+ points of winning chance on a
+        second, deeper look; the earliest one first, as later ones often come from it; results are shown, never blamed.
+        The move to change to is one you've played, else the book's, else Stockfish's, and never one that gives up
+        material while something safe is as good (a master's gambit is no help at 400).
+      - The phone reads up to 200 games of the last three months from the sites once a week, and checks the moves you
+        repeat while Home, Train or the page itself is open. On Home only once a game has been reviewed on the phone,
+        as Stockfish needs about 300 MB.
 
 ### Weeks 11–15 · Long-term plan and mobile
 Monthly report and weekly plan; iOS/Android app with a share extension.
@@ -684,6 +690,23 @@ Monthly report and weekly plan; iOS/Android app with a share extension.
       - iPhone signing needs the App Group `group.app.matewise.ios` (made on Apple's developer website 2026-12-27) on
         both `app.matewise.ios` and `app.matewise.ios.share`.
       - Not checked: the share buttons in the Chess.com and Lichess apps themselves (need a real phone).
+
+### Next, ranked 2026-12-27 (Bach: "review, look for improvement, look at backlog, find opportunity from the market")
+
+What the market says, from eight pages (App Store listings and reviews, review write-ups; few reviews each, so a hint
+rather than proof): game review behind a paywall or a daily limit is the most common complaint; next, not being told why
+a move is wrong. Rivals charge $3 to $10 a month for puzzles from your own mistakes, a weekly report and opening checks,
+which Matewise has for free.
+
+1. **The clock in reviews** (built on branch `clock-notes`). Both sites write the clock time after every move, and nothing here used it.
+   A mistake says "You played this in 2 seconds, with 2:31 on your clock" or "You had 12 seconds left here", and the
+   review's summary says so when most mistakes share that cause.
+2. **Review your newest games in one go** (built on branch `review-all`). Asked for in a rival's reviews ("analyze all button"). Ten
+   at a time from the Games tab, about ten seconds each.
+3. **Mixed workout.** Asked for in a rival's reviews ("infinite mixed workout"). One button: your due mistakes, opening
+   positions and puzzles on your weak themes, shuffled, without picking a school first.
+4. **Several positions at once** (C++ engine): faster reviews, but the riskiest of these. Its own week.
+5. Waiting on others: the 2 GB Lichess data (Bach's OK), Android https links (Play signing key), checks on real phones.
 
 ## How to run
 

@@ -22,6 +22,7 @@ import {
   type LineGame,
   type LineMistake,
   type LinePicks,
+  type LineRuns,
   type OpenSpot,
   type PracticeItem,
   type Spots,
@@ -31,7 +32,7 @@ import { moveLabel } from '@lib/opening-trainer';
 import { siteGameId } from '@lib/pgn';
 import { recordMiss } from '@lib/srs';
 import { nobodys } from '@lib/tree';
-import type { PositionEval } from '@lib/types';
+import type { PositionEval, Side } from '@lib/types';
 import { useFocusEffect } from 'expo-router';
 import Storage from 'expo-sqlite/kv-store';
 import * as React from 'react';
@@ -305,15 +306,17 @@ export const linesNow = () => {
   return s && s.names === namesOf(getAccount()) ? viewOf(s, getLinePicks()) : undefined;
 };
 
+const dueNow = (v: LinesView, runs: LineRuns, within?: { path: string[]; side: Side }) => practiceItems(v.spots, v.evals, v.picks, runs, Date.now(), within);
+
 /** What there is to practise now. */
 export function useDueLines(): PracticeItem[] {
   const { view } = useLines();
   const runs = useLineRuns();
-  return React.useMemo(() => (view ? practiceItems(view.spots, view.evals, view.picks, runs, Date.now()) : []), [view, runs]);
+  return React.useMemo(() => (view ? dueNow(view, runs) : []), [view, runs]);
 }
-export const practiceNow = (within?: { path: string[]; side: 'w' | 'b' }): PracticeItem[] => {
+export const practiceNow = (within?: { path: string[]; side: Side }): PracticeItem[] => {
   const view = linesNow();
-  return view ? practiceItems(view.spots, view.evals, view.picks, getLineRuns(), Date.now(), within) : [];
+  return view ? dueNow(view, getLineRuns(), within) : [];
 };
 
 /** A position you got wrong goes into the review deck for tomorrow, with your other mistakes. */
