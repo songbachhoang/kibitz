@@ -5,7 +5,8 @@ import { useDueLines, useLines } from '@/lib/lines';
 import { BASIC_MATES, EASY_LIST, THEME_LIST, THEME_SIZE } from '@/lib/lists';
 import { useMyGames, type MyGame } from '@/lib/my-games';
 import { useNextOpening } from '@/lib/opening-progress';
-import { useBasics, useDeck, useEndgames, useGames, useOpeningProgress, usePractice } from '@/lib/store';
+import { useBasics, useChecks, useDeck, useEndgames, useGames, useOpeningProgress, usePractice } from '@/lib/store';
+import { checkDue } from '@lib/blunder-check';
 import { EASY_SETS, easyPuzzles } from '@lib/easy-sets';
 import { ENDGAMES } from '@lib/endgames';
 import { ENDGAME_LEVEL, forLevel, sanWords } from '@lib/levels';
@@ -26,6 +27,8 @@ import { useWeek } from './week';
 // that just fell due); once one is under way it stays put, so a half-done task keeps its progress.
 
 const KEY = 'matewise:today';
+/** Easy puzzles solved before a beginner is offered a blunder check. */
+const EASY_FIRST = 10;
 type Saved = { day: string; level: string; tasks: TodayTask[] };
 
 const opponent = (g: MyGame) => (g.side === 'w' ? g.black : g.side === 'b' ? g.white : `${g.white} and ${g.black}`);
@@ -41,6 +44,7 @@ export function useToday(): TodayView {
   const practice = usePractice();
   const basics = useBasics();
   const endgames = useEndgames();
+  const checks = useChecks();
   const path = usePath();
   const doneToday = useDoneToday();
   const openings = useOpeningProgress();
@@ -51,6 +55,7 @@ export function useToday(): TodayView {
   const day = dayOf(Date.now());
 
   return React.useMemo(() => {
+    const now = Date.now();
     const replayed = new Set(lessons.filter(isReplayed).map((l) => l.gameId));
     const counts: Record<string, number> = {};
     for (const t of THEME_LIST) counts[`theme:${t}`] = practice[t]?.solved.length ?? 0;
@@ -60,7 +65,7 @@ export function useToday(): TodayView {
     for (const [id, e] of Object.entries(endgames)) if (e.doneAt) flags.add(`endgame:${id}`);
     for (const [id, steps] of Object.entries(openings)) for (const step of Object.keys(steps)) flags.add(`opening:${id}:${step}`);
     for (const id of replayed) flags.add(`lesson:${id}`);
-    const due = deckStatus(deck, Date.now()).due.length;
+    const due = deckStatus(deck, now).due.length;
     const state = { due, reviewed: new Set(mine.filter((g) => g.summary).map((g) => g.id)), counts, flags };
 
     const pattern = findPattern(lessons);
@@ -87,7 +92,9 @@ export function useToday(): TodayView {
       fix: top && { key: top.spot.key, title: `Fix your opening: ${basic ? sanWords(top.move.san) : moveLabel(top.spot.ply, top.move.san)}` },
       lines: dueLines,
       nextOpening,
-      behind: behind(week, Date.now()),
+      // Someone who's still learning how the pieces move has other things to do first.
+      check: (!basic || EASY_LIST.reduce((n, s) => n + counts[`easy:${s}`], 0) >= EASY_FIRST) && checkDue(checks, now, (at) => dayOf(at) === day),
+      behind: behind(week, now),
     };
 
     let saved: Saved | undefined;
@@ -101,5 +108,5 @@ export function useToday(): TodayView {
     if (!started) Storage.setItemSync(KEY, JSON.stringify({ day, level, tasks } satisfies Saved));
     const view = tasks.map((t) => ({ ...t, done: isDone(t, state) }));
     return { tasks: view, done: view.filter((t) => t.done).length, next: view.find((t) => !t.done) };
-  }, [level, mine, lessons, deck, practice, basics, endgames, path, doneToday, day, openings, nextOpening, week, top, dueLines]);
+  }, [level, mine, lessons, deck, practice, basics, endgames, path, doneToday, day, openings, nextOpening, week, top, dueLines, checks]);
 }

@@ -1,4 +1,5 @@
 import type { BasicsStats, DrillStats, EndgameStats, PracticeStats, Progress, TrapStats } from '@lib/backup';
+import type { CheckLog } from '@lib/blunder-check';
 import type { EasySet } from '@lib/easy-sets';
 import type { GameSummary } from '@lib/pattern';
 import { nextRun, type LinePick, type LinePicks, type LineRuns } from '@lib/lines';
@@ -22,6 +23,7 @@ const BASICS = 'kibitz:basics';
 const OPENING_LESSONS = 'matewise:opening-lessons';
 const LINES = 'matewise:line-picks';
 const LINE_RUNS = 'matewise:line-runs';
+const CHECKS = 'matewise:blunder-check';
 
 export type { BasicsStats, DrillStats, EndgameStats, PracticeStats, TrapStats };
 
@@ -68,6 +70,7 @@ export const getProgress = (): Progress => ({
   openings: get(OPENING_LESSONS, EMPTY_LESSONS),
   lines: getLinePicks(),
   lineRuns: getLineRuns(),
+  checks: getChecks(),
 });
 
 /** Puts a restored backup in place. Not training done today, so the streak doesn't move. */
@@ -83,6 +86,7 @@ export function setProgress(p: Progress) {
     [OPENING_LESSONS, p.openings],
     [LINES, p.lines],
     [LINE_RUNS, p.lineRuns],
+    [CHECKS, p.checks],
   ];
   for (const [key, value] of all) {
     Storage.setItemSync(key, JSON.stringify(value));
@@ -209,3 +213,10 @@ export function recordLineRun(key: string, right: boolean) {
   const all = getLineRuns();
   set(LINE_RUNS, { ...all, [key]: nextRun(all[key], right, Date.now()) });
 }
+
+const EMPTY_CHECKS: CheckLog = {};
+export const getChecks = () => get(CHECKS, EMPTY_CHECKS);
+export const useChecks = () => useStored(CHECKS, EMPTY_CHECKS);
+
+/** Records one position of Blunder check. */
+export const recordCheck = (id: string, right: boolean) => set(CHECKS, { ...getChecks(), [id]: { right, at: Date.now() } });

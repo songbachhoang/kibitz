@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { hasProgress, isDone, planToday, REVIEWED, type TodayInput } from "./today";
+import { CHECKED, hasProgress, isDone, planToday, REVIEWED, type TodayInput } from "./today";
 
 const base: TodayInput = {
   level: "improving",
@@ -55,6 +55,15 @@ describe("planToday", () => {
     expect(t.map((x) => x.id)).toEqual(["step:knight", "easy:win-a-piece", "endgame:kq-k"]);
     expect(t[1].title).toBe("3 easy puzzles: Win a piece");
     expect(t[2].title).toBe("Checkmate: Queen and king");
+  });
+
+  test("a blunder check comes after what's due and the newest game, and is done once a round is", () => {
+    const more = { due: 2, unreviewed: [{ id: "g1", opponent: "Kim" }], check: true, pattern: { theme: "fork", topic: "Forks", left: 28 } };
+    const t = planToday({ ...base, ...more });
+    expect(t.map((x) => x.id)).toEqual(["due", "review:g1", CHECKED]);
+    expect(isDone(t[2], { due: 2, reviewed: new Set(), counts: {}, flags: new Set() })).toBe(false);
+    expect(isDone(t[2], { due: 2, reviewed: new Set(), counts: {}, flags: new Set([CHECKED]) })).toBe(true);
+    expect(planToday({ ...base, ...more, check: false }).map((x) => x.id)).toEqual(["due", "review:g1", "theme:fork"]);
   });
 
   test("an opening lesson under way comes before the weak theme; a new one waits its turn", () => {

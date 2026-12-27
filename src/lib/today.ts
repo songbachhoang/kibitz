@@ -54,12 +54,16 @@ export type TodayInput = {
   lines?: number;
   /** The next step of the opening lesson you're on, or of one to start. */
   nextOpening?: { id: string; step: string; title: string; started: boolean };
+  /** Blunder check is due: not done for a few days. */
+  check?: boolean;
   /** Kinds of task that are behind in the week's plan ("theme", "review"): these come first. */
   behind?: string[];
 };
 
 /** The flag for "you reviewed a game today". */
 export const REVIEWED = "reviewed";
+/** The flag for a finished round of Blunder check. */
+export const CHECKED = "check";
 
 const PUZZLES = 5;
 const DUE_MAX = 5;
@@ -130,12 +134,14 @@ export function planToday(i: TodayInput): TodayTask[] {
     return { id: key, title: o.title, minutes: 4, href: `/openings/learn/${o.id}?step=${encodeURIComponent(o.step)}`, tone: "tan", check: { kind: "flag", key } };
   };
 
+  const check: Make = () => (i.check ? { id: CHECKED, title: "Blunder check: which move is safe?", minutes: 4, href: "/blunder-check", tone: "blue", check: { kind: "flag", key: CHECKED } } : undefined);
+
   const weak = theme(i.pattern, "Your weak spot: ");
   const next = theme(i.nextTheme, "");
   const order: Record<Level, Make[]> = {
-    beginner: [step, easy, fix, opening(true), endgame, due, review, opening(false), next],
-    improving: [due, mine, review, opening(true), weak, replay, opening(false), endgame, next],
-    club: [mine, due, opening(true), review, weak, opening(false), endgame, next],
+    beginner: [step, easy, check, fix, opening(true), endgame, due, review, opening(false), next],
+    improving: [due, mine, review, check, opening(true), weak, replay, opening(false), endgame, next],
+    club: [mine, due, check, opening(true), review, weak, opening(false), endgame, next],
   };
   const out: TodayTask[] = [];
   for (const make of order[i.level]) {
