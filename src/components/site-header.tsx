@@ -29,7 +29,7 @@ export function SiteHeader() {
           <NavLinks />
         </Suspense>
         <div className="ml-auto hidden sm:block">
-          <Button href="/" color="secondary" size="sm" iconLeading={<Plus data-icon />}>
+          <Button href="/#import" color="secondary" size="sm" iconLeading={<Plus data-icon />}>
             Import games
           </Button>
         </div>
