@@ -670,8 +670,11 @@ Monthly report and weekly plan; iOS/Android app with a share extension.
       - A PGN from Chess.com has a different id from the imported game. The next sync matches the two, so there's
         one copy. A game against a bot only comes as a PGN.
       - Checked in the iPhone simulator, from Safari's share sheet and by handing the app the same data.
-      - Not checked: the share buttons in the Chess.com and Lichess apps themselves, and Android (its tools are on
-        the USB drive).
+      - Checked on the Android 14 emulator 2026-12-27: links, PGN, position, friend links, the username question and a
+        review, handed over as Android apps do.
+      - iPhone signing needs the App Group `group.app.matewise.ios` (made on Apple's developer website 2026-12-27) on
+        both `app.matewise.ios` and `app.matewise.ios.share`.
+      - Not checked: the share buttons in the Chess.com and Lichess apps themselves (need a real phone).
 
 ## How to run
 
