@@ -15,7 +15,7 @@
       "bundleIdentifier": "app.matewise.ios",
       "associatedDomains": ["applinks:www.livesoft.ca"],
       "infoPlist": {
-        "NSPhotoLibraryAddUsageDescription": "Lets you save the picture of a game to your photos."
+        "NSPhotoLibraryAddUsageDescription": "Lets you save the picture of a game or the clip of a trap to your photos."
       },
       "config": {
         "usesNonExemptEncryption": false
@@ -54,7 +54,7 @@
           }
         ]
       },
-      "buildNumber": "25"
+      "buildNumber": "26"
     },
     "android": {
       "adaptiveIcon": {

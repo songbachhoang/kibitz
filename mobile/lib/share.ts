@@ -5,13 +5,14 @@ import { packGame, SHARE_PATH, type LinkSpot } from '@lib/share-link';
 import type { GameMeta } from '@lib/types';
 import { makeImageFromView } from '@shopify/react-native-skia';
 import * as Clipboard from 'expo-clipboard';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type * as React from 'react';
 import { PixelRatio, Share, type View } from 'react-native';
 
 // Sending a game out of the app: a picture, a link with the whole game in it, or its moves. All made on
-// the phone and handed to its share sheet. What each says is `src/lib/share.ts`.
+// the phone and handed to its share sheet. What each says is `src/lib/share.ts`. A trap's clip is a
+// video made ahead of time, fetched from the site.
 
 /** The picture is 1080 pixels wide on every phone: this many points of its screen. */
 export const PICTURE_WIDTH = 1080 / PixelRatio.get();
@@ -34,6 +35,20 @@ export async function sharePicture(card: React.RefObject<View | null>) {
   file.write(image.encodeToBytes());
   image.dispose();
   await Sharing.shareAsync(file.uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Share the picture' });
+}
+
+/** Fetches a trap's video from the site and opens the share sheet with it. They're made by scripts/make-trap-clips.mts. */
+export async function shareTrapClip(id: string) {
+  const folder = new Directory(Paths.cache, 'clips');
+  folder.create({ intermediates: true, idempotent: true });
+  const file = new File(folder, `matewise-${id}.mp4`);
+  try {
+    // Fetched again each time: the video may have been made anew since.
+    await File.downloadFileAsync(`${WEB_URL}/clips/${id}.mp4`, file, { idempotent: true });
+  } catch {
+    throw new Error('The clip couldn’t be fetched. Check your connection and try again.');
+  }
+  await Sharing.shareAsync(file.uri, { mimeType: 'video/mp4', UTI: 'public.mpeg-4', dialogTitle: 'Share the clip' });
 }
 
 export const linkTo = (game: GameMeta, at: LinkSpot) => `${WEB_URL}${SHARE_PATH}#${packGame(game, at)}`;

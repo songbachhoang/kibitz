@@ -1,21 +1,25 @@
 import { noteOpened } from '@/lib/activity';
 import { GradeBadge } from '@/components/game-ui';
+import { TrapClip } from '@/components/trap-clip';
 import { PlayItOut } from '@/components/play-it-out';
 import { OUTCOME, PuzzleBoard } from '@/components/puzzle-board';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { shareTrapClip } from '@/lib/share';
 import { getTraps, recordTrap } from '@/lib/store';
 import { formatEval } from '@lib/analysis';
 import { getOpening } from '@lib/opening-plans';
 import type { Grade } from '@lib/srs';
-import { getTrap, numberedFrom, plyLabel, trapCheck, trapLine, trapPuzzle, TRAPS } from '@lib/traps';
+import { getTrap, numberedFrom, plyLabel, trapCheck, trapLine, trapPuzzle, TRAPS, type Trap } from '@lib/traps';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Play, Share2 } from 'lucide-react-native';
 import * as React from 'react';
-import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
 
-// One trap: the moves that lead into it, the punish to find on the board, then why it works and how
-// not to fall for it.
+// One trap: the board plays the moves that lead into it, then you find the punish, then why it works
+// and how not to fall for it. After that the whole trap can be watched, or sent as a video.
 const SERIF = { fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }) };
 const COLOR = { w: 'White', b: 'Black' } as const;
 const score = (e: { cp?: number; mate?: number }) =>
@@ -24,16 +28,7 @@ const score = (e: { cp?: number; mate?: number }) =>
 export default function TrapScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = getTrap(id);
-  const { width } = useWindowDimensions();
-  const boardSize = Math.floor((width - 32) / 8) * 8;
-  const [outcome, setOutcome] = React.useState<Grade>();
-  const scroll = React.useRef<ScrollView>(null);
-  React.useEffect(() => {
-    if (t) noteOpened('trap', t.id);
-  }, [t]);
-  const puzzle = React.useMemo(() => (t ? trapPuzzle(t) : undefined), [t]);
-
-  if (!t || !puzzle) {
+  if (!t) {
     return (
       <View className="flex-1 items-center justify-center p-6">
         <Stack.Screen options={{ title: 'Trap' }} />
@@ -41,6 +36,22 @@ export default function TrapScreen() {
       </View>
     );
   }
+
+  return <TrapLesson key={t.id} t={t} />;
+}
+
+function TrapLesson({ t }: { t: Trap }) {
+  const { width } = useWindowDimensions();
+  const boardSize = Math.floor((width - 32) / 8) * 8;
+  const [outcome, setOutcome] = React.useState<Grade>();
+  // The moves play by themselves the first time you meet a trap. A trap you've done opens on its puzzle.
+  const [met] = React.useState(() => !!getTraps()[t.id]);
+  const [clip, setClip] = React.useState<'lead' | 'all' | undefined>(met ? undefined : 'lead');
+  const [asked, setAsked] = React.useState(met); // the puzzle has been shown, and keeps its misses and hint under a clip
+  const [sending, setSending] = React.useState(false);
+  const [error, setError] = React.useState<string>();
+  React.useEffect(() => noteOpened('trap', t.id), [t]);
+  const puzzle = React.useMemo(() => trapPuzzle(t), [t]);
 
   const l = trapLine(t);
   const mistake = plyLabel(l.ply, l.sans.at(-1)!);
@@ -50,41 +61,74 @@ export default function TrapScreen() {
 
   function done(o: Grade) {
     setOutcome(o);
-    recordTrap(t!.id, o);
+    recordTrap(t.id, o);
+  }
+
+  function watched() {
+    setClip(undefined);
+    setAsked(true);
+  }
+
+  async function share() {
+    setSending(true);
+    setError(undefined);
+    try {
+      await shareTrapClip(t.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'That didn’t work. Try again.');
+    }
+    setSending(false);
   }
 
   function next() {
     // The next trap you haven't punished yet; once all are done, simply the next one.
     const progress = getTraps();
-    const at = TRAPS.findIndex((x) => x.id === t!.id);
+    const at = TRAPS.findIndex((x) => x.id === t.id);
     const order = TRAPS.map((_, k) => TRAPS[(at + 1 + k) % TRAPS.length]);
     const n = order.find((x) => !progress[x.id]?.found) ?? order[0];
-    setOutcome(undefined);
-    scroll.current?.scrollTo({ y: 0, animated: false });
     router.replace(`/traps/${n.id}`);
   }
 
   return (
     <>
       <Stack.Screen options={{ title: 'Trap school' }} />
-      <ScrollView ref={scroll} contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
+      <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-1">
           <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">{t.opening}</Text>
           <Text className="text-2xl font-black tracking-tight">{t.name}</Text>
-          <Text className="text-sm text-muted-foreground">
-            {lead} <Text className="text-sm font-semibold text-foreground">{mistake}??</Text>
-          </Text>
+          {!clip && (
+            <Text className="text-sm text-muted-foreground">
+              {lead} <Text className="text-sm font-semibold text-foreground">{mistake}??</Text>
+            </Text>
+          )}
         </View>
-        <Text style={SERIF} className="text-base leading-6">
-          {t.bait}
-        </Text>
-        <Text className="font-bold">
-          {COLOR[l.trapper]} to play and punish {mistake}
-        </Text>
+        {clip && <TrapClip key={clip} trap={t} size={boardSize} part={clip} onDone={watched} />}
+        {asked && (
+          <View className="gap-4" style={clip && { display: 'none' }}>
+            <Text style={SERIF} className="text-base leading-6">
+              {t.bait}
+            </Text>
+            <Text className="font-bold">
+              {COLOR[l.trapper]} to play and punish {mistake}
+            </Text>
+            <PuzzleBoard puzzle={puzzle} size={boardSize} outcome={outcome} onDone={done} />
+            <View className="flex-row gap-2">
+              <Button variant="outline" className="flex-1" onPress={() => setClip(outcome ? 'all' : 'lead')}>
+                <Icon as={Play} size={16} />
+                <Text>{outcome ? 'Watch it all' : 'Watch the moves'}</Text>
+              </Button>
+              {outcome && (
+                <Button variant="outline" className="flex-1" disabled={sending} onPress={share}>
+                  {sending ? <ActivityIndicator size="small" /> : <Icon as={Share2} size={16} />}
+                  <Text>Share clip</Text>
+                </Button>
+              )}
+            </View>
+            {error && <Text className="text-center text-sm text-muted-foreground">{error}</Text>}
+          </View>
+        )}
 
-        <PuzzleBoard key={puzzle.id} puzzle={puzzle} size={boardSize} outcome={outcome} onDone={done} />
-
-        {outcome && (
+        {outcome && !clip && (
           <>
             <Card className="gap-2 py-4">
               <CardHeader className="px-4">
@@ -123,16 +167,18 @@ export default function TrapScreen() {
           </>
         )}
 
-        <View className="flex-row gap-2">
-          {opening && (
-            <Button variant="outline" className="flex-1" onPress={() => router.push(`/openings/${opening.id}`)}>
-              <Text numberOfLines={1}>Plans: {opening.name}</Text>
+        {!clip && (
+          <View className="flex-row gap-2">
+            {opening && (
+              <Button variant="outline" className="flex-1" onPress={() => router.push(`/openings/${opening.id}`)}>
+                <Text numberOfLines={1}>Plans: {opening.name}</Text>
+              </Button>
+            )}
+            <Button variant={outcome ? 'default' : 'outline'} className="flex-1" onPress={next}>
+              <Text>{outcome ? 'Next trap' : 'Skip'}</Text>
             </Button>
-          )}
-          <Button variant={outcome ? 'default' : 'outline'} className="flex-1" onPress={next}>
-            <Text>{outcome ? 'Next trap' : 'Skip'}</Text>
-          </Button>
-        </View>
+          </View>
+        )}
       </ScrollView>
     </>
   );
