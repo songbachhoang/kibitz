@@ -268,7 +268,7 @@ function Play({ initial }: { initial: PlayGame }) {
           <Side color={g.side === 'w' ? 'b' : 'w'} on={!end && !mine} />
         </View>
 
-        <View style={{ width: size, height: size }} className="self-center overflow-hidden rounded-xl">
+        <View style={{ width: size, height: size }} className="self-center overflow-hidden rounded-[6px]">
           <Chessboard
             ref={board}
             boardSize={size}

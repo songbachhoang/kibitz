@@ -100,6 +100,17 @@ describe("a reason when nothing is won or lost", () => {
     expect(text).toBe("13.Nd2 was better: it guards your pawn on e4.");
   });
 
+  it("says which attacker the better move shuts out", () => {
+    const text = note("r1bqkb1r/1ppppppp/p1n2n2/6N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 3 4", "Ne5", ["e6", "d4", "d5", "exd5"], ["Bb3", "h6", "Nf3", "Nxf3+"], [10, 90]);
+    expect(text).toContain("4…e6 was better: it blocks the bishop's line to your pawn on f7");
+  });
+
+  it("starts with the queen that was there to take", () => {
+    const fen = "r2qkb1r/1bpp1p1p/p3p3/5P2/1p6/1B3Q2/PPPP1PPP/R1B1K2R b KQkq - 0 12";
+    const text = note(fen, "exf5", ["Bxf3", "gxf3", "Qf6", "fxe6"], ["Qxb7", "Rb8", "Qxa6", "Bg7"], [-600, 400]);
+    expect(text).toMatch(/^White's queen was there to take: 12…Bxf3 wins it for a bishop \(13\.gxf3\)\. .*13\.Qxb7/);
+  });
+
   it("names the piece to take with", () => {
     const text = note("r2q1rk1/1p4bp/p1n1pnp1/2pPp1B1/6NP/2PP4/PP3PP1/RN1Q1RK1 b - - 0 13", "Qxd5", ["exd5", "Qe2", "Qd6", "Nd2"], ["Nd2", "Nxg4", "Qxg4", "b6"], [-10, 150]);
     expect(text).toMatch(/Taking on d5 with the pawn, 13…exd5, was (much )?better\.$/);

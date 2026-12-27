@@ -174,7 +174,7 @@ Stockfish's line: 40…Nc1+ 41.Kd2 Nb3+ 42.Ke2 Rc5 43.Ra7 h5 44.Rd7+
 
 **6…Bxd4** · Mistake · 46% → 32%
 
-> Taking on d4 looked free, but the queen on d1 defends it: after 7.Qxd4, you've given your bishop for a pawn. 6…Bd6 was better: it gets your bishop away from the pawn on d4, which attacks it.
+> Taking on d4 looked free, but the queen on d1 defends it: after 7.Qxd4, you've given your bishop for a pawn. 6…Bd6 was better: it gets your bishop out of reach of the pawn on d4.
 
 After the move: 6…Bxd4 7.Qxd4 Nc6 8.Qd3 Qe7 9.Bg5 h6 10.Bh4 g5  
 Stockfish's line: 6…Bd6 7.dxe5 Bxe5 8.Bd3 d5 9.exd5 Bxc3+ 10.bxc3
@@ -251,7 +251,7 @@ Stockfish's line: 15…gxf6 16.Bf1 Ne5 17.Qb3 b6 18.Re3 h5 19.Qd5
 
 **16.Rad1** · Blunder · 93% → 55%
 
-> 16.e5 was much better: it attacks the queen on f6.
+> 16.e5 was much better: it attacks the queen on f6 and blocks the queen's line to your pawn on b2.
 
 After the move: 16.Rad1 g5 17.Bc1 Qxf3 18.gxf3 f6 19.Kh2 Ke7 20.f4  
 Stockfish's line: 16.e5 dxe5 17.Qd5+ Bd7 18.Rad1 Qf5 19.Bxe5 Kc8
@@ -293,7 +293,7 @@ Stockfish's line: 20.Be5 Rg8 21.Bf6+ Ke8 22.e5 Be6 23.exd6 Kd7
 
 **20…Nxa2** · Blunder · 46% → 15%
 
-> 20…Nc6 was much better: it gets your knight away from the pawn on c3, which attacks it.
+> 20…Nc6 was much better: it gets your knight out of reach of the pawn on c3.
 
 After the move: 20…Nxa2 21.Be5 Rf8 22.Bf6+ Ke8 23.e5 Be6 24.exd6 Kd7  
 Stockfish's line: 20…Nc6 21.e5 d5 22.Bxd5 Ke7 23.e6 Bxe6 24.Rb1
@@ -764,7 +764,7 @@ Stockfish's line: 9.Bxc7 Qd7 10.Bb6 e6 11.Nb3 g4 12.Nfd2 h5
 
 **9…h5** · Inaccuracy · 43% → 35%
 
-> After 10.Bxc7, you lose a pawn. 9…e5 was better: nothing is lost there (9…e5 10.dxe5 fxe5 11.c4).
+> After 10.Bxc7, you lose a pawn. 9…e5 was better: it blocks the bishop's line to your pawn on c7 and takes space in the center.
 
 After the move: 9…h5 10.Bxc7 Qd7 11.Bb6 e6 12.h4 g4 13.Ng1 Nce7  
 Stockfish's line: 9…e5 10.dxe5 fxe5 11.c4 d4 12.exd4 exd4 13.Qe2+
@@ -778,7 +778,7 @@ Stockfish's line: 10.Bxc7 Qd7 11.Bb6 e6 12.h4 g4 13.Ng1 Nce7
 
 **10…g4** · Blunder · 49% → 25%
 
-> 10…g4 offers the pawn to open lines at White's king, but 11.hxg4 just takes it, and the attack isn't worth the pawn. 10…e5 was much better: it takes space in the center.
+> 10…g4 offers the pawn to open lines at White's king, but 11.hxg4 just takes it, and the attack isn't worth the pawn. 10…e5 was much better: it blocks the bishop's line to your pawn on c7 and takes space in the center.
 
 After the move: 10…g4 11.hxg4 Qxg4 12.Bxc7 Rc8 13.Bg3 e6 14.Rh4 Qg6  
 Stockfish's line: 10…e5 11.h4 e4 12.Ng1 O-O-O 13.hxg5 Qg6 14.gxf6
@@ -1370,7 +1370,7 @@ Stockfish's line: 24.Bd5 Bxd5 25.exd5 h5 26.Nxf6+ Bxf6 27.h4 Bxg5
 
 **27…f6** · Inaccuracy · 51% → 45%
 
-> 27…Qe6 was better: it gets your queen away from the bishop on g5, which attacks it.
+> 27…Qe6 was better: it gets your queen out of reach of the bishop on g5.
 
 After the move: 27…f6 28.Bd2 Qf7 29.d4 Na5 30.d5 Bd7 31.b3 axb3  
 Stockfish's line: 27…Qe6 28.b3 d5 29.exd5 Qxd5 30.c4 bxc4 31.dxc4

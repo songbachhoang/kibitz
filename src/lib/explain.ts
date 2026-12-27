@@ -300,6 +300,8 @@ export function explainMove({ move, before, after, winBefore, winAfter, threat }
 
   // What went wrong, and what was better, are worked out separately and joined.
   const parts = problemPart();
+  const free = parts.text && !parts.mate ? toTake(parts) : null;
+  if (free) return { text: `${free} ${parts.text}`, problem: parts.text, theme: "missed-tactic" };
   const fix = betterPart(parts);
   const text = [parts.text, fix?.text].filter(Boolean).join(" ");
   // With nothing wrong to name, the short note is the better move without its line.
@@ -400,6 +402,16 @@ export function explainMove({ move, before, after, winBefore, winAfter, threat }
       };
     }
     return { text: "", keys, lost };
+  }
+
+  /** A big piece you could simply take, worth more than what the move lost: that comes first. */
+  function toTake(p: Problem): string | null {
+    if (!best?.captured || isBest || (move.captured && VALUE[move.captured] >= VALUE[best.captured]) || bestLine[0]?.lan !== best.lan) return null;
+    const back = bestLine[1]?.captured && bestLine[1].to === best.to ? bestLine[1] : undefined;
+    const now = VALUE[best.captured] - (back ? VALUE[best.piece] : 0);
+    const gain = payoff(before.fen, bestLine, me, 1);
+    if (now < 3 || now <= -(p.lost?.balance ?? 0) || !gain || gain.balance < now) return null;
+    return `${COLOR[them]}'s ${NAME[best.captured]} was there to take: ${moveName(best)} wins it${back ? ` for a ${NAME[best.piece]} (${formatLine([back])})` : ""}.`;
   }
 
   function betterPart(p: Problem): Part | null {

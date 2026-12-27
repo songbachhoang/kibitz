@@ -21,24 +21,34 @@ export function moveFacts(m: Move): string[] {
   const me = m.color;
   const them: Color = me === "w" ? "b" : "w";
   const out: string[] = [];
-  const guards = was
+  // Your pieces with more attackers than defenders, the most valuable first.
+  const loose = was
     .board()
     .flat()
-    .filter((p) => p && p.color === me && p.type !== "k" && p.square !== m.from)
-    .filter((p) => was.attackers(p!.square, them).length > was.attackers(p!.square, me).length && now.attackers(p!.square, me).includes(m.to) && !was.attackers(p!.square, me).includes(m.from))
-    .sort((a, b) => VALUE[b!.type] - VALUE[a!.type])[0];
+    .filter((p) => p && p.color === me && p.type !== "k" && p.square !== m.from && was.attackers(p.square, them).length > was.attackers(p.square, me).length)
+    .map((p) => p!)
+    .sort((a, b) => VALUE[b.type] - VALUE[a.type]);
+  const guards = loose.find((p) => now.attackers(p.square, me).includes(m.to) && !was.attackers(p.square, me).includes(m.from));
+  // The move stands in the way of one of those attackers.
+  const blocks = loose
+    .flatMap((p) => attackedBy(was, p.square, them).map((by) => ({ p, by })))
+    .find(({ p, by }) => by.square !== m.to && ["b", "r", "q"].includes(by.type) && !now.attackers(p.square, them).includes(by.square));
   if (m.captured) out.push(bestCapture(m.after).gain >= VALUE[m.captured] ? `takes the ${NAME[m.captured]} on ${m.to}` : `wins the ${NAME[m.captured]} on ${m.to}`);
   // Attacked by something cheaper, a piece has to go even when it's protected.
   const cheaper = m.captured ? undefined : attackedBy(was, m.from, them).find((a) => VALUE[a.type] < VALUE[m.piece]);
-  if (cheaper && !attackedBy(now, m.to, them).some((a) => VALUE[a.type] < VALUE[m.piece])) out.push(`gets your ${NAME[m.piece]} away from the ${NAME[cheaper.type]} on ${cheaper.square}, which attacks it`);
+  if (cheaper && !attackedBy(now, m.to, them).some((a) => VALUE[a.type] < VALUE[m.piece])) out.push(`gets your ${NAME[m.piece]} out of reach of the ${NAME[cheaper.type]} on ${cheaper.square}`);
   else if (was.isAttacked(m.from, them) && !was.isAttacked(m.from, me) && !m.captured && (now.isAttacked(m.to, me) || !now.isAttacked(m.to, them))) out.push(`takes your ${NAME[m.piece]} out of danger`);
   if (guards) out.push(`guards your ${NAME[guards.type]} on ${guards.square}`);
-  if (m.isKingsideCastle() || m.isQueensideCastle()) out.push("gets your king to safety and a rook into the game");
-  else if ((m.piece === "n" || m.piece === "b") && HOME[me][m.piece]!.includes(m.from)) out.push(`brings a ${NAME[m.piece]} out`);
   const motif = motifOf(m);
   const target = !motif && !m.captured ? prey(m) : undefined;
+  const hits = motif?.kind === "fork" || !!target;
+  const block = blocks && !guards ? `blocks the ${NAME[blocks.by.type]}'s line to your ${NAME[blocks.p.type]} on ${blocks.p.square}` : "";
+  if (block && !hits) out.push(block);
+  if (m.isKingsideCastle() || m.isQueensideCastle()) out.push("gets your king to safety and a rook into the game");
+  else if ((m.piece === "n" || m.piece === "b") && HOME[me][m.piece]!.includes(m.from)) out.push(`brings a ${NAME[m.piece]} out`);
   if (motif?.kind === "fork") out.push(`attacks ${list(motif.targets.map((t) => `the ${NAME[t.piece]}`))} at once`);
   else if (target) out.push(`attacks the ${NAME[target.type]} on ${target.square}`);
+  if (block && hits) out.push(block);
   if (m.piece === "p") {
     const opens = (["b", "q"] as const).flatMap((t) => HOME[me][t]!.filter((sq) => has(now, sq, t, me)).map((sq) => sq as Square)).filter((sq) => was.moves({ square: sq }).length === 0 && mobile(now.fen(), sq, me));
     if (CENTER.includes(m.to) && !m.captured) out.push("takes space in the center");
