@@ -625,8 +625,9 @@ Still to do in this phase:
       too small a mistake by the engine's count: Fried Liver (+1.3), Greco's Italian line (+1.4), 4.Ng5 Nxe4 (+1.5), Damiano
       (Black is already lost before it), Opera game (same), Danish, the h3/Bh5 Légal, Dragon ...Na5. A new test plays
       out every numbered move in the explanations, so "11.Bxf7 is mate" can't ship when it's move 10.
-- [ ] **Short clips of traps** (built 2026-12-26, build 26; the videos aren't on the live site yet, so Share clip
-      says it can't fetch them until the next web deploy. Plan: https://claude.ai/artifact/VqjyaPdVBnuff1CHV63jf2).
+- [x] **Short clips of traps** (merged 2026-12-26, PR #43; TestFlight build 26; videos live at
+      https://www.livesoft.ca/matewise/clips/<trap id>.mp4, all 40 checked against `public/clips`.
+      Plan: https://claude.ai/artifact/VqjyaPdVBnuff1CHV63jf2). A changed clip needs `npm run clips` and a web deploy.
       - Watch in the app: the trap page's own board plays the lead-in and stops at the mistake, then the puzzle as now;
         after the answer, the whole trap plays through. No video in the app.
       - Share clip: 40 vertical videos (1080x1920, no sound, 11 to 21 s) made ahead on the Mac and hosted on the web site.
