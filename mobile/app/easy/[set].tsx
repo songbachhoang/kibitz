@@ -8,6 +8,7 @@ import { getBasics, recordEasy, useBasics } from '@/lib/store';
 import { getConcept } from '@lib/concepts';
 import { EASY_SETS, easyPuzzles, isEasySet } from '@lib/easy-sets';
 import { solution } from '@lib/practice';
+import { puzzleNote } from '@lib/puzzle-notes';
 import type { Grade } from '@lib/srs';
 import type { Side } from '@lib/types';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -76,7 +77,11 @@ export default function EasySetScreen() {
 
         <PuzzleBoard key={p.id} puzzle={p} size={boardSize} outcome={outcome} onDone={done} />
 
-        {outcome && <ResultBanner grade={outcome}>{outcome === 'revealed' && <Text className="text-sm text-muted-foreground">{info.tip}</Text>}</ResultBanner>}
+        {outcome && (
+          <ResultBanner grade={outcome}>
+            <Text className="text-sm leading-5">{puzzleNote(p, true) ?? info.tip}</Text>
+          </ResultBanner>
+        )}
 
         {outcome && (
           <PlayItOut

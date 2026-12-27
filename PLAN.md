@@ -693,6 +693,10 @@ Monthly report and weekly plan; iOS/Android app with a share extension.
 
 ### Next, ranked 2026-12-27 (Bach: "review, look for improvement, look at backlog, find opportunity from the market")
 
+Status 2026-12-27: Your openings and items 1 to 7 are built and wait for Bach's merge, as eight stacked pull requests
+(#45 to #52, in that order). All of them are in TestFlight build 30 (1.0.1). Checked in the iPhone simulator and on the
+Android 14 emulator; not yet on a real phone.
+
 What the market says, from eight pages (App Store listings and reviews, review write-ups; few reviews each, so a hint
 rather than proof): game review behind a paywall or a daily limit is the most common complaint; next, not being told why
 a move is wrong. Rivals charge $3 to $10 a month for puzzles from your own mistakes, a weekly report and opening checks,
@@ -718,8 +722,13 @@ which Matewise has for free.
    reviewed games come first, then a bundled set from Lichess puzzles (each starts with a real blunder; Stockfish found
    the safe move, `scripts/make-blunder-check.mts`). Players just starting get the ones lost on the next move. A missed
    one comes back from the next day on, and results are in the backup file.
-7. **Several positions at once** (C++ engine): faster reviews, but the riskiest of these. Its own week.
-8. Waiting on others: the 2 GB Lichess data (Bach's OK), Android https links (Play signing key), checks on real phones.
+7. **Every puzzle explains its own answer** (built on branch `puzzle-notes`). After a puzzle, the practice themes, the easy
+   sets and the workout showed one of 17 stock sentences, sometimes about another idea than the puzzle's. Now the note
+   is read off the solution (`src/lib/puzzle-notes.ts`): who protects the piece that mates and what blocks the king, what
+   a fork hits and which piece falls, whose guard was taken away. More than four in five of the 680 bundled puzzles get one;
+   the rest keep the theme's tip.
+8. **Several positions at once** (C++ engine): faster reviews, but the riskiest of these. Its own week.
+9. Waiting on others: the 2 GB Lichess data (Bach's OK), Android https links (Play signing key), checks on real phones.
 
 ## How to run
 
