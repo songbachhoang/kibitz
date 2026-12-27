@@ -14,6 +14,7 @@ import { moveLabel } from '@lib/opening-trainer';
 import { findPattern } from '@lib/pattern';
 import type { Theme } from '@lib/positional';
 import { SPOT } from '@lib/practice';
+import { puzzleNote } from '@lib/puzzle-notes';
 import { puzzlesFor } from '@lib/puzzle-bank';
 import { cardAsk, deckStatus, schedule, type Grade } from '@lib/srs';
 import type { Side } from '@lib/types';
@@ -182,12 +183,14 @@ function Heading({ step, beginner }: { step: WorkoutStep; beginner: boolean }) {
   );
 }
 
-function after({ from }: WorkoutStep, beginner: boolean): string {
+function after({ from, puzzle }: WorkoutStep, beginner: boolean): string {
   if (from.kind === 'line') {
     const { path, answer } = from.item;
     return `${beginner ? sanWords(answer).replace(/^./, (c) => c.toUpperCase()) : moveLabel(path.length, answer)}: ${whyThis(path, answer).replace(/^It/, 'it')}`;
   }
   if (from.kind === 'card') return getDeck().find((c) => c.id === from.id)?.note ?? 'That’s the move to remember.';
+  const why = puzzleNote(puzzle, beginner);
+  if (why) return why;
   if (from.kind === 'easy') return EASY_SETS[from.key as EasySet].tip;
   return SPOT[from.key as Theme];
 }

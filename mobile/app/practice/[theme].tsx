@@ -4,12 +4,14 @@ import { PlayItOut } from '@/components/play-it-out';
 import { PuzzleBoard } from '@/components/puzzle-board';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { useLevel } from '@/lib/level';
 import { getPractice, recordPractice, usePractice } from '@/lib/store';
 import { conceptFor } from '@lib/concepts';
 import { THEMES } from '@lib/lesson';
 import { SPOT, LICHESS_THEMES, solution } from '@lib/practice';
 import type { Theme } from '@lib/positional';
 import { puzzlesFor } from '@lib/puzzle-bank';
+import { puzzleNote } from '@lib/puzzle-notes';
 import type { Grade } from '@lib/srs';
 import type { Side } from '@lib/types';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -23,6 +25,7 @@ export default function PracticeScreen() {
   const { width } = useWindowDimensions();
   const boardSize = Math.floor((width - 32) / 8) * 8;
   const puzzles = React.useMemo(() => (valid ? puzzlesFor(valid) : []), [valid]);
+  const beginner = useLevel() === 'beginner';
   const stats = usePractice()[valid ?? 'fork'];
   const [i, setI] = React.useState(() => {
     const first = puzzles.findIndex((p) => !stats?.solved.includes(p.id));
@@ -82,7 +85,7 @@ export default function PracticeScreen() {
         {outcome && (
           <>
             <ResultBanner grade={outcome}>
-              <Text className="text-sm leading-5">{SPOT[valid]}</Text>
+              <Text className="text-sm leading-5">{puzzleNote(p, beginner) ?? SPOT[valid]}</Text>
             </ResultBanner>
             <PlayItOut
               start={solution(p).at(-1)!.after}
