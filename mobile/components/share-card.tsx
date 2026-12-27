@@ -108,7 +108,8 @@ function Words({
   );
 }
 
-function CardBoard({ card, size }: { card: Card; size: number }) {
+/** A position as plain images: quick to draw, and it comes out in a picture. */
+export function CardBoard({ card, size }: { card: Pick<Card, 'fen' | 'flipped' | 'last' | 'badge'>; size: number }) {
   const s = size / 8;
   const at = (square: string) => {
     const x = square.charCodeAt(0) - 97;

@@ -6,11 +6,13 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { UsernameForm } from '@/components/username-form';
+import { WeekCard } from '@/components/week-card';
 import { useRecent, type Recent } from '@/lib/activity';
 import { usePath } from '@/lib/basics-progress';
 import { APP_NAME } from '@/lib/brand';
 import { useLevel } from '@/lib/level';
 import { THEME_SIZE } from '@/lib/lists';
+import { useMonthCard } from '@/lib/month';
 import { hasUsername, updateAccount, useAccount, useMyGames } from '@/lib/my-games';
 import { SAMPLE_REVIEW } from '@/lib/sample-game';
 import { askForReminders, declineReminders } from '@/lib/notifications';
@@ -18,7 +20,7 @@ import { useBasics, useDeck, useEndgames, useGames, useOpeningProgress, usePract
 import { lessonView } from '@/lib/opening-progress';
 import { useUnfinished } from '@/lib/play';
 import { useStreak } from '@/lib/streak';
-import { THEME } from '@/lib/theme';
+import { THEME, TONE } from '@/lib/theme';
 import { useToday } from '@/lib/today-plan';
 import { cn } from '@/lib/utils';
 import { getBot } from '@lib/bots';
@@ -32,7 +34,8 @@ import { yourExits } from '@lib/opening-trainer';
 import { findPattern } from '@lib/pattern';
 import { moveNumber, toMove } from '@lib/play';
 import type { Theme } from '@lib/positional';
-import type { Tone, TodayTask } from '@lib/today';
+import { monthName, teaser } from '@lib/report';
+import type { TodayTask } from '@lib/today';
 import { getTrap, TRAPS } from '@lib/traps';
 import { router, type Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -63,16 +66,6 @@ import Svg, { Circle } from 'react-native-svg';
 
 const night = THEME.dark;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
-const TONE: Record<Tone, string> = {
-  green: night.primary,
-  gold: night.gold,
-  orange: '#ff8a3d',
-  teal: '#2dd4bf',
-  violet: '#8b5cf6',
-  tan: '#c9a66b',
-  blue: '#5b8cff',
-};
 
 export default function Home() {
   const account = useAccount();
@@ -107,7 +100,11 @@ function Today() {
             </>
           }
         />
-        <TodayCard />
+        <View className="gap-4">
+          <MonthCard />
+          <TodayCard />
+          <WeekCard />
+        </View>
       </View>
       {deck.length > 0 && account.reminders === undefined && <ReminderPrompt />}
       {level === 'beginner' && <PathCard />}
@@ -155,6 +152,25 @@ const tap = (go: () => void) => () => {
 };
 
 // ---------------------------------------------------------------------------------------------- Today
+
+/** The first week of a month: the report on the last one, until you've opened it. */
+function MonthCard() {
+  const view = useMonthCard(Date.now()); // eslint-disable-line react-hooks/purity
+  if (!view) return null;
+  const { month } = view.report;
+  return (
+    <View className="gap-3 rounded-3xl border-b-4 border-gold-lip bg-gold/15 p-4">
+      <View className="gap-0.5">
+        <Text className="text-xs font-black uppercase tracking-widest text-gold">Ready to open</Text>
+        <Text className="text-2xl font-black">Your {monthName(month)}</Text>
+        <Text className="text-sm">{teaser(view.report, view.best)}</Text>
+      </View>
+      <Button variant="gold" onPress={() => router.push(`/month/${month}`)}>
+        <Text>See my month</Text>
+      </Button>
+    </View>
+  );
+}
 
 const TASK_ICON: Record<string, LucideIcon> = {
   due: RotateCcw,

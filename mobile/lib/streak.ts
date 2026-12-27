@@ -55,4 +55,6 @@ function snapshot(): Streak {
   return cached.value;
 }
 
+/** Days trained; a new list each time one is added. */
+export const useDays = () => React.useSyncExternalStore(subscribe, load);
 export const useStreak = () => React.useSyncExternalStore(subscribe, snapshot);

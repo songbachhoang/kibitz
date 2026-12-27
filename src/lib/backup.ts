@@ -14,6 +14,7 @@ import { boardOf, type PlayGame } from "./play";
 import type { Theme } from "./positional";
 import { INTERVALS, type Card } from "./srs";
 import type { GameMeta, Review, Side } from "./types";
+import { isWeek, type Week } from "./week";
 
 /** Trap school: per trap, whether you found the punish yourself (first try or after a miss). */
 export type TrapStats = Record<string, { found: boolean; firstTry: boolean; at: number }>;
@@ -73,6 +74,8 @@ export type Saved = {
   recent: Recent[];
   playing: PlayGame[];
   prefs: PlayPrefs;
+  /** The week's plan, with the counts it started from. */
+  week?: Week;
 };
 export type SavedGame = { meta: GameMeta; review?: Review };
 export type Backup = Saved & { at: number; games: SavedGame[] };
@@ -243,6 +246,7 @@ export function readBackup(text: string): Backup {
     recent: list<Recent>(x.recent, (r) => !!oneOf<RecentKind>(r.kind, "theme", "easy", "endgame", "trap", "drill", "opening") && str(r.id) && num(r.at)),
     playing: list<PlayGame>(x.playing, isPlaying),
     prefs: { bot: getBot(String(prefs.bot))?.id, side: oneOf(prefs.side, "w", "b", "random") },
+    ...(isWeek(x.week) && { week: x.week }),
     games: list<SavedGame>(x.games, (g) => isMeta(g.meta)).map((g) => (isReview(g.review) ? g : { meta: g.meta })),
   };
 }
@@ -297,6 +301,13 @@ export function joinProgress(a: Progress, b: Progress): Progress {
 export const joinDays = (a: string[], b: string[], today: string) => [...new Set([...a, ...b])].filter((d) => d <= today).sort();
 
 export const joinRecent = (a: Recent[], b: Recent[]) => joinLists(a, b, (r) => `${r.kind}:${r.id}`, (x, y) => (y.at > x.at ? y : x)).sort((x, y) => y.at - x.at);
+
+/**
+ * The plan to go on with. The file's when it's for this week or a later one: its goals were counted from
+ * the file's numbers, and on a phone set up a moment ago the joined ones would tick every goal at once.
+ * An older one, or none, means a new plan.
+ */
+export const joinWeek = (a: Week | undefined, b: Week | undefined) => (b && (!a || b.start >= a.start) ? b : undefined);
 
 /** Unfinished games, `keep` at most: the phone's all stay. One that has ended on the phone isn't unfinished. */
 export function joinPlaying(a: PlayGame[], b: PlayGame[], ended: Set<string>, keep: number): PlayGame[] {

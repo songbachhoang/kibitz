@@ -226,6 +226,36 @@ export async function fetchLichess(username: string, opts: FetchOptions = {}): P
   return parseLichessNdjson(await res.text());
 }
 
+/**
+ * Every game that ended from `from` up to `to` (ms), however many there were: for the monthly report.
+ * Throws when any part of it can't be fetched, as half a month would give wrong numbers.
+ */
+export async function fetchBetween(site: Site, username: string, from: number, to: number, opts: FetchOptions = {}): Promise<GameMeta[]> {
+  checkUsername(username);
+  const within = (g: GameMeta) => g.endTime >= from && g.endTime < to;
+  const failed = (status: number) => new ImportError(502, `${SITE_NAME[site]} answered ${status}. Try again in a minute.`);
+  if (site === "lichess") {
+    // Asked by when a game started; one from just before midnight on the 1st can end after it.
+    const url = `https://lichess.org/api/games/user/${username}?since=${from - 86_400_000}&until=${to}&pgnInJson=true&opening=true&perfType=bullet,blitz,rapid,classical,correspondence,chess960`;
+    const res = await get(site, url, "application/x-ndjson", opts);
+    if (!res.ok) throw failed(res.status);
+    return parseLichessNdjson(await res.text()).filter(within);
+  }
+  const games: GameMeta[] = [];
+  // Archives go by the month in UTC, so a month where you live can reach into the next one or the one before.
+  const first = new Date(from);
+  for (let m = 0; ; m++) {
+    const start = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + m, 1));
+    if (start.getTime() >= to) break;
+    const month = `${start.getUTCFullYear()}/${String(start.getUTCMonth() + 1).padStart(2, "0")}`;
+    const res = await get(site, `https://api.chess.com/pub/player/${username.toLowerCase()}/games/${month}`, "application/json", opts);
+    if (res.status === 404) continue; // no games that month
+    if (!res.ok) throw failed(res.status);
+    games.push(...parseChesscomMonth((await res.json()) as { games?: ChesscomGame[] }).filter(within));
+  }
+  return games;
+}
+
 export async function fetchLichessGame(id: string, opts: FetchOptions = {}): Promise<GameMeta> {
   const res = await get("lichess", `https://lichess.org/game/export/${id}?pgnInJson=true&opening=true`, "application/json", opts);
   if (res.status === 404) throw new ImportError(404, "That Lichess game doesn't exist.");

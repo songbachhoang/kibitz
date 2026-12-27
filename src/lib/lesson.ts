@@ -281,6 +281,11 @@ function bestMove(highlights: MoveReview[], evals: PositionEval[]): TurningPoint
   return point?.answer ? point : undefined;
 }
 
+const isHighlight = (m: MoveReview) => m.cls === "brilliant" || m.cls === "great";
+
+/** Your best move of a game, without building its lesson. */
+export const bestMoveOf = ({ moves, evals }: Pick<Review, "moves" | "evals">, side: Side) => bestMove(moves.filter((m) => m.color === side && isHighlight(m)), evals);
+
 function chapterText(run: MoveReview[], side: Side, review: Review, tps: TurningPoint[], isLast: boolean, structure?: Lesson["plans"]["structure"]) {
   const { evals } = review;
   const at = startPly(evals);
@@ -338,7 +343,7 @@ export function buildLesson(review: Review, side: Side, result: string): Lesson 
   // A puzzle needs an answer to check against; skip any position the engine gave no playable move for.
   const solvable = (t: TurningPoint) => !!t.answer;
   let turningPoints = bad.map((m) => turningPoint(m, evals, "mistake")).filter(solvable);
-  const highlights = mine.filter((m) => m.cls === "brilliant" || m.cls === "great");
+  const highlights = mine.filter(isHighlight);
   const best = bestMove(highlights, evals);
   if (!turningPoints.length) turningPoints = highlights.map((m) => turningPoint(m, evals, "highlight")).filter(solvable).slice(0, 3);
 

@@ -1,6 +1,7 @@
 // When to remind you about review-deck cards: at most one local notification a day, in the morning
 // of each day cards fall due. The phone schedules these with the OS and redoes the plan whenever the
 // deck changes, so a reminder for cards you already reviewed is cancelled before it fires.
+import { addMonths, monthName, monthOf, monthStart } from "./report";
 import { dayAfter, type Card } from "./srs";
 
 export const REMINDER_HOUR = 9;
@@ -43,4 +44,13 @@ export function newGamesText(count: number) {
     title: count === 1 ? "1 new game ready" : `${count} new games ready`,
     body: count === 1 ? "Open Matewise to review it and replay the moments that mattered." : "Open Matewise to review them and replay the moments that mattered.",
   };
+}
+
+/** "Your December is ready", on the morning of the 1st: this month's report, if there will be anything in it. */
+export function monthReminder(now: number, active: boolean, hour = REMINDER_HOUR) {
+  if (!active) return undefined;
+  const month = monthOf(now);
+  const at = new Date(monthStart(addMonths(month, 1)));
+  at.setHours(hour);
+  return { month, at: at.getTime(), title: `Your ${monthName(month)} is ready`, body: "How your games went, what cost you most, and a plan for the week." };
 }

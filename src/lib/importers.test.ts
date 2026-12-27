@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  fetchBetween,
   fetchChesscom,
   fetchLichess,
   findPlayer,
@@ -92,6 +93,21 @@ describe("Chess.com", () => {
     expect(calls).toHaveLength(2);
   });
 
+  it("fetches a whole stretch, over every month it touches, and nothing outside it", async () => {
+    const base = "https://api.chess.com/pub/player/hikaru/games";
+    const { f, calls } = fakeFetch({ [`${base}/2026/12`]: { body: month } });
+    const [newest, , , oldest] = games;
+    const got = await fetchBetween("chesscom", "Hikaru", Date.UTC(2026, 10, 30, 23), newest.endTime, { fetch: f });
+    expect(calls).toEqual([`${base}/2026/11`, `${base}/2026/12`]);
+    expect(got.map((g) => g.id)).not.toContain(newest.id);
+    expect(got.at(-1)?.id).toBe(oldest.id);
+  });
+
+  it("gives no half a month when one part can't be fetched", async () => {
+    const { f } = fakeFetch({ "https://api.chess.com/pub/player/hikaru/games/2026/11": { status: 500, body: "" }, "https://api.chess.com/pub/player/hikaru/games/2026/12": { body: month } });
+    await expect(fetchBetween("chesscom", "hikaru", Date.UTC(2026, 10, 1), Date.UTC(2027, 0, 1), { fetch: f })).rejects.toThrow("Chess.com answered 500");
+  });
+
   it("says when the player doesn't exist", async () => {
     const { f } = fakeFetch({});
     await expect(fetchChesscom("nobody_here", { fetch: f })).rejects.toThrow('No Chess.com player called "nobody_here".');
@@ -122,6 +138,16 @@ describe("Lichess", () => {
       expect(parseGame(g.pgn).moves.length).toBeGreaterThan(5);
       expect(metaFromPgn(g.pgn).id).toBe(g.id); // pasting it later finds the same game
     }
+  });
+
+  it("fetches a whole stretch in one request, without a limit", async () => {
+    const { f, calls } = fakeFetch({ "https://lichess.org/api/games/user/x_y": { body: lichessText } });
+    const to = games[0].endTime;
+    const got = await fetchBetween("lichess", "x_y", to - 86_400_000 * 400, to, { fetch: f });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain(`until=${to}`);
+    expect(calls[0]).not.toContain("max=");
+    expect(got.every((g) => g.endTime < to)).toBe(true);
   });
 
   it("skips other variants and games still being played", () => {

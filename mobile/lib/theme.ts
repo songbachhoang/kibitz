@@ -1,3 +1,4 @@
+import type { Tone } from '@lib/today';
 import { DarkTheme, type Theme } from 'expo-router/react-navigation';
 import { Platform } from 'react-native';
 
@@ -20,6 +21,17 @@ const NIGHT = {
 };
 
 export const THEME = { light: NIGHT, dark: NIGHT };
+
+/** The colours of tasks and goals, by tone. */
+export const TONE: Record<Tone, string> = {
+  green: NIGHT.primary,
+  gold: NIGHT.gold,
+  orange: '#ff8a3d',
+  teal: '#2dd4bf',
+  violet: '#8b5cf6',
+  tan: '#c9a66b',
+  blue: '#5b8cff',
+};
 
 /** SF Pro Rounded on iOS; Android keeps its system font. */
 export const ROUNDED = Platform.OS === 'ios' ? 'ui-rounded' : undefined;

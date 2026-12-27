@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newGamesText, planReminders } from "./reminders";
+import { monthReminder, newGamesText, planReminders } from "./reminders";
 import { dayAfter, type Card } from "./srs";
 
 // Times are local, like the deck's due dates.
@@ -46,5 +46,13 @@ describe("newGamesText", () => {
   it("counts the new games", () => {
     expect(newGamesText(1).title).toBe("1 new game ready");
     expect(newGamesText(4).title).toBe("4 new games ready");
+  });
+});
+
+describe("the month's report", () => {
+  it("is announced at 9:00 on the 1st, when there's something in it", () => {
+    const r = monthReminder(new Date(2026, 11, 26, 18).getTime(), true)!;
+    expect([r.month, r.title, r.at]).toEqual(["2026-12", "Your December is ready", new Date(2027, 0, 1, 9).getTime()]);
+    expect(monthReminder(Date.now(), false)).toBeUndefined();
   });
 });
