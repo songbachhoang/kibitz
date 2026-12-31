@@ -2,7 +2,9 @@ import type { BoardBadge } from '@/components/board/badge';
 import { CastleButtons } from '@/components/castle-buttons';
 import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
 import { Controls, Say, type Said } from '@/components/stage';
+import { useLevel } from '@/lib/level';
 import { play } from '@/lib/sound';
+import { sanWords } from '@lib/levels';
 import { judge, solution, type Puzzle } from '@lib/practice';
 import type { Grade } from '@lib/srs';
 import { NAME } from '@lib/tactics';
@@ -40,6 +42,7 @@ export type Solving = {
 
 /** The board of a puzzle, what to say under it, and what you can ask of it. */
 export function usePuzzle({ puzzle, size, outcome, onDone, drill, onMiss }: Solving) {
+  const words = useLevel() === 'beginner';
   const board = React.useRef<ChessboardRef>(null);
   const steps = React.useMemo(() => solution(puzzle), [puzzle]);
   const solver = puzzle.fen.split(' ')[1] as 'w' | 'b';
@@ -119,7 +122,7 @@ export function usePuzzle({ puzzle, size, outcome, onDone, drill, onMiss }: Solv
     if (drill) {
       const right = new Chess(fenAt).move({ from: expected!.slice(0, 2), to: expected!.slice(2, 4), promotion: expected![4] }).san;
       setShown(true);
-      setSay({ text: `${said ?? 'Not this one.'} The line goes ${right}: play it to go on.`, tone: 'wrong' });
+      setSay({ text: `${said ?? 'Not this one.'} The line goes ${words ? sanWords(right) : right}: play it to go on.`, tone: 'wrong' });
     } else {
       if (n >= 2) setHint(true);
       setSay({ text: said ?? 'Not this one. Look again.', tone: 'wrong' });
@@ -189,7 +192,7 @@ export function usePuzzle({ puzzle, size, outcome, onDone, drill, onMiss }: Solv
           sayHint();
         },
       },
-      { label: 'Answer', icon: Eye, off: busy, onPress: () => void reveal() },
+      { label: 'Show me', icon: Eye, off: busy, onPress: () => void reveal() },
     ],
   };
 }

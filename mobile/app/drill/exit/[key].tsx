@@ -3,7 +3,9 @@ import { ResultSheet, Stage, StageEmpty } from '@/components/stage';
 import { Text } from '@/components/ui/text';
 import { markDone } from '@/lib/activity';
 import { recordDrillMiss, type DrillMiss } from '@/lib/drill';
+import { useLevel } from '@/lib/level';
 import { useGames } from '@/lib/store';
+import { sanWords } from '@lib/levels';
 import { numbered } from '@lib/opening-plans';
 import { exitPuzzle, moveLabel, numberedFrom, yourExits } from '@lib/opening-trainer';
 import type { Grade } from '@lib/srs';
@@ -16,6 +18,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default function ExitDrillScreen() {
   const { key } = useLocalSearchParams<{ key: string }>();
+  const words = useLevel() === 'beginner';
   const games = useGames();
   // Fixed when the screen opens, so a lesson saved meanwhile doesn't reshuffle it.
   const [groups] = React.useState(() => yourExits(games).groups);
@@ -45,7 +48,7 @@ export default function ExitDrillScreen() {
         puzzle={puzzle}
         eyebrow={group.opening ?? 'Your games'}
         title="Find the book move"
-        ask={`You played ${group.played.map((san) => moveLabel(exit.ply, san)).join(' or ')} here in ${plural(group.games.length, 'game')}.`}
+        ask={`You played ${group.played.map((san) => (words ? sanWords(san) : moveLabel(exit.ply, san))).join(' or ')} here in ${plural(group.games.length, 'game')}.`}
         outcome={outcome}
         onDone={(o) => {
           setOutcome(o);
@@ -54,7 +57,7 @@ export default function ExitDrillScreen() {
         onSkip={go}
         drill
         onMiss={(m) => {
-          const miss = recordDrillMiss(m, group.opening ?? 'Your games');
+          const miss = recordDrillMiss(m, group.opening ?? 'Your games', words);
           setMisses((all) => [...all, miss]);
           return miss.message;
         }}

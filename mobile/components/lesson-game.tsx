@@ -4,10 +4,12 @@ import { CoachSays } from '@/components/coach';
 import { Controls, Prompt, ResultSheet, Stage, StageBody, useStageBoard } from '@/components/stage';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { useLevel } from '@/lib/level';
 import { play } from '@/lib/sound';
 import { cn } from '@/lib/utils';
 import type { LineMove } from '@lib/opening-lesson';
 import type { FamousGame } from '@lib/opening-lessons';
+import { moveSaid } from '@lib/levels';
 import { NAME } from '@lib/tactics';
 import type { Side } from '@lib/types';
 import { Chess, type Square } from 'chess.js';
@@ -24,6 +26,7 @@ const sq = (uci: string) => ({ from: uci.slice(0, 2) as Square, to: uci.slice(2,
 const RESULT = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw' };
 
 export function LessonGame({ game, line, side, onSeen, onDone }: { game: FamousGame; line: LineMove[]; side: Side; onSeen: () => void; onDone: () => void }) {
+  const beginner = useLevel() === 'beginner';
   const size = useStageBoard(200);
   const [badge, setBadge] = React.useState<BoardBadge>();
   const board = React.useRef<ChessboardRef>(null);
@@ -99,7 +102,7 @@ export function LessonGame({ game, line, side, onSeen, onDone }: { game: FamousG
     play('wrong');
     setBadge({ square: move.to, mark: 'wrong' });
     setMisses((n) => n + 1);
-    setMessage(`${move.san} wasn’t the move in the game. The piece that moved is lit up.`);
+    setMessage(`${moveSaid(move.san, beginner)} wasn’t the move in the game. The piece that moved is lit up.`);
     busy.current = true;
     setMoving(true);
     setTimeout(() => {

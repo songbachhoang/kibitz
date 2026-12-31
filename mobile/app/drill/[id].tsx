@@ -2,9 +2,11 @@ import { noteOpened } from '@/lib/activity';
 import { Row, Section } from '@/components/list';
 import { PuzzleStage } from '@/components/puzzle-stage';
 import { ReadMore, ResultSheet, Stage, StageEmpty } from '@/components/stage';
+import { Segmented } from '@/components/segmented';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { recordDrillMiss, type DrillMiss } from '@/lib/drill';
+import { useLevel } from '@/lib/level';
 import { recordDrill, useDrills } from '@/lib/store';
 import { getOpening, numbered } from '@lib/opening-plans';
 import { drillPuzzle, isLearned, linesFor, shortName } from '@lib/opening-trainer';
@@ -22,6 +24,7 @@ export default function DrillScreen() {
   const opening = getOpening(params.id);
   const lines = linesFor(params.id);
   const drills = useDrills();
+  const words = useLevel() === 'beginner';
   const [side, setSide] = React.useState<Side>(params.side === 'b' ? 'b' : 'w');
   const [i, setI] = React.useState(0);
   const [run, setRun] = React.useState(0); // bumps to restart the same line
@@ -45,7 +48,7 @@ export default function DrillScreen() {
   }
 
   function onMiss(miss: { fen: string; lastMove?: string; uci: string; expected: string }) {
-    const m = recordDrillMiss(miss, line.name);
+    const m = recordDrillMiss(miss, line.name, words);
     setMisses((all) => [...all, m]);
     return m.message;
   }
@@ -97,13 +100,15 @@ export default function DrillScreen() {
         }
         below={
           <View className="gap-5">
-            <View className="flex-row gap-2.5">
-              {(['w', 'b'] as const).map((s) => (
-                <Button key={s} size="sm" variant={side === s ? 'secondary' : 'ghost'} className="flex-1" onPress={() => s !== side && start({ side: s })}>
-                  <Text>Play {s === 'w' ? 'White' : 'Black'}</Text>
-                </Button>
-              ))}
-            </View>
+            <Segmented
+              label="Your colour"
+              options={[
+                { key: 'w', label: 'White' },
+                { key: 'b', label: 'Black' },
+              ]}
+              value={side}
+              onChange={(v) => v !== side && start({ side: v })}
+            />
             <Section title={`Lines · playing ${sideName}`}>
               {lines.map((l, k) => {
                 const d = drills[`${l.id}:${side}`];

@@ -34,7 +34,8 @@ export default function YouScreen() {
   // Your accuracy in reviewed games, oldest first, the last ten.
   const accuracies = lastAccuracies(games);
   const average = accuracies.length ? Math.round(accuracies.reduce((a, b) => a + b, 0) / accuracies.length) : null;
-  const reviewed = games.filter((g) => g.summary).length;
+  // Lessons outlive their games in the list, so there can be more of them.
+  const reviewed = Math.max(games.filter((g) => g.summary).length, lessons.length);
   const replayed = lessons.reduce((n, g) => n + Object.keys(g.tried ?? {}).length, 0);
   const solved = Object.values(practice).reduce((n, t) => n + (t?.solved.length ?? 0), 0);
   const lessonsDone = Object.keys(basics.lessons).length + Object.values(basics.puzzles).reduce((n, t) => n + (t?.solved.length ?? 0), 0);

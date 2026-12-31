@@ -103,7 +103,7 @@ export default function WorkoutScreen() {
   }
 
   const line = step.from.kind === 'line' ? step.from.item : undefined;
-  const { label, text } = heading(step, beginner);
+  const { label, text, ask } = heading(step, beginner);
   return (
     <Stage done={at + (outcome ? 1 : 0)} total={steps.length} count={`${at + 1}/${steps.length}`}>
       <PuzzleStage
@@ -112,6 +112,7 @@ export default function WorkoutScreen() {
         puzzle={step.puzzle}
         eyebrow={`${label}${step.again ? ' · once more' : ''}`}
         title={text}
+        ask={ask}
         outcome={outcome}
         onDone={done}
         onSkip={next}
@@ -131,7 +132,7 @@ export default function WorkoutScreen() {
 }
 
 /** Where it's from. Which idea to look for isn't said: in a game nobody tells you either. */
-function heading(step: WorkoutStep, beginner: boolean): { label: string; text: string } {
+function heading(step: WorkoutStep, beginner: boolean): { label: string; text: string; ask?: string } {
   const side: Side = step.puzzle.fen.split(' ')[1] === 'w' ? 'w' : 'b';
   const { from } = step;
   const card = from.kind === 'card' ? getDeck().find((c) => c.id === from.id) : undefined;
@@ -142,21 +143,22 @@ function heading(step: WorkoutStep, beginner: boolean): { label: string; text: s
     text:
       from.kind === 'line'
         ? last
-          ? `${COLOR[side === 'w' ? 'b' : 'w']} plays ${beginner ? sanWords(last) : moveLabel(from.item.path.length - 1, last)}. And you?`
+          ? 'What do you play?'
           : 'What do you open with?'
         : ask
-          ? `${ask.title}${ask.title.endsWith('?') ? '' : '.'} ${ask.task}`
+          ? ask.title
           : from.kind === 'easy'
             ? EASY_SETS[from.key as EasySet].goal
             : 'Find the best move',
+    ask:
+      from.kind === 'line' && last
+        ? `${COLOR[side === 'w' ? 'b' : 'w']} played ${beginner ? sanWords(last) : moveLabel(from.item.path.length - 1, last)}.`
+        : ask?.task,
   };
 }
 
 function after({ from, puzzle }: WorkoutStep, beginner: boolean): string {
-  if (from.kind === 'line') {
-    const { path, answer } = from.item;
-    return `${beginner ? sanWords(answer).replace(/^./, (c) => c.toUpperCase()) : moveLabel(path.length, answer)}: ${whyThis(path, answer).replace(/^It/, 'it')}`;
-  }
+  if (from.kind === 'line') return whyThis(from.item.path, from.item.answer);
   if (from.kind === 'card') return getDeck().find((c) => c.id === from.id)?.note ?? 'That’s the move to remember.';
   const why = puzzleNote(puzzle, beginner);
   if (why) return why;

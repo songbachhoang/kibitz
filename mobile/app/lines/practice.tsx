@@ -40,7 +40,9 @@ export default function LinePracticeScreen() {
         right={right}
         total={items.length}
         title={right === items.length ? 'You know these' : `${right} of ${items.length} right`}
-        body={right === items.length ? 'They’ll come back later, to make sure they stick.' : 'The ones you missed come back tomorrow, with your other mistakes.'}
+        body={
+          right === items.length ? 'They’ll come back later, to make sure they stick.' : 'The ones you missed come back tomorrow, with your other mistakes.'
+        }
       />
     );
   }
@@ -66,8 +68,8 @@ export default function LinePracticeScreen() {
         still={!at}
         puzzle={puzzle}
         eyebrow={!beginner && item.path.length > 1 ? pathText(item.path) : 'Your openings'}
-        title={move ? `${them} plays ${move}. And you?` : 'What do you open with?'}
-        ask={item.met && move ? `You met it in ${item.met.games} of ${item.met.of} games here.` : undefined}
+        title={move ? 'What do you play?' : 'What do you open with?'}
+        ask={move ? `${them} played ${move}.${item.met ? ` You met it in ${item.met.games} of ${item.met.of} games here.` : ''}` : undefined}
         outcome={outcome}
         onDone={done}
         drill
@@ -80,7 +82,7 @@ export default function LinePracticeScreen() {
           outcome && (
             <ResultSheet
               grade={outcome}
-              note={`${beginner ? sanWords(item.answer).replace(/^./, (c) => c.toUpperCase()) : moveLabel(item.path.length, item.answer)}: ${whyThis(item.path, item.answer).replace(/^It/, 'it')}`}
+              note={whyThis(item.path, item.answer)}
               next={at === items.length - 1 ? 'Finish' : 'Next'}
               onNext={() => {
                 setAt((n) => n + 1);

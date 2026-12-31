@@ -24,7 +24,7 @@ import { conceptFor, getConcept } from '@lib/concepts';
 import { endgameFor } from '@lib/endgames';
 import { THEMES } from '@lib/lesson';
 import { EASY_SETS } from '@lib/easy-sets';
-import { sanWords } from '@lib/levels';
+import { moveSaid, sanWords } from '@lib/levels';
 import { inPlainWords, judgeTry, namesMove, nudge, plainLabel, plainTakeaway, prompt, worksToo, type Moment } from '@lib/moments';
 import { findPattern } from '@lib/pattern';
 import { habitFor, plainText } from '@lib/plain';
@@ -281,7 +281,7 @@ function MomentStep({
     if (!v) {
       // No answer from the engine: the move may be fine, so it isn't called wrong or counted.
       setTrying('unchecked');
-      setMessage(`${move.san} isn't the review's move, and the phone couldn't check it this time.`);
+      setMessage(`${moveSaid(move.san, beginner)} isn’t the review’s move, and the phone couldn’t check it this time.`);
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);

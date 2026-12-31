@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/text';
 import { recordLessonMiss } from '@/lib/drill';
 import { play as playSound } from '@/lib/sound';
 import { cn } from '@/lib/utils';
-import { sanWords } from '@lib/levels';
+import { moveSaid, sanWords } from '@lib/levels';
 import type { LineMove } from '@lib/opening-lesson';
 import type { Side } from '@lib/types';
 import type { Square } from 'chess.js';
@@ -66,7 +66,7 @@ export function LessonLine({
 
 function Run({
   title,
-  line,
+  line: given,
   side,
   opening,
   goal,
@@ -77,6 +77,8 @@ function Run({
   after,
   onStart,
 }: Omit<Parameters<typeof LessonLine>[0], 'memory'> & { memory: boolean; onStart: (memory: boolean) => void }) {
+  // Fixed for the run: recording that it's learned hands the lesson down anew, and the board must stay on the last move.
+  const [line] = React.useState(given);
   const size = useStageBoard(200);
   const board = React.useRef<ChessboardRef>(null);
   const [at, setAt] = React.useState(0); // the move to play next
@@ -162,10 +164,10 @@ function Run({
     if (memory) {
       setHelped(true);
       if (n === 1) {
-        const miss = recordLessonMiss({ fen: cur.before, lastMove: prev?.uci, uci, expected: cur.uci }, cur, opening);
+        const miss = recordLessonMiss({ fen: cur.before, lastMove: prev?.uci, uci, expected: cur.uci }, cur, opening, beginner);
         if (miss.kept) setKept((k) => k + 1);
         said = miss.message;
-      } else said = `${move.san} isn’t it either.`;
+      } else said = `${moveSaid(move.san, beginner)} isn’t it either.`;
     }
     setMisses(n);
     setMessage(memory ? `${said} ${n === 1 ? 'The piece to move is lit up.' : 'Follow the arrow.'}` : `${said} Follow the green arrow.`);

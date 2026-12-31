@@ -2,7 +2,7 @@
 // runs into. The answer is never named before it's found: notes that would give it away are held back.
 import { forSide, playLine } from "./analysis";
 import { explainMove } from "./explain";
-import { sanWords } from "./levels";
+import { moveSaid, sanWords } from "./levels";
 import { mistakeMoments, type Lesson, type TurningPoint } from "./lesson";
 import { pliesBefore } from "./pgn";
 import { habitFor, plainFor, plainHint, plainNote, type Habit, type Plain } from "./plain";
@@ -58,7 +58,7 @@ export function reviewMoments(review: Pick<Review, "moves" | "evals">, lesson: P
 }
 
 /** "23.Rxc7" or "Rxc7" as words, for a player just starting. */
-export const inPlainWords = (label: string) => sanWords(label.replace(/^\d+(\.|…)\s*/, ""));
+export const inPlainWords = (label: string) => sanWords(label.replace(/^\d+[.…]+\s*/, ""));
 
 /** "Move 22: knight to d6, check": a moment's name for a player just starting. */
 export const plainLabel = (m: Pick<Moment, "fen" | "played">) => `Move ${m.fen.split(" ")[5]}: ${sanWords(m.played.san)}`;
@@ -170,8 +170,7 @@ export type TryVerdict = {
 
 /** "Qc2 works too.", or "Queen to c2 works too." for a player just starting. */
 export function worksToo(san: string, beginner = false) {
-  const said = beginner ? sanWords(san) : san;
-  return `${said.charAt(0).toUpperCase()}${said.slice(1)} works too.`;
+  return `${moveSaid(san, beginner)} works too.`;
 }
 
 /** How much of your winning chances a try may cost and still count as found (a "good" move or better). */
