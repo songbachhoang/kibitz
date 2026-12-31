@@ -1,3 +1,4 @@
+import { useStore } from '@/lib/use-store';
 import { useLevelInfo } from '@/lib/level';
 import { addGames, removeGame } from '@/lib/my-games';
 import { recordActivity } from '@/lib/streak';
@@ -52,7 +53,7 @@ function store(next: PlayGame[]) {
 export const getUnfinished = list;
 export const setUnfinished = store;
 /** Unfinished games, the last played first. */
-export const useUnfinished = () => React.useSyncExternalStore(subscribe, list);
+export const useUnfinished = () => useStore(subscribe, list);
 export const getPlay = (id: string) => fresh.get(id) ?? list().find((g) => g.id === id);
 
 export function savePlay(g: PlayGame) {
@@ -94,7 +95,7 @@ export function setPrefs(patch: Prefs) {
 
 /** The bot you'd play now: your last pick, else one a little below your rating. */
 export function usePlayPrefs(): { bot: Bot; suggested: Bot; side: PlaySide } {
-  const p = React.useSyncExternalStore(subscribe, getPrefs);
+  const p = useStore(subscribe, getPrefs);
   const { level, rated } = useLevelInfo();
   const suggested = firstBot(level, rated);
   return { bot: getBot(p.bot) ?? suggested, suggested, side: p.side ?? 'random' };

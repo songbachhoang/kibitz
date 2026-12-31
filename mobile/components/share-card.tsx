@@ -1,3 +1,5 @@
+import type { PieceCode } from '@/components/board/geometry';
+import { PIECE_IMAGE } from '@/components/board/pieces';
 import { Text } from '@/components/ui/text';
 import { APP_NAME } from '@/lib/brand';
 import { MOVE_COLOR, MOVE_GLYPH } from '@/lib/move-badge';
@@ -10,20 +12,8 @@ import { Image, View } from 'react-native';
 // sized in hundredths of its width (`u`), so the preview and the picture that goes out are the same.
 
 const night = THEME.dark;
-const PIECES: Record<string, number> = {
-  P: require('react-native-chessboard/src/assets/wp.png'),
-  N: require('react-native-chessboard/src/assets/wn.png'),
-  B: require('react-native-chessboard/src/assets/wb.png'),
-  R: require('react-native-chessboard/src/assets/wr.png'),
-  Q: require('react-native-chessboard/src/assets/wq.png'),
-  K: require('react-native-chessboard/src/assets/wk.png'),
-  p: require('react-native-chessboard/src/assets/bp.png'),
-  n: require('react-native-chessboard/src/assets/bn.png'),
-  b: require('react-native-chessboard/src/assets/bb.png'),
-  r: require('react-native-chessboard/src/assets/br.png'),
-  q: require('react-native-chessboard/src/assets/bq.png'),
-  k: require('react-native-chessboard/src/assets/bk.png'),
-};
+/** From a letter of a FEN: capitals are White's. */
+const piece = (c: string) => PIECE_IMAGE[`${c === c.toUpperCase() ? 'w' : 'b'}${c.toLowerCase()}` as PieceCode];
 
 export function ShareCard({ card, width, find }: { card: Card; width: number; find?: boolean }) {
   const u = width / 100;
@@ -116,7 +106,7 @@ export function CardBoard({ card, size }: { card: Pick<Card, 'fen' | 'flipped' |
     const y = 8 - Number(square[1]);
     return card.flipped ? { x: 7 - x, y: 7 - y } : { x, y };
   };
-  const placed: { square: string; piece: string }[] = [];
+  const placed: { square: string; code: string }[] = [];
   card.fen
     .split(' ')[0]
     .split('/')
@@ -124,7 +114,7 @@ export function CardBoard({ card, size }: { card: Pick<Card, 'fen' | 'flipped' |
       let x = 0;
       for (const c of row) {
         if (Number(c)) x += Number(c);
-        else placed.push({ square: `${String.fromCharCode(97 + x++)}${8 - y}`, piece: c });
+        else placed.push({ square: `${String.fromCharCode(97 + x++)}${8 - y}`, code: c });
       }
     });
   const box = (square: string) => ({ position: 'absolute' as const, left: at(square).x * s, top: at(square).y * s, width: s, height: s });
@@ -143,8 +133,8 @@ export function CardBoard({ card, size }: { card: Pick<Card, 'fen' | 'flipped' |
         {card.last?.map((q) => (
           <View key={q} style={[box(q), { backgroundColor: BOARD_COLORS.lastMoveHighlight }]} />
         ))}
-        {placed.map(({ square, piece }) => (
-          <Image key={square} source={PIECES[piece]} style={box(square)} fadeDuration={0} />
+        {placed.map(({ square, code }) => (
+          <Image key={square} source={piece(code)} style={box(square)} fadeDuration={0} />
         ))}
       </View>
       {badge && (

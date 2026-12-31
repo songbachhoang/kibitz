@@ -1,3 +1,4 @@
+import { useStore } from '@/lib/use-store';
 import { createNativeEngine, engineKind } from '@/engine/native-engine';
 import { ACCURACY_VERSION, refreshAccuracy, refreshNotes, reviewGame } from '@lib/analysis';
 import { joinIdentity, switches, type Identity, type SavedGame } from '@lib/backup';
@@ -75,7 +76,7 @@ export function updateAccount(patch: Partial<Account>) {
   changed();
 }
 
-export const useAccount = () => React.useSyncExternalStore(subscribe, getAccount);
+export const useAccount = () => useStore(subscribe, getAccount);
 export const hasUsername = (a: Account) => !!(a.chesscom || a.lichess);
 
 /**
@@ -135,7 +136,7 @@ export function listGames(): MyGame[] {
   return games;
 }
 
-export const useMyGames = () => React.useSyncExternalStore(subscribe, listGames);
+export const useMyGames = () => useStore(subscribe, listGames);
 
 export function getGame(id: string): MyGame | undefined {
   return listGames().find((g) => g.id === id);
@@ -378,7 +379,7 @@ let queued: { force: boolean; promise: Promise<SyncResult> } | null = null;
 let syncState: { busy: boolean; errors: SyncResult['errors'] } = { busy: false, errors: {} };
 
 /** Whether a fetch is running, and what went wrong in the last one (per site). */
-export const useSyncState = () => React.useSyncExternalStore(subscribe, () => syncState);
+export const useSyncState = () => useStore(subscribe, () => syncState);
 
 function setSyncState(s: typeof syncState) {
   syncState = s;

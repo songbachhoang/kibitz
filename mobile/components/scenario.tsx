@@ -1,13 +1,12 @@
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
+import { Panel, Raised } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { sanWords } from '@lib/levels';
 import type { Scenario, ScenarioKind } from '@lib/scenarios';
 import { plyLabel } from '@lib/traps';
 import type { Square } from 'chess.js';
-import * as Haptics from 'expo-haptics';
 import { Crosshair, Play, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
@@ -65,25 +64,18 @@ export function ScenarioButton({ scenario, words, onPress }: { scenario: Scenari
   const text = words ? `In the end, ${scenario.outcome}` : scenario.text;
   const look = SCENE_LOOK[scenario.kind];
   return (
-    <Pressable
-      onPress={() => {
-        Haptics.selectionAsync().catch(() => undefined);
-        onPress();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={`${scenario.title}: ${text}`}
-      className="flex-row items-center gap-3 rounded-xl bg-secondary px-3 py-2.5 active:opacity-70">
-      <View style={{ backgroundColor: look.color }} className="size-8 items-center justify-center rounded-lg">
-        <Icon as={look.icon} size={16} className="text-[#0b1020]" />
+    <Raised onPress={onPress} accessibilityLabel={`${scenario.title}: ${text}`} className="flex-row items-center gap-3 rounded-2xl bg-card px-3.5 py-3">
+      <View style={{ backgroundColor: look.color }} className="size-10 items-center justify-center rounded-xl">
+        <Icon as={look.icon} size={20} className="text-[#0b1020]" />
       </View>
       <View className="flex-1">
-        <Text className="font-bold">{scenario.title}</Text>
-        <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+        <Text className="font-extrabold">{scenario.title}</Text>
+        <Text className="text-[13px] text-muted-foreground" numberOfLines={1}>
           {text}
         </Text>
       </View>
-      <Icon as={Play} size={16} className="text-muted-foreground" />
-    </Pressable>
+      <Icon as={Play} size={18} className="text-muted-foreground" />
+    </Raised>
   );
 }
 
@@ -112,10 +104,10 @@ export function ScenarioCard({
   const look = SCENE_LOOK[s.kind];
   const done = step >= s.moves.length;
   return (
-    <Card className="gap-3 px-4 py-4" style={{ borderLeftWidth: 4, borderLeftColor: look.color }}>
+    <Panel className="gap-3">
       <View className="flex-row items-center gap-3">
-        <View style={{ backgroundColor: look.color }} className="size-8 items-center justify-center rounded-lg">
-          <Icon as={look.icon} size={16} className="text-[#0b1020]" />
+        <View style={{ backgroundColor: look.color }} className="size-10 items-center justify-center rounded-xl">
+          <Icon as={look.icon} size={20} className="text-[#0b1020]" />
         </View>
         <Text className="flex-1 text-lg font-black">{s.title}</Text>
       </View>
@@ -152,6 +144,6 @@ export function ScenarioCard({
           </Button>
         </View>
       )}
-    </Card>
+    </Panel>
   );
 }

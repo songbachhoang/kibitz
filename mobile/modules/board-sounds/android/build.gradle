@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+// The board's short sounds, as an Expo module. The files are the ones iOS uses, in ../ios/sounds.
+
+group = 'app.matewise.sounds'
+version = '1.0.0'
+
+android {
+  namespace "app.matewise.sounds"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  sourceSets {
+    main {
+      assets.srcDirs += file("../ios/sounds")
+    }
+  }
+}

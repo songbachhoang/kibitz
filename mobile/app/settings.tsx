@@ -1,3 +1,4 @@
+import { setSoundOn, useSoundOn } from '@/lib/sound';
 import { BackupSection } from '@/components/backup';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,6 +39,8 @@ export default function SettingsScreen() {
     }
   }
 
+  const sound = useSoundOn();
+
   async function setNewGames(on: boolean) {
     if (on && (await permissionBlocked())) return Linking.openSettings();
     updateAccount({ newGames: on });
@@ -66,6 +69,13 @@ export default function SettingsScreen() {
         <Text className="text-[19px] font-black leading-6 tracking-tight">Your accounts</Text>
         {/* A fresh form when a restored backup changes the names. */}
         <UsernameForm key={`${account.chesscom} ${account.lichess}`} submitLabel="Save" onSaved={() => router.back()} />
+      </View>
+
+      <View className="gap-3">
+        <Text className="text-[19px] font-black leading-6 tracking-tight">Board</Text>
+        <Card className="gap-0 py-0">
+          <Row title="Sounds" detail="Moves, captures and answers. They stay quiet when your phone is on silent." value={sound} onChange={async (v) => setSoundOn(v)} />
+        </Card>
       </View>
 
       <View className="gap-3">

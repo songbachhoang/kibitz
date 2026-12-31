@@ -1,10 +1,11 @@
 import { col, row } from '@/components/board/geometry';
 import { MoveIcon } from '@/components/game-ui';
+import { pop } from '@/lib/motion';
 import type { MoveClass } from '@lib/types';
 import { Check, X } from 'lucide-react-native';
 import * as React from 'react';
 import { View } from 'react-native';
-import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
+import Animated, { ZoomOut } from 'react-native-reanimated';
 
 export type BoardBadge = { square: string; mark: MoveClass | 'right' | 'wrong' };
 
@@ -19,7 +20,7 @@ export function Badge({ square, mark, cell, flipped }: BoardBadge & { cell: numb
   return (
     <Animated.View
       key={square + mark}
-      entering={ZoomIn.springify().damping(13).stiffness(260).mass(0.7)}
+      entering={pop()}
       exiting={ZoomOut.duration(120)}
       pointerEvents="none"
       style={{ position: 'absolute', left, top, width: size, height: size, borderRadius: size / 2, boxShadow: '0 1px 4px rgba(8, 12, 24, 0.45)' }}>

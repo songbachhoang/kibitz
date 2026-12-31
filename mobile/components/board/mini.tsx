@@ -18,7 +18,7 @@ function draw({ fen, size, flipped, squares = [] }: Look): string | undefined {
   const key = [fen.split(' ')[0], px, flipped ? 1 : 0, squares.join('')].join('|');
   const had = drawn.get(key);
   if (had) return had;
-  const sheet = sheetFor(px / 8);
+  const sheet = sheetFor((px / 8) * 1.3);
   const surface = sheet && Skia.Surface.Make(px, px);
   if (!surface) return undefined;
   const canvas = surface.getCanvas();
@@ -34,9 +34,15 @@ function draw({ fen, size, flipped, squares = [] }: Look): string | undefined {
   for (const sq of squares) fill(X(sq), Y(sq), BOARD_COLORS.lastMoveHighlight);
   const pieces = Skia.Paint();
   pieces.setAntiAlias(true);
-  for (const [sq, code] of Object.entries(placement(fen))) {
+  // A few pieces on a small board are drawn larger than their squares, or it looks empty.
+  const all = Object.entries(placement(fen));
+  const grow = size > 140 ? 1 : all.length <= 6 ? 1.6 : all.length <= 12 ? 1.25 : 1.06;
+  const side = cell * grow;
+  // Kept on the board at the edges, clear of its rounded corners.
+  const at = (c: number) => Math.max(cell * 0.1, Math.min(px - side - cell * 0.1, (c + 0.5) * cell - side / 2));
+  for (const [sq, code] of all) {
     const src = Skia.XYWHRect(SHEET_ORDER.indexOf(code[1]) * sheet.cell, code[0] === 'w' ? 0 : sheet.cell, sheet.cell, sheet.cell);
-    canvas.drawImageRectOptions(sheet.image, src, Skia.XYWHRect(X(sq) * cell, Y(sq) * cell, cell, cell), FilterMode.Linear, MipmapMode.None, pieces);
+    canvas.drawImageRectOptions(sheet.image, src, Skia.XYWHRect(at(X(sq)), at(Y(sq)), side, side), FilterMode.Linear, MipmapMode.None, pieces);
   }
   surface.flush();
   const uri = `data:image/png;base64,${surface.makeImageSnapshot().encodeToBase64(ImageFormat.PNG)}`;

@@ -1,11 +1,12 @@
 import Chessboard, { type ChessboardRef } from '@/components/chess-board';
 import { RunBar } from '@/components/game-ui';
-import { Button } from '@/components/ui/button';
+import { Controls } from '@/components/stage';
 import { Text } from '@/components/ui/text';
 import { BOARD_COLORS } from '@/lib/theme';
 import { CLIP_WORDS, clipMoves } from '@lib/trap-clips';
 import { trapLine, type Trap } from '@lib/traps';
 import type { Square } from 'chess.js';
+import { Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -71,7 +72,7 @@ export function TrapClip({ trap, size, part, onDone }: { trap: Trap; size: numbe
   const said = part === 'all' && ended ? words.end : at <= lead ? words.tempt : 'The punish';
   return (
     <View className="gap-3">
-      <Text className="text-lg font-black" accessibilityLiveRegion="polite">
+      <Text className="text-center text-[17px] font-black" accessibilityLiveRegion="polite">
         {said}
       </Text>
       <Pressable
@@ -95,14 +96,12 @@ export function TrapClip({ trap, size, part, onDone }: { trap: Trap; size: numbe
       <Text className={`text-center text-lg font-bold tabular-nums ${at === lead ? 'text-destructive' : ''}`}>
         {last ? `${last.label}${at === lead ? '??' : ''}` : trap.opening}
       </Text>
-      <View className="flex-row gap-2">
-        <Button variant="outline" className="flex-1" onPress={ended ? again : () => setPaused((p) => !p)}>
-          <Text>{ended ? 'Watch again' : paused ? 'Play' : 'Pause'}</Text>
-        </Button>
-        <Button variant="outline" className="flex-1" onPress={onDone}>
-          <Text>{part === 'lead' ? 'Skip' : 'Close'}</Text>
-        </Button>
-      </View>
+      <Controls
+        items={[
+          ended ? { label: 'Watch again', icon: RotateCcw, onPress: again } : { label: paused ? 'Play' : 'Pause', icon: paused ? Play : Pause, onPress: () => setPaused((p) => !p) },
+          { label: part === 'lead' ? 'Skip' : 'Close', icon: part === 'lead' ? SkipForward : X, onPress: onDone },
+        ]}
+      />
     </View>
   );
 }

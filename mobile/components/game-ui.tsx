@@ -3,6 +3,7 @@ import type { PieceCode } from '@/components/board/geometry';
 import { PieceTile } from '@/components/piece-tile';
 import { Panel, Raised } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
+import { pop } from '@/lib/motion';
 import { MOVE_COLOR, MOVE_GLYPH } from '@/lib/move-badge';
 import { useStreak } from '@/lib/streak';
 import { THEME } from '@/lib/theme';
@@ -281,7 +282,7 @@ export function ResultBanner({ grade, title, children }: { grade: 'first-try' | 
     revealed: { tone: 'card', text: 'text-foreground', title: 'Here’s the answer', icon: '→' },
   } as const)[grade];
   return (
-    <Animated.View entering={ZoomIn.springify().damping(14)}>
+    <Animated.View entering={pop()}>
       <Panel tone={look.tone} className="flex-row items-center gap-3 rounded-2xl px-4 py-3">
       <Text className={cn('text-2xl font-black', look.text)}>{look.icon}</Text>
       <View className="flex-1 gap-0.5">

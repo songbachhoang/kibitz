@@ -1,3 +1,4 @@
+import { useStore } from '@/lib/use-store';
 import Storage from 'expo-sqlite/kv-store';
 import * as React from 'react';
 import { dayOf, streakFrom, type Streak } from './streak-math';
@@ -56,5 +57,5 @@ function snapshot(): Streak {
 }
 
 /** Days trained; a new list each time one is added. */
-export const useDays = () => React.useSyncExternalStore(subscribe, load);
-export const useStreak = () => React.useSyncExternalStore(subscribe, snapshot);
+export const useDays = () => useStore(subscribe, load);
+export const useStreak = () => useStore(subscribe, snapshot);

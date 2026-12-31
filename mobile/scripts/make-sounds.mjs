@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const out = join(dirname(fileURLToPath(import.meta.url)), '../assets/sounds');
+const out = join(dirname(fileURLToPath(import.meta.url)), '../modules/board-sounds/ios/sounds');
 const RATE = 44100;
 
 // The same noise every time, so the files don't change when nothing did.

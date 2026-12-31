@@ -1,3 +1,4 @@
+import { useStore } from '@/lib/use-store';
 import { createNativeEngine, engineKind } from '@/engine/native-engine';
 import { getAccount, hasUsername, listGames, SITES, useAccount, useMyGames, type MyGame } from '@/lib/my-games';
 import { getDeck, getLinePicks, getLineRuns, setDeck, useLinePicks, useLineRuns } from '@/lib/store';
@@ -293,8 +294,8 @@ function viewOf(s: Saved | null, picks: LinePicks): LinesView | undefined {
 /** Your openings as they're known now. Undefined before the first time, or after your username changed. */
 export function useLines(): { view?: LinesView; status: LinesStatus } {
   const account = useAccount();
-  const s = React.useSyncExternalStore(subscribe, read);
-  const now = React.useSyncExternalStore(subscribe, () => status);
+  const s = useStore(subscribe, read);
+  const now = useStore(subscribe, () => status);
   const picks = useLinePicks();
   const view = s && s.names === namesOf(account) ? viewOf(s, picks) : undefined;
   return { view, status: now };

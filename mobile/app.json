@@ -120,14 +120,6 @@
           "icon": "./assets/images/notification.png",
           "color": "#2ed17a"
         }
-      ],
-      [
-        "expo-audio",
-        {
-          "microphonePermission": false,
-          "recordAudioAndroid": false,
-          "enableBackgroundPlayback": false
-        }
       ]
     ],
     "experiments": {

@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/immutability, react-hooks/refs -- Shared values are there to be written, from gestures and moves; the refs are read in those too, never while drawing. */
 import { Badge, type BoardBadge } from '@/components/board/badge';
 import { col, placement, row, squareAt, travel, type PieceCode, type Placement } from '@/components/board/geometry';
 import { PromotionPicker } from '@/components/board/promotion';
@@ -11,7 +12,7 @@ import * as Haptics from 'expo-haptics';
 import * as React from 'react';
 import { PixelRatio, Platform, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { Easing, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
+import { LayoutAnimationConfig, Easing, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 // The app's chess board. It keeps its own position (so it can answer a drag at once) and is driven
@@ -131,6 +132,8 @@ export default function Chessboard({
     return { pieces: standing(at), at, turn: chess.turn(), last: null, check: kingInCheck(chess), mate: chess.isCheckmate() };
   });
   const lastMove = React.useRef<Squares | null>(null);
+  const shows = React.useRef(0); // counts the positions put on the board
+  const inHand = React.useRef(false); // a move by hand is on its way
   const now = React.useRef(first.at); // the pieces as they'll stand when everything has landed
 
   const scene = useSharedValue<Scene>(first);
@@ -147,7 +150,7 @@ export default function Chessboard({
   // ------------------------------------------------------------------------------------ positions
 
   /** Shows the position chess is on now, sliding there from the one before. */
-  const show = (opts: { last: Squares | null; move?: Squares; ms: number; landed?: () => void }) => {
+  const show = (opts: { last: Squares | null; move?: Squares; ms: number; landed?: (still: boolean) => void }) => {
     const at = placement(chess.fen());
     lastMove.current = opts.last;
     const trips = travel(now.current, at, opts.move);
@@ -164,7 +167,9 @@ export default function Chessboard({
         .filter((p) => ms > 0 || !p.leaves)
         .map(({ code, from, to, leaves }) => ({ code, x0: ms ? col(from) : col(to), y0: ms ? row(from) : row(to), x1: col(to), y1: row(to), lift: 1, leaves: !!leaves })),
     };
-    const landed = opts.landed;
+    const n = shows.current;
+    // Something else was put on the board on the way: the move belongs to a position that's gone.
+    const landed = opts.landed && (() => opts.landed!(n === shows.current));
     scheduleOnUI(() => {
       'worklet';
       const was = scene.value;
@@ -227,12 +232,19 @@ export default function Chessboard({
     } catch {
       return Promise.resolve(undefined);
     }
+    shows.current++;
     return new Promise((resolve) => {
       const last = { from: move.from, to: move.to };
-      show({ last, move: last, ms: moveMs, landed: () => resolve(move) });
+      if (byHand) inHand.current = true;
+      // Heard of once it has landed: what a move sets off on the page would hold up the piece on its way.
+      const landed = (still: boolean) => {
+        if (byHand) inHand.current = false;
+        if (still) onMove?.({ move });
+        resolve(move);
+      };
+      show({ last, move: last, ms: moveMs, landed });
       soundIn(soundOf(move), byHand ? 0 : moveMs - 50);
       if (byHand) Haptics.impactAsync(move.captured ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-      onMove?.({ move });
     });
   };
 
@@ -262,6 +274,7 @@ export default function Chessboard({
     } catch {
       return; // not a position: what's on the board stays
     }
+    shows.current++;
     const last = opts?.lastMove ?? null;
     const was = now.current;
     const moved = show({ last, move: opts?.slide ?? last ?? undefined, ms: opts?.still ? 0 : moveMs });
@@ -274,6 +287,7 @@ export default function Chessboard({
     undo: () => {
       const m = chess.undo();
       if (!m) return null;
+      shows.current++;
       const prev = chess.history({ verbose: true }).at(-1);
       show({ last: prev ? { from: prev.from, to: prev.to } : null, ms: moveMs });
       return m;
@@ -287,7 +301,6 @@ export default function Chessboard({
       scheduleOnUI(() => {
         'worklet';
         marks.value = [];
-        scene.value = { ...scene.value, last: null };
       }),
     resetBoard,
     getState: () => ({ fen: chess.fen() }),
@@ -310,6 +323,7 @@ export default function Chessboard({
     Haptics.selectionAsync().catch(() => undefined);
   };
   const drop = (from: Square, to: Square) => {
+    if (inHand.current) return void show({ last: lastMove.current, ms: 120 });
     if (chess.moves({ square: from, verbose: true }).some((m) => m.to === to)) {
       attempt({ from, to }, true);
       return;
@@ -553,7 +567,8 @@ export default function Chessboard({
           </Canvas>
         </View>
       </GestureDetector>
-      {badge && <Badge {...badge} cell={cell} flipped={flipped} />}
+      {/* A mark goes with its board: it doesn't linger where the board was. */}
+      <LayoutAnimationConfig skipExiting>{badge && <Badge {...badge} cell={cell} flipped={flipped} />}</LayoutAnimationConfig>
       {promoting && <PromotionPicker to={promoting.to} color={promoting.color} cell={cell} flipped={flipped} onPick={promoting.done} />}
     </View>
   );

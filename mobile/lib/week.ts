@@ -1,3 +1,4 @@
+import { useStore } from '@/lib/use-store';
 import { usePath } from '@/lib/basics-progress';
 import { useLevel } from '@/lib/level';
 import { BASIC_MATES, EASY_LIST, THEME_LIST, THEME_SIZE } from '@/lib/lists';
@@ -58,7 +59,7 @@ export function monthFocus(view: MonthView | undefined, beginner: boolean): Focu
 }
 
 export function useWeek(): WeekPlan {
-  const saved = React.useSyncExternalStore(subscribe, load);
+  const saved = useStore(subscribe, load);
   const level = useLevel();
   const account = useAccount();
   const games = useMyGames();

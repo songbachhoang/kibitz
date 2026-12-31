@@ -1,3 +1,4 @@
+import { useStore } from '@/lib/use-store';
 import { getReview, isSample, listGames, startReview, type MyGame, type ReviewRun } from '@/lib/my-games';
 import { noteReviewed } from '@/lib/replay';
 import { nobodys } from '@lib/tree';
@@ -85,5 +86,5 @@ export function useReviewQueue(): Queue | undefined {
       };
     }, [])
   );
-  return React.useSyncExternalStore(subscribe, () => queue);
+  return useStore(subscribe, () => queue);
 }

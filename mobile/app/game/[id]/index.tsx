@@ -1,5 +1,7 @@
 import { EvalGraph } from '@/components/eval-graph';
 import { LineNoteCard } from '@/components/line-note-card';
+import { MiniBoard } from '@/components/board/mini';
+import { CoachSays } from '@/components/coach';
 import { AccuracyRing, Footer, GradeBadge, MoveIcon, SectionTitle } from '@/components/game-ui';
 import { OUTCOME } from '@/components/puzzle-board';
 import { SaveGuest } from '@/components/save-guest';
@@ -7,9 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Progress } from '@/components/ui/progress';
+import { Panel } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
 import { useEngineInfo } from '@/engine/native-engine';
 import { getReview, startReview, useGame, type MyGame, type ReviewRun } from '@/lib/my-games';
+import { gamePosition } from '@/lib/positions';
 import { noteReview, pickSide, useReplay, type Replay } from '@/lib/replay';
 import { BOARD_COLORS } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -202,42 +206,44 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
           </View>
         )}
 
-        <View className="gap-1">
-          <Text className="text-3xl font-black tracking-tight" accessibilityRole="header">
-            {lesson.result === 'unfinished'
-              ? RESULT.unfinished
-              : nobody
-                ? RESULT[lesson.result].replace('You', () => names[side])
-                : `${RESULT[lesson.result]} as ${COLOR[side]}`}
-          </Text>
-          <Text className="text-sm font-semibold text-muted-foreground" numberOfLines={2}>
-            {facts.filter(Boolean).join(' · ')}
-          </Text>
-        </View>
+        <Panel tone={lesson.result === 'won' ? 'primary' : lesson.result === 'lost' ? 'red' : 'card'} className="flex-row items-center gap-4">
+          <MiniBoard {...gamePosition({ ...game, side })!} size={104} radius={12} />
+          <View className="flex-1 gap-1">
+            <Text className="text-[26px] font-black leading-[30px] tracking-tight" accessibilityRole="header">
+              {lesson.result === 'unfinished'
+                ? RESULT.unfinished
+                : nobody
+                  ? RESULT[lesson.result].replace('You', () => names[side])
+                  : `${RESULT[lesson.result]} as ${COLOR[side]}`}
+            </Text>
+            <Text className="text-[13px] font-semibold leading-[18px] text-foreground/70" numberOfLines={3}>
+              {facts.filter(Boolean).join(' · ')}
+            </Text>
+          </View>
+        </Panel>
 
         {!nobody && <LineNoteCard replay={replay} />}
 
-        <Card className="gap-4 px-4 py-4">
-          <View className="flex-row gap-3">
-            {[side, other].map((s) => (
-              <View key={s} className="flex-1 flex-row items-center gap-3 rounded-2xl bg-secondary p-3">
-                <AccuracyRing value={review.accuracy[s] ?? 0} size={52} stroke={5} />
-                <View className="flex-1">
-                  <Text className="font-extrabold" numberOfLines={1}>
-                    {s === side && !nobody ? 'You' : names[s]}
-                  </Text>
-                  <Text className="text-xs text-muted-foreground" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                    accuracy
-                  </Text>
-                </View>
-              </View>
-            ))}
-          </View>
-          <EvalGraph evals={review.evals} side={side} marks={moments} who={nobody ? names[side] : undefined} />
+        <CoachSays>
           {/* The word joiner keeps "25…Nb5" on one line. */}
           <Text className="leading-6">{story(review, lesson, moments, nobody ? names[side] : undefined, beginner).replaceAll('…', '…\u2060')}</Text>
           {pace && <Text className="leading-6">{pace}</Text>}
-        </Card>
+        </CoachSays>
+
+        <Panel className="gap-4">
+          <View className="flex-row">
+            {[side, other].map((s, i) => (
+              <View key={s} className={cn('flex-1 items-center gap-2', i > 0 && 'border-l border-border')}>
+                <AccuracyRing value={review.accuracy[s] ?? 0} size={72} stroke={7} />
+                <Text className="px-3 text-center font-extrabold" numberOfLines={1}>
+                  {s === side && !nobody ? 'You' : names[s]}
+                </Text>
+              </View>
+            ))}
+          </View>
+          <Text className="-mt-2 text-center text-[13px] text-muted-foreground">Accuracy</Text>
+          <EvalGraph evals={review.evals} side={side} marks={moments} who={nobody ? names[side] : undefined} onMark={(ply) => open(moments.find((m) => m.ply === ply)!, !!tried[ply])} />
+        </Panel>
 
         {moments.length > 0 ? (
           <>
@@ -297,10 +303,15 @@ function MomentRow({ moment: m, beginner, grade, first, onPress }: { moment: Mom
       accessibilityRole="button"
       accessibilityLabel={`${label}, ${swing(m)}${grade ? `, ${OUTCOME[grade]}` : ''}`}
       className={cn('flex-row items-center gap-3 px-4 py-3 active:bg-secondary', !first && 'border-t border-border')}>
-      <MoveIcon cls={m.cls} size={34} />
-      <View className="flex-1">
-        <Text className="font-extrabold">{label}</Text>
-        <Text className="text-sm text-muted-foreground">{swing(m)}</Text>
+      <View>
+        <MiniBoard fen={m.fen} flipped={m.fen.split(' ')[1] === 'b'} squares={[m.played.uci.slice(0, 2), m.played.uci.slice(2, 4)]} size={68} radius={9} />
+        <View className="absolute -bottom-1.5 -right-1.5 rounded-full border-[3px] border-card">
+          <MoveIcon cls={m.cls} size={24} />
+        </View>
+      </View>
+      <View className="flex-1 gap-0.5 pl-1">
+        <Text className="text-[17px] font-extrabold leading-[22px]">{label}</Text>
+        <Text className="text-[13px] leading-[18px] text-muted-foreground">{swing(m)}</Text>
       </View>
       {grade ? <GradeBadge grade={grade}>{OUTCOME[grade]}</GradeBadge> : <Icon as={ChevronRight} size={20} className="text-muted-foreground" />}
     </Pressable>

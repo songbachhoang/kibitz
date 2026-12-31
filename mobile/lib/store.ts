@@ -1,3 +1,4 @@
+import { useStore } from '@/lib/use-store';
 import type { BasicsStats, DrillStats, EndgameStats, PracticeStats, Progress, TrapStats } from '@lib/backup';
 import type { CheckLog } from '@lib/blunder-check';
 import type { EasySet } from '@lib/easy-sets';
@@ -101,7 +102,7 @@ function subscribe(l: () => void) {
 }
 
 function useStored<T>(key: string, fallback: T): T {
-  return React.useSyncExternalStore(subscribe, () => get(key, fallback));
+  return useStore(subscribe, () => get(key, fallback));
 }
 
 export const getDeck = () => get(DECK, EMPTY_DECK);
