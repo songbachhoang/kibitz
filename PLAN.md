@@ -24,7 +24,10 @@ a fresh pair of eyes, and gone over again. References: Chess.com's review, Duoli
 - [x] Bot games on the same stage: faces, captured pieces, who's ahead, the bot speaks
 - [x] Beginners read moves in words everywhere it matters, and get four first openings instead of six
 - [x] Lists show the real position of every lesson, trap, ending and game
-- [ ] Not checked: the sounds by ear, haptics on a real phone, small phones, the new look on Android
+- [x] Release build played through before upload: found and fixed the board jumping back to the start after an opening from memory
+- [x] 1.0.3 (build 32) uploaded to TestFlight 2026-12-31. Not submitted to the App Store: that waits for Bach's yes
+- [ ] Not checked: the sounds by ear, haptics on a real phone, small phones, the new look on Android (its sound module compiles)
+- [ ] Still weak: VoiceOver reads the board as one picture, so it can't be played without seeing it
 
 ## 2026-12-23: play a bot, both sides, Chess960 (approved by Bach, "Build it", with the green options; merged 2026-12-23: #30, #31, #32)
 
