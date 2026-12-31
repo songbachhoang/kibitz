@@ -42,7 +42,7 @@ export const lastAccuracies = (games: MyGame[]) =>
     .reverse();
 
 /** Too short for its accuracy to say anything: over before move 8. */
-const tooShort = (g: MyGame) => !/\b8\.\s/.test(g.pgn);
+const tooShort = (g: MyGame) => !/(^|\s)8\.(?!\d)/.test(g.pgn);
 
 const open = (g: MyGame) => router.push({ pathname: '/game/[id]', params: { id: g.id } });
 

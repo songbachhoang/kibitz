@@ -78,6 +78,6 @@ export function whenDue(due: number, now: number) {
 export function cardAsk(card: Card, words = false): { title: string; task: string } {
   if (card.id.startsWith("line:")) return { title: "What do you play here?", task: "Play the move you go for here." };
   // "9.Be3??" for a player just starting is "bishop to e3".
-  const played = words ? sanWords(card.label.replace(/^\d+(\.\s*|…)/, "").replace(/[?!]+$/, "")) : card.label;
+  const played = words ? sanWords(card.label.replace(/^\d+[.…]+\s*/, "").replace(/[?!]+$/, "")) : card.label;
   return { title: `You played ${played} here`, task: card.kind === "opening" ? "Play the book move." : "Find the better move." };
 }

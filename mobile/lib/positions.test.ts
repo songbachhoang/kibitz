@@ -37,3 +37,11 @@ describe('the position that stands for each thing', () => {
     expect(p.taskPosition(t, { games: [], solved: () => undefined, exits: [] }).fen).toMatch(/^r1bqkb1r/);
   });
 });
+
+describe('an unfinished bot game', () => {
+  it('shows the move you changed your mind to', () => {
+    const g = { id: 'g', bot: '800', side: 'w', start: new Chess().fen(), given: 0, hints: 0, playedAt: 0 } as unknown as Parameters<typeof p.playPosition>[0];
+    const first = p.playPosition({ ...g, moves: ['e2e4'] });
+    expect(p.playPosition({ ...g, moves: ['d2d4'] })?.fen).not.toBe(first?.fen);
+  });
+});

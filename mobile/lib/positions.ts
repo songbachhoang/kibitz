@@ -89,7 +89,7 @@ export const gamePosition = (g: Pick<MyGame, 'id' | 'pgn' | 'side'>): Position |
     return { fen: fens.at(-1)!, flipped: g.side === 'b', squares: squaresOf(moves.at(-1)?.lan) };
   });
 
-export const playPosition = (g: PlayGame): Position | undefined => once(`play:${g.id}:${g.moves.length}`, () => ({ fen: boardOf(g).fen(), flipped: g.side === 'b', squares: squaresOf(g.moves.at(-1)) }));
+export const playPosition = (g: PlayGame): Position | undefined => once(`play:${g.id}:${g.moves.join('')}`, () => ({ fen: boardOf(g).fen(), flipped: g.side === 'b', squares: squaresOf(g.moves.at(-1)) }));
 
 /** A step on the Start here path. */
 export function stepPosition(item?: UnitItem): Position | undefined {
