@@ -30,13 +30,15 @@ function draw({ fen, size, flipped, squares = [] }: Look): string | undefined {
   };
   const X = (sq: string) => (flipped ? 7 - col(sq) : col(sq));
   const Y = (sq: string) => (flipped ? 7 - row(sq) : row(sq));
-  for (let i = 0; i < 64; i++) fill(i % 8, i >> 3, (i + (i >> 3)) % 2 ? BOARD_COLORS.black : BOARD_COLORS.white);
+    // Small, the squares go a shade deeper so that the white pieces stand out.
+  const [light, dark] = size > 140 ? [BOARD_COLORS.white, BOARD_COLORS.black] : ['#c3d0e8', '#6d86b5'];
+  for (let i = 0; i < 64; i++) fill(i % 8, i >> 3, (i + (i >> 3)) % 2 ? dark : light);
   for (const sq of squares) fill(X(sq), Y(sq), BOARD_COLORS.lastMoveHighlight);
   const pieces = Skia.Paint();
   pieces.setAntiAlias(true);
   // A few pieces on a small board are drawn larger than their squares, or it looks empty.
   const all = Object.entries(placement(fen));
-  const grow = size > 140 ? 1 : all.length <= 6 ? 1.6 : all.length <= 12 ? 1.25 : 1.06;
+  const grow = size > 140 ? 1 : all.length <= 8 ? 1.38 : all.length <= 14 ? 1.18 : 1.06;
   const side = cell * grow;
   // Kept on the board at the edges, clear of its rounded corners.
   const at = (c: number) => Math.max(cell * 0.1, Math.min(px - side - cell * 0.1, (c + 0.5) * cell - side / 2));

@@ -41,7 +41,7 @@ import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-rou
 import { Clock, Eye, GitBranch, Lightbulb, Share2 } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
 
@@ -353,11 +353,12 @@ function MomentStep({
 
   return (
     <StageBody
+      reads
       still={opened}
       scroll={scroll}
       prompt={
         grade ? (
-          <View className="min-h-[80px] flex-row items-center gap-3 px-4">
+          <View className="h-[84px] flex-row items-center gap-3 px-4">
             <MoveIcon cls={m.cls} size={52} />
             <View className="flex-1 gap-0.5">
               <Text style={{ color: MOVE_COLOR[m.cls] }} className="text-[13px] font-extrabold">
@@ -370,9 +371,12 @@ function MomentStep({
             <GradeBadge grade={grade}>{OUTCOME[grade]}</GradeBadge>
           </View>
         ) : (
-          <Prompt side={side} eyebrow={where} title={ask}>
-            {state}
-          </Prompt>
+          // As tall as the answer that takes its place, so the board stays where it is.
+          <View className="h-[84px] justify-center">
+            <Prompt side={side} eyebrow={where} title={ask}>
+              {state}
+            </Prompt>
+          </View>
         )
       }
       board={
@@ -386,7 +390,12 @@ function MomentStep({
             badge={grade ? undefined : badge}
             onMove={onMove}
           />
-          {arrows.length > 0 && <BoardArrows size={size} flipped={side === 'b'} arrows={arrows} />}
+          {/* Drawn once the pieces are back where they were. */}
+          {arrows.length > 0 && (
+            <Animated.View entering={FadeIn.delay(280).duration(180)} className="absolute inset-0" pointerEvents="none">
+              <BoardArrows size={size} flipped={side === 'b'} arrows={arrows} />
+            </Animated.View>
+          )}
         </View>
       }
       say={grade ? null : say}

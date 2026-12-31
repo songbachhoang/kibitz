@@ -28,7 +28,17 @@ export type Position = { fen: string; flipped?: boolean; squares?: readonly stri
 export function DoneMark({ size = 22 }: { size?: number }) {
   return (
     <View
-      style={{ position: 'absolute', right: -6, top: -6, width: size, height: size, borderRadius: size / 2, borderWidth: 2.5, borderColor: night.card, backgroundColor: night.gold }}
+      style={{
+        position: 'absolute',
+        right: -6,
+        top: -6,
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        borderWidth: 2.5,
+        borderColor: night.card,
+        backgroundColor: night.gold,
+      }}
       className="items-center justify-center">
       <Check size={size * 0.56} strokeWidth={4.5} color="#2b1d00" />
     </View>

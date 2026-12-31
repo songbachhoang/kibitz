@@ -1,4 +1,5 @@
 import { Footer, SectionTitle } from '@/components/game-ui';
+import { Row, Section } from '@/components/list';
 import { PlanList } from '@/components/plan-list';
 import { StaticBoard } from '@/components/static-board';
 import { Button } from '@/components/ui/button';
@@ -7,6 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useLevel } from '@/lib/level';
 import { useLessonView, useYourOpening, type StepView } from '@/lib/opening-progress';
+import { trapPosition } from '@/lib/positions';
 import { cn } from '@/lib/utils';
 import { learnLine, replyShares, type Score, type YourOpening } from '@lib/opening-lesson';
 import { getOpeningLesson, type OpeningLesson } from '@lib/opening-lessons';
@@ -114,24 +116,19 @@ export default function OpeningScreen() {
           </Button>
         )}
         {!!o.structures?.length && (
-          <View className="gap-2">
-            <SectionTitle>Structures it often leads to</SectionTitle>
-            {o.structures.map((s) => (
-              <Button key={s} variant="outline" onPress={() => router.push(`/structures/${s}`)}>
-                <Text>{getStructure(s)?.name}</Text>
-              </Button>
-            ))}
-          </View>
+          <Section title="Structures it often leads to">
+            {o.structures.map((id, i) => {
+              const s = getStructure(id);
+              return s && <Row key={id} first={i === 0} position={s.example} title={s.name} body={s.summary} onPress={() => router.push(`/structures/${id}`)} />;
+            })}
+          </Section>
         )}
         {traps.length > 0 && (
-          <View className="gap-2">
-            <SectionTitle>Traps in this opening</SectionTitle>
-            {traps.map((t) => (
-              <Button key={t.id} variant="outline" onPress={() => router.push(`/traps/${t.id}`)}>
-                <Text>{t.name}</Text>
-              </Button>
+          <Section title="Traps in this opening">
+            {traps.map((t, i) => (
+              <Row key={t.id} first={i === 0} position={trapPosition(t)} title={t.name} onPress={() => router.push(`/traps/${t.id}`)} />
             ))}
-          </View>
+          </Section>
         )}
       </ScrollView>
       <Footer>

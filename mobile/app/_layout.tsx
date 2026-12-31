@@ -34,6 +34,7 @@ const STAGES = [
   'basics/lesson/[id]',
   'traps/[id]',
   'lines/practice',
+  'openings/learn/[id]',
   'drill/[id]',
   'drill/exit/[key]',
   'endgames/play/[id]',

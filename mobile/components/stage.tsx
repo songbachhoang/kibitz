@@ -13,7 +13,7 @@ import { router } from 'expo-router';
 import { BookOpen, X, type LucideIcon } from 'lucide-react-native';
 import * as React from 'react';
 import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, SlideInDown } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeInDown, FadeOut, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // The frame around everything you solve on a board: a way out and how far you are at the top, what's
@@ -30,6 +30,14 @@ export function useStageBoard(panel = PANEL) {
   const insets = useSafeAreaInsets();
   const room = height - insets.top - Math.max(insets.bottom, 12) - TOP - PROMPT - panel;
   return Math.floor(Math.max(240, Math.min(width - 16, room, 640)) / 8) * 8;
+}
+
+/** On a tall phone, some of the room left over goes above the question, so it isn't all under the board. */
+function useLift() {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const spare = height - insets.top - Math.max(insets.bottom, 12) - TOP - PROMPT - PANEL - Math.min(width - 16, 640);
+  return Math.round(Math.max(0, Math.min(40, spare * 0.28)));
 }
 
 /** The top bar and the space under it. */
@@ -51,12 +59,18 @@ export function Stage({
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <View style={{ height: TOP }} className="flex-row items-center gap-2 pl-2 pr-4">
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Close" className="size-11 items-center justify-center rounded-full active:bg-secondary">
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          className="size-11 items-center justify-center rounded-full active:bg-secondary">
           <X size={26} strokeWidth={2.75} color="#8d97ae" />
         </Pressable>
         {total ? <Bar value={(done ?? 0) / total} height={14} className="flex-1" label={`${done ?? 0} of ${total} done`} /> : <View className="flex-1" />}
         {count || total ? (
-          <Text className="min-w-10 text-right text-[15px] font-extrabold tabular-nums text-muted-foreground">{count ?? `${Math.min((done ?? 0) + 1, total!)}/${total}`}</Text>
+          <Text className="min-w-10 text-right text-[15px] font-extrabold tabular-nums text-muted-foreground">
+            {count ?? `${Math.min((done ?? 0) + 1, total!)}/${total}`}
+          </Text>
         ) : null}
         {right}
       </View>
@@ -70,8 +84,15 @@ export function Prompt({ side, eyebrow, title, children }: { side?: Side; eyebro
   return (
     <View className="flex-row items-center gap-3 px-4" style={{ minHeight: PROMPT - 12 }}>
       {side ? (
-        <View style={{ backgroundColor: side === 'w' ? BOARD_COLORS.black : BOARD_COLORS.white, borderCurve: 'continuous' }} className="size-[52px] items-center justify-center rounded-2xl">
-          <Image source={PIECE_IMAGE[`${side}k`]} style={{ width: 44, height: 44 }} fadeDuration={0} accessibilityLabel={side === 'w' ? 'You play White' : 'You play Black'} />
+        <View
+          style={{ backgroundColor: side === 'w' ? BOARD_COLORS.black : BOARD_COLORS.white, borderCurve: 'continuous' }}
+          className="size-[52px] items-center justify-center rounded-2xl">
+          <Image
+            source={PIECE_IMAGE[`${side}k`]}
+            style={{ width: 44, height: 44 }}
+            fadeDuration={0}
+            accessibilityLabel={side === 'w' ? 'You play White' : 'You play Black'}
+          />
         </View>
       ) : null}
       <View className="flex-1 gap-0.5">
@@ -100,6 +121,7 @@ export function StageBody({
   actions,
   sheet,
   below,
+  reads,
   scroll,
 }: {
   scroll?: React.Ref<ScrollView>;
@@ -112,11 +134,20 @@ export function StageBody({
   actions?: React.ReactNode;
   sheet?: React.ReactNode;
   below?: React.ReactNode;
+  /** There will be something to read under it: the board keeps to the top throughout. */
+  reads?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const lift = useLift();
   return (
     <>
-      <ScrollView ref={scroll} className="flex-1" contentContainerClassName="pb-4" alwaysBounceVertical={!!below} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        ref={scroll}
+        className="flex-1"
+        style={{ paddingTop: reads ? 0 : lift }}
+        contentContainerClassName="pb-4"
+        alwaysBounceVertical={!!below}
+        showsVerticalScrollIndicator={false}>
         <Animated.View entering={still ? undefined : takePlace} className="gap-3">
           {prompt}
           <View className="items-center">{board}</View>
@@ -126,11 +157,17 @@ export function StageBody({
             </View>
           )}
         </Animated.View>
-        {below ? <View className="px-4 pt-5">{below}</View> : null}
+        {below ? (
+          <Animated.View entering={FadeInDown.delay(60).duration(260)} className="px-4 pt-5">
+            {below}
+          </Animated.View>
+        ) : null}
       </ScrollView>
       {sheet || (
         // Still there while the answer comes up over them.
         <Animated.View exiting={FadeOut.duration(200)} className="gap-3 px-4 pt-2" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
+          {/* What's under the buttons fades out before it gets to them. */}
+          {below ? <View pointerEvents="none" style={FADE} /> : null}
           {actions}
         </Animated.View>
       )}
@@ -138,12 +175,25 @@ export function StageBody({
   );
 }
 
+const FADE = {
+  position: 'absolute',
+  left: 0,
+  right: 0,
+  top: -28,
+  height: 28,
+  experimental_backgroundImage: 'linear-gradient(to bottom, rgba(14,19,32,0), rgba(14,19,32,1))',
+} as const;
+
 /** A line under the board: what was wrong, a hint, what to do now. */
 export function Say({ said }: { said?: Said }) {
   return (
     <View className="min-h-11 justify-center">
       {said ? (
-        <Animated.View key={said.text} entering={FadeIn.duration(140)} accessibilityLiveRegion="polite" className={cn('self-center rounded-2xl px-4 py-2.5', said.tone && SAY[said.tone].bg)}>
+        <Animated.View
+          key={said.text}
+          entering={FadeIn.duration(140)}
+          accessibilityLiveRegion="polite"
+          className={cn('self-center rounded-2xl px-4 py-2.5', said.tone && SAY[said.tone].bg)}>
           <Text className={cn('text-center text-[15px] font-bold leading-5', said.tone ? SAY[said.tone].text : 'text-muted-foreground')}>{said.text}</Text>
         </Animated.View>
       ) : null}
@@ -205,7 +255,14 @@ export function ResultSheet({
   return (
     <Animated.View
       entering={SlideInDown.delay(60).duration(300).easing(Easing.out(Easing.cubic))}
-      style={{ backgroundColor: look.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderCurve: 'continuous', maxHeight: height * 0.56, paddingBottom: Math.max(insets.bottom, 14) }}
+      style={{
+        backgroundColor: look.bg,
+        borderTopLeftRadius: 28,
+        borderTopRightRadius: 28,
+        borderCurve: 'continuous',
+        maxHeight: height * 0.56,
+        paddingBottom: Math.max(insets.bottom, 14),
+      }}
       accessibilityLiveRegion="polite"
       className="gap-3.5 pt-4">
       <ScrollView className="shrink grow-0" contentContainerClassName="gap-3 px-4" alwaysBounceVertical={false}>
@@ -231,7 +288,19 @@ export function ResultSheet({
 }
 
 /** The end of something, filling the screen: the coach, what you did, and where to next. */
-export function End({ gold, title, body, children, buttons }: { gold?: boolean; title: string; body: string; children?: React.ReactNode; buttons: React.ReactNode }) {
+export function End({
+  gold,
+  title,
+  body,
+  children,
+  buttons,
+}: {
+  gold?: boolean;
+  title: string;
+  body: string;
+  children?: React.ReactNode;
+  buttons: React.ReactNode;
+}) {
   const insets = useSafeAreaInsets();
   React.useEffect(() => play('done'), []);
   return (
@@ -254,7 +323,21 @@ export function End({ gold, title, body, children, buttons }: { gold?: boolean; 
 }
 
 /** The end of a run: how many you got, what happens to the rest, and one more round. */
-export function RunEnd({ right, total, title, body, again, onAgain }: { right: number; total: number; title: string; body: string; again?: string; onAgain?: () => void }) {
+export function RunEnd({
+  right,
+  total,
+  title,
+  body,
+  again,
+  onAgain,
+}: {
+  right: number;
+  total: number;
+  title: string;
+  body: string;
+  again?: string;
+  onAgain?: () => void;
+}) {
   return (
     <End
       gold={right === total}
@@ -282,7 +365,21 @@ export function RunEnd({ right, total, title, body, again, onAgain }: { right: n
 }
 
 /** The end of a lesson, with its stars when it counts moves. */
-export function LessonEnd({ title, body, stars, next, onNext, onAgain }: { title: string; body: string; stars?: number; next: string; onNext: () => void; onAgain: () => void }) {
+export function LessonEnd({
+  title,
+  body,
+  stars,
+  next,
+  onNext,
+  onAgain,
+}: {
+  title: string;
+  body: string;
+  stars?: number;
+  next: string;
+  onNext: () => void;
+  onAgain: () => void;
+}) {
   return (
     <End
       gold={stars === 3}

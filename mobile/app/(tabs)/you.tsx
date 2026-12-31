@@ -3,6 +3,7 @@ import { AccuracyBars, AccuracyRing, IconButton, ScreenHeader, SectionTitle } fr
 import { PatternCard } from '@/components/pattern-card';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
+import { Panel } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
 import { useLevel } from '@/lib/level';
 import { useMonths } from '@/lib/month';
@@ -55,18 +56,17 @@ export default function YouScreen() {
       />
 
       {/* The streak, and this week at a glance. */}
-      <View className="gap-4 rounded-3xl border-b-4 border-gold-lip bg-gold/15 p-5">
+      <Panel tone="gold" className="gap-4 p-5">
         <View className="flex-row items-center gap-4">
           <Flame size={52} color={night.gold} fill={streak.today ? night.gold : 'transparent'} />
           <View className="flex-1">
-            <Text className="text-4xl font-black tabular-nums text-gold">{streak.count}</Text>
-            <Text className="font-bold">day streak</Text>
-            <Text className="text-xs text-muted-foreground">
+            <Text className="text-[28px] font-black leading-[33px] tracking-tight text-gold">{streak.count ? `${streak.count} ${streak.count === 1 ? 'day' : 'days'} in a row` : 'Start a streak'}</Text>
+            <Text className="text-[15px] leading-5 text-foreground/70">
               {streak.today
                 ? 'Today counts. See you tomorrow.'
                 : streak.count
                   ? 'Review a game or train today to keep it.'
-                  : 'Review a game or train to start one.'}
+                  : 'Review a game or train today.'}
             </Text>
           </View>
         </View>
@@ -80,7 +80,7 @@ export default function YouScreen() {
             </View>
           ))}
         </View>
-      </View>
+      </Panel>
 
       <View className="flex-row gap-3">
         <Stat value={reviewed} label={reviewed === 1 ? 'game reviewed' : 'games reviewed'} />

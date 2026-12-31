@@ -36,7 +36,7 @@ export default function TrainScreen() {
   const level = useLevel();
   const [more, setMore] = React.useState(false);
   const sections: Record<Level, React.ReactNode[]> = {
-    beginner: [<StartHereCard key="path" />, <WorkoutCard key="workout" />, <DeckCard key="deck" hideEmpty />, <YourOpenings key="openings" fixOnly />, <EasyPuzzles key="easy" />, <BlunderCheckCard key="check" />, <BasicMates key="mates" />],
+    beginner: [<StartHereCard key="path" />, <WorkoutCard key="workout" small />, <DeckCard key="deck" hideEmpty />, <YourOpenings key="openings" fixOnly />, <EasyPuzzles key="easy" />, <BlunderCheckCard key="check" />, <BasicMates key="mates" />],
     improving: [<WorkoutCard key="workout" />, <BlunderCheckCard key="check" />, <PatternCard key="pattern" />, <DeckCard key="deck" />, <Themes key="themes" />, <Library key="lib" order={['lines', 'openings', 'endgames', 'traps', 'concepts', 'basics']} />],
     club: [<WorkoutCard key="workout" />, <PatternCard key="pattern" />, <DeckCard key="deck" />, <YourOpenings key="openings" />, <BlunderCheckCard key="check" />, <Library key="lib" order={['openings', 'endgames', 'traps', 'concepts', 'basics']} />, <Themes key="themes" />] };
 
@@ -78,9 +78,17 @@ function TrainCard({ position, title, children, onPress, accent }: { position: P
 }
 
 /** Ten positions from everything there is, for when you don't want to pick. The one big button on Train. */
-function WorkoutCard() {
+function WorkoutCard({ small }: { small?: boolean }) {
   const practice = usePractice();
   const themes = THEME_LIST.slice(0, 3);
+  // Under the path there's one big button already.
+  if (small) {
+    return (
+      <TrainCard position={themePosition(themes[1], practice[themes[1]]?.solved)!} title="Mixed workout" onPress={() => router.push('/workout')}>
+        Ten positions from everything here, when you don't want to pick.
+      </TrainCard>
+    );
+  }
   return (
     <Panel tone="primary" className="gap-3.5">
       <View className="flex-row justify-between">

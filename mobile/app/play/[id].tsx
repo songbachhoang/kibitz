@@ -5,6 +5,7 @@ import { Footer } from '@/components/game-ui';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
+import { Panel } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
 import { createNativeEngine } from '@/engine/native-engine';
 import { finishPlay, getPlay, reopenPlay, savePlay, setPrefs, startPlay } from '@/lib/play';
@@ -301,7 +302,7 @@ function Play({ initial }: { initial: PlayGame }) {
         )}
 
         {end ? (
-          <View className={cn('gap-1 rounded-2xl border-b-4 px-4 py-4', end.outcome === 'won' ? 'border-gold-lip bg-gold/15' : 'border-black/30 bg-secondary')}>
+          <Panel tone={end.outcome === 'won' ? 'gold' : 'card'} className="gap-1">
             <Text className={cn('text-2xl font-black', end.outcome === 'won' && 'text-gold')}>{end.title}</Text>
             <Text className="leading-6">{end.detail}</Text>
             {!worthKeeping(g) && <Text className="text-sm text-muted-foreground">Too short to review, so it isn’t saved.</Text>}
@@ -310,7 +311,7 @@ function Play({ initial }: { initial: PlayGame }) {
                 <Text>{g.resigned ? 'Go on playing after all' : 'Take back your last move and go on'}</Text>
               </Button>
             )}
-          </View>
+          </Panel>
         ) : (
           <Card className="gap-2 px-4 py-3">
             <Text className={cn('font-semibold leading-6', hint && 'text-gold')} accessibilityLiveRegion="polite">

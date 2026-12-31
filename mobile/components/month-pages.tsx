@@ -1,6 +1,7 @@
 import { BoardArrows } from '@/components/board-arrows';
 import { MoveIcon } from '@/components/game-ui';
 import { CardBoard } from '@/components/share-card';
+import { Panel } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
 import type { MonthView } from '@/lib/month';
 import { THEME } from '@/lib/theme';
@@ -266,11 +267,11 @@ function Plan({ view, picture }: { view: MonthView; picture: boolean }) {
   return (
     <>
       <Title>{`Your plan for ${monthName(addMonths(view.report.month, 1))}`}</Title>
-      <View className="gap-1.5 rounded-3xl border-b-4 border-gold-lip bg-gold/15 p-4">
+      <Panel tone="gold" className="gap-1.5">
         <T className="text-[13px] font-extrabold text-gold">Work on</T>
         <T className="text-xl font-black">{focus.title}</T>
         <T className="text-[15px] leading-[21px]">{focus.text}</T>
-      </View>
+      </Panel>
       <View className="gap-1 rounded-3xl bg-card px-4 pb-1 pt-4">
         <T className="mb-1 text-base font-black">This week</T>
         <WeekGoals week={week} fixed={picture} />

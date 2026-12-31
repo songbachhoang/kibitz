@@ -94,10 +94,10 @@ export function swing(m: Pick<Moment, "kind" | "cls" | "winBefore" | "winAfter" 
 export function prompt(m: Pick<Moment, "kind" | "winBefore">): string {
   if (m.kind === "highlight") return "You found a strong move here. Find it again.";
   const s = stateOf(m.winBefore);
-  if (s === 4) return "You're winning here. Find the move that keeps it that way.";
-  if (s === 3) return "You're better here. Find the move that keeps your lead.";
-  if (s === 2) return "It's about level. Find a better move than the one you played.";
-  return "You're under pressure. Find the move that holds on.";
+  if (s === 4) return "You're winning here. Keep the win.";
+  if (s === 3) return "You're better here. Keep your lead.";
+  if (s === 2) return "The game is about level. Find a better move.";
+  return "You're under pressure. Find the best defence.";
 }
 
 const NUDGE: Record<Theme, string> = {

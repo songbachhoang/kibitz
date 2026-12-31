@@ -22,7 +22,8 @@ export default function TabsLayout() {
       hidden={onboarding}
       tintColor={night.primary}
       iconColor={{ default: night.mutedForeground, selected: night.primary }}
-      badgeBackgroundColor={night.gold}
+      // The number is always white, so the badge is a red it reads on.
+      badgeBackgroundColor="#e5383f"
       {...ANDROID_BAR}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>

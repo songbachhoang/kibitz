@@ -513,7 +513,9 @@ export default function Chessboard({
         const src = Skia.XYWHRect(SHEET_ORDER.indexOf(code[1]) * sheet.cell, code[0] === 'w' ? 0 : sheet.cell, sheet.cell, sheet.cell);
         if (tip) {
           c.save();
-          c.rotate(tip * 82, cx + cell * 0.22, cy + cell * 0.36);
+          // Onto its side, still on its own square.
+          c.translate(0, tip * cell * 0.14);
+          c.rotate(tip * 84, cx, cy);
         }
         c.drawImageRectOptions(sheet.image, src, Skia.XYWHRect(cx - size / 2, cy - size / 2, size, size), FilterMode.Linear, MipmapMode.None, paint);
         if (tip) c.restore();

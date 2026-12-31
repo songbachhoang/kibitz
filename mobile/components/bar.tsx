@@ -25,8 +25,8 @@ export function Bar({ value, color = '#2ed17a', height = 8, className, label }: 
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(to * 100) }}>
       <Animated.View style={[{ height, borderRadius: height / 2, backgroundColor: color }, fill]}>
-        {height >= 10 && (
-          <View style={{ position: 'absolute', left: height / 2, right: height / 2, top: height * 0.22, height: height * 0.24, borderRadius: height }} className="bg-white/30" />
+        {height >= 10 && to * width > height * 2.5 && (
+          <View style={{ position: 'absolute', left: height * 0.4, right: height * 0.4, top: height * 0.22, height: height * 0.24, borderRadius: height }} className="bg-white/30" />
         )}
       </Animated.View>
     </View>

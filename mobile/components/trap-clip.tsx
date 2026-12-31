@@ -1,8 +1,5 @@
 import Chessboard, { type ChessboardRef } from '@/components/chess-board';
-import { RunBar } from '@/components/game-ui';
-import { Controls } from '@/components/stage';
-import { Text } from '@/components/ui/text';
-import { BOARD_COLORS } from '@/lib/theme';
+import { Controls, Prompt, Stage, StageBody, useStageBoard } from '@/components/stage';
 import { CLIP_WORDS, clipMoves } from '@lib/trap-clips';
 import { trapLine, type Trap } from '@lib/traps';
 import type { Square } from 'chess.js';
@@ -19,7 +16,8 @@ const EACH = 650;
 const MISTAKE = 1100; // before and after the mistake, so it's seen
 const sq = (uci: string) => ({ from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square });
 
-export function TrapClip({ trap, size, part, onDone }: { trap: Trap; size: number; part: 'lead' | 'all'; onDone: () => void }) {
+export function TrapClip({ trap, part, onDone }: { trap: Trap; part: 'lead' | 'all'; onDone: () => void }) {
+  const size = useStageBoard();
   const { moves, lead } = React.useMemo(() => clipMoves(trap), [trap]);
   const board = React.useRef<ChessboardRef>(null);
   const still = useReducedMotion();
@@ -71,37 +69,40 @@ export function TrapClip({ trap, size, part, onDone }: { trap: Trap; size: numbe
 
   const said = part === 'all' && ended ? words.end : at <= lead ? words.tempt : 'The punish';
   return (
-    <View className="gap-3">
-      <Text className="text-center text-[17px] font-black" accessibilityLiveRegion="polite">
-        {said}
-      </Text>
-      <Pressable
-        onPress={() => !ended && setPaused((p) => !p)}
-        accessibilityRole="button"
-        accessibilityLabel={ended ? 'The board' : paused ? 'Play the moves' : 'Pause the moves'}
-        className="items-center">
-        <View pointerEvents="none">
-          <Chessboard
-            ref={board}
-            boardSize={size}
-            fen={moves[0].before}
-            flipped={trapLine(trap).trapper === 'b'}
-            gestureEnabled={false}
-            colors={BOARD_COLORS}
-            durations={{ move: 220 }}
+    <Stage done={at} total={to} count={`${at}/${to}`}>
+      <StageBody
+        still
+        prompt={<Prompt side={trapLine(trap).trapper} eyebrow={trap.name} title={said} />}
+        board={
+          <Pressable
+            onPress={() => !ended && setPaused((p) => !p)}
+            accessibilityRole="button"
+            accessibilityLabel={ended ? 'The board' : paused ? 'Play the moves' : 'Pause the moves'}>
+            <View pointerEvents="none">
+              <Chessboard
+                ref={board}
+                boardSize={size}
+                fen={moves[0].before}
+                flipped={trapLine(trap).trapper === 'b'}
+                gestureEnabled={false}
+                durations={{ move: 220 }}
+                badge={at === lead && last ? { square: last.uci.slice(2, 4), mark: 'wrong' } : undefined}
+              />
+            </View>
+          </Pressable>
+        }
+        say={{ text: last ? `${last.label}${at === lead ? '??' : ''}` : trap.opening, tone: at === lead ? 'wrong' : undefined }}
+        actions={
+          <Controls
+            items={[
+              ended
+                ? { label: 'Watch again', icon: RotateCcw, onPress: again }
+                : { label: paused ? 'Play' : 'Pause', icon: paused ? Play : Pause, onPress: () => setPaused((p) => !p) },
+              { label: part === 'lead' ? 'Skip' : 'Close', icon: part === 'lead' ? SkipForward : X, onPress: onDone },
+            ]}
           />
-        </View>
-      </Pressable>
-      <RunBar done={at} total={to} />
-      <Text className={`text-center text-lg font-bold tabular-nums ${at === lead ? 'text-destructive' : ''}`}>
-        {last ? `${last.label}${at === lead ? '??' : ''}` : trap.opening}
-      </Text>
-      <Controls
-        items={[
-          ended ? { label: 'Watch again', icon: RotateCcw, onPress: again } : { label: paused ? 'Play' : 'Pause', icon: paused ? Play : Pause, onPress: () => setPaused((p) => !p) },
-          { label: part === 'lead' ? 'Skip' : 'Close', icon: part === 'lead' ? SkipForward : X, onPress: onDone },
-        ]}
+        }
       />
-    </View>
+    </Stage>
   );
 }

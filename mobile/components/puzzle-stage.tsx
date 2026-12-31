@@ -37,6 +37,7 @@ export function PuzzleStage({
       say={p.say}
       sheet={solving.outcome ? sheet : undefined}
       below={below}
+      reads={!!below}
       actions={
         <View className="gap-3">
           {p.castle}
