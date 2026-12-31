@@ -63,7 +63,9 @@ export default function WorkoutScreen() {
           right === first
             ? 'A clean sheet. That doesn’t happen often.'
             : [
-                missed.mine ? `${missed.mine === 1 ? 'The one' : `The ${missed.mine}`} you missed from your own games ${missed.mine === 1 ? 'comes' : 'come'} back in the next few days.` : '',
+                missed.mine
+                  ? `${missed.mine === 1 ? 'The one' : `The ${missed.mine}`} you missed from your own games ${missed.mine === 1 ? 'comes' : 'come'} back in the next few days.`
+                  : '',
                 skipped ? `${skipped} skipped, still waiting for you.` : '',
               ]
                 .filter(Boolean)
@@ -133,7 +135,7 @@ function heading(step: WorkoutStep, beginner: boolean): { label: string; text: s
   const side: Side = step.puzzle.fen.split(' ')[1] === 'w' ? 'w' : 'b';
   const { from } = step;
   const card = from.kind === 'card' ? getDeck().find((c) => c.id === from.id) : undefined;
-  const ask = card && cardAsk(card);
+  const ask = card && cardAsk(card, beginner);
   const last = from.kind === 'line' ? from.item.path.at(-1) : undefined;
   return {
     label: from.kind === 'line' ? 'Your openings' : card ? 'From your game' : step.puzzle.rating ? `Puzzle · rated ${step.puzzle.rating}` : 'Puzzle',

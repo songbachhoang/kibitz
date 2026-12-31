@@ -255,7 +255,6 @@ function Play({ initial }: { initial: PlayGame }) {
     <Stage title={g.from?.title}>
       <StageBody
         still
-        reads
         prompt={
           <View className="h-[84px] flex-row items-center gap-3 px-4">
             <Turn on={!end && !mine} radius={18}>

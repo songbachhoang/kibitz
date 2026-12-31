@@ -10,6 +10,13 @@ import { router, Stack } from 'expo-router';
 import * as React from 'react';
 import { ScrollView, View } from 'react-native';
 
+const IN_WORDS: Record<(typeof TRAP_GROUPS)[number], string> = {
+  '1.e4 e5': 'Both king’s pawns come out',
+  '1.e4, other replies': 'King’s pawn, other replies',
+  '1.d4': 'Queen’s pawn first',
+  'Other first moves': 'Other first moves',
+};
+
 // Trap school: well-known opening traps by first move. Each one is a puzzle: punish the mistake.
 export default function TrapsScreen() {
   const progress = useTraps();
@@ -30,10 +37,14 @@ export default function TrapsScreen() {
         </View>
         {TRAP_GROUPS.map((group) => {
           // Your level's traps first within each group, each tagged Basics, Improving or Club.
-          const traps = forLevel(TRAPS.filter((t) => trapGroup(t) === group), (t) => TRAP_LEVEL[t.id], level);
+          const traps = forLevel(
+            TRAPS.filter((t) => trapGroup(t) === group),
+            (t) => TRAP_LEVEL[t.id],
+            level
+          );
           if (!traps.length) return null;
           return (
-            <Section key={group} title={group}>
+            <Section key={group} title={level === 'beginner' ? IN_WORDS[group] : group}>
               {traps.map((t, i) => (
                 <Row
                   key={t.id}

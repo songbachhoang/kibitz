@@ -33,6 +33,8 @@ export type ChessboardRef = {
   /** Puts a position on the board. The pieces that differ slide there, unless too much changed or `still`. */
   resetBoard: (fen?: string, opts?: { lastMove?: Squares | null; slide?: Squares; still?: boolean }) => void;
   getState: () => { fen: string };
+  /** Picks a piece up as a tap would: its squares show. */
+  pick: (square: Square) => void;
 };
 export type ChessboardProps = {
   ref?: React.Ref<ChessboardRef>;
@@ -322,6 +324,15 @@ export default function Chessboard({
         'worklet';
         marks.value = [...marks.value.filter((m) => m.square !== square), { square, color }];
       }),
+    pick: (square) =>
+      scheduleOnUI(
+        (to: Square[]) => {
+          'worklet';
+          selected.value = square;
+          targets.value = to;
+        },
+        [...new Set(chess.moves({ square, verbose: true }).map((m) => m.to))]
+      ),
     resetAllHighlightedSquares: () =>
       scheduleOnUI(() => {
         'worklet';
@@ -579,7 +590,8 @@ export default function Chessboard({
     <View style={{ width: boardSize, height: boardSize }}>
       <GestureDetector gesture={gesture}>
         <View style={{ width: boardSize, height: boardSize }} accessible accessibilityRole="image" accessibilityLabel="Chess board">
-          <View style={{ borderRadius: RADIUS, borderCurve: 'continuous', overflow: 'hidden' }}>
+          <View style={{ borderRadius: RADIUS, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: look.white }}>
+            <PlainSquares cell={cell} dark={look.black} />
             <Canvas style={{ width: boardSize, height: boardSize }}>
               <Checker cell={cell} light={look.white} dark={look.black} />
               <Picture picture={under} />
@@ -605,3 +617,15 @@ export default function Chessboard({
     </View>
   );
 }
+
+/**
+ * The dark squares as plain views, under the canvas. A canvas is empty for its first frame, and without
+ * these a new board blinked as it slid in.
+ */
+const PlainSquares = React.memo(function PlainSquares({ cell, dark }: { cell: number; dark: string }) {
+  return Array.from({ length: 32 }, (_, i) => {
+    const y = i >> 2;
+    const x = (i % 4) * 2 + (y % 2 ? 0 : 1);
+    return <View key={i} style={{ position: 'absolute', left: x * cell, top: y * cell, width: cell, height: cell, backgroundColor: dark }} />;
+  });
+});

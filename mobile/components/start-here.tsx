@@ -22,7 +22,7 @@ export function NextStepCard() {
   return (
     <Panel tone="primary" className="gap-3.5">
       <View className="flex-row items-center gap-3.5">
-        {at ? <MiniBoard {...at} size={104} radius={12} /> : null}
+        {at ? <MiniBoard {...at} size={104} /> : null}
         <View className="flex-1 gap-1">
           <Text className="text-[13px] font-extrabold text-primary">
             Unit {index + 1} · {unit.unit.title}

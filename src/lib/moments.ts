@@ -126,16 +126,31 @@ export function nudge(m: Pick<Moment, "kind" | "cls" | "theme" | "played" | "pla
   return NUDGE[m.theme ?? "prophylaxis"];
 }
 
-const listed = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
-
-/** The game in two lines: how the opening went, and what it turned on. */
-export function story(review: Pick<Review, "moves" | "evals">, lesson: Pick<Lesson, "side">, moments: Moment[], who?: string, beginner = false): string {
+/** The game in two lines: how the opening went, and the move that changed the most. */
+export function story(
+  review: Pick<Review, "moves" | "evals">,
+  lesson: Pick<Lesson, "side"> & Partial<Pick<Lesson, "result">>,
+  moments: Moment[],
+  who?: string,
+  beginner = false,
+): string {
   const parts: string[] = [];
   const next = review.moves.findIndex((m) => m.phase !== "opening"); // the first move after the opening
-  if (next > 0) parts.push(`${who ?? "You"} came out of the opening ${STATES[stateOf(forSide(review.evals[next], lesson.side))]}.`);
-  const bad = moments.filter((m) => m.kind === "mistake").map((m) => (beginner ? `move ${m.fen.split(" ")[5]}` : `${m.label}${m.mark}`));
-  if (bad.length) parts.push(`The game turned on ${listed(bad)}.`);
-  else parts.push(`No mistake of ${who ? `${who}’s` : "yours"} changed the game.`);
+  const opened = next > 0 ? stateOf(forSide(review.evals[next], lesson.side)) : undefined;
+  if (opened !== undefined) parts.push(`${who ?? "You"} came out of the opening ${STATES[opened]}.`);
+  const bad = moments.filter((m) => m.kind === "mistake");
+  if (bad.length) {
+    const worst = bad.reduce((a, b) => (b.winBefore - b.winAfter > a.winBefore - a.winAfter ? b : a));
+    const at = beginner ? `move ${worst.fen.split(" ")[5]}` : `${worst.label}${worst.mark}`;
+    const [a, b] = [stateOf(worst.winBefore), stateOf(worst.winAfter)];
+    const were = who ? `${who} was` : "You were";
+    const later = worst.ply - 1 > next; // the opening's own mistake has been told
+    if (a >= 3 && b < a) parts.push(`${were} ${STATES[a]} until ${at}. ${b <= 2 ? "That one move gave it away" : "That one move gave part of it back"}${worst.escaped ? ", but they missed it" : ""}.`);
+    else if (a === 2 && b < 2) parts.push(`${later && opened === 2 ? "It stayed level" : "The game was level"} until ${at}${worst.escaped ? ", and even that they missed" : ""}.`);
+    else if (a < 2) parts.push(`${were} already under pressure when ${at} made it worse.`);
+    else parts.push(`The game turned on ${at}.`);
+    if (lesson.result === "won" && b < 2) parts.push(`${who ?? "You"} still turned it round and won.`);
+  } else parts.push(`No mistake of ${who ? `${who}’s` : "yours"} changed the game.`);
   return parts.join(" ");
 }
 

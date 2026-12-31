@@ -6,7 +6,7 @@ import { Text } from '@/components/ui/text';
 import { THEME } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import * as Haptics from 'expo-haptics';
-import { Check } from 'lucide-react-native';
+import { Check, ChevronRight } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -59,7 +59,7 @@ export function Row({
   media,
   done,
   progress,
-  lines = 2,
+  lines = 3,
   onPress,
 }: {
   first: boolean;
@@ -88,7 +88,7 @@ export function Row({
       className={cn('flex-row items-center gap-3.5 px-3.5 py-3 active:bg-secondary', !first && 'border-t border-border')}>
       {position || media ? (
         <View>
-          {position ? <MiniBoard {...position} size={72} radius={9} /> : media}
+          {position ? <MiniBoard {...position} size={72} /> : media}
           {done && <DoneMark />}
         </View>
       ) : null}
@@ -101,9 +101,10 @@ export function Row({
             {body}
           </Text>
         ) : null}
-        {under ? <Text className={cn('text-[12px] font-bold', done ? 'text-gold' : 'text-info')}>{under}</Text> : null}
+        {under ? <Text className={cn('text-[12px] font-bold', done ? 'text-gold' : 'text-muted-foreground')}>{under}</Text> : null}
         {progress ? <Bar value={progress} height={6} className="mt-1" /> : null}
       </View>
+      <ChevronRight size={18} color={night.mutedForeground} />
     </Pressable>
   );
 }

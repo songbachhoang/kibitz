@@ -1,7 +1,7 @@
 import type { PieceCode } from '@/components/board/geometry';
 import { MiniBoard } from '@/components/board/mini';
 import { Row, Section, type Position } from '@/components/list';
-import { ScreenHeader, SectionTitle, StreakPill, Tile } from '@/components/game-ui';
+import { ScreenHeader, SectionTitle, Tile } from '@/components/game-ui';
 import { PatternCard } from '@/components/pattern-card';
 import { NextStepCard } from '@/components/start-here';
 import { Button } from '@/components/ui/button';
@@ -36,14 +36,38 @@ export default function TrainScreen() {
   const level = useLevel();
   const [more, setMore] = React.useState(false);
   const sections: Record<Level, React.ReactNode[]> = {
-    beginner: [<StartHereCard key="path" />, <WorkoutCard key="workout" small />, <DeckCard key="deck" hideEmpty />, <YourOpenings key="openings" fixOnly />, <EasyPuzzles key="easy" />, <BlunderCheckCard key="check" />, <BasicMates key="mates" />],
-    improving: [<WorkoutCard key="workout" />, <BlunderCheckCard key="check" />, <PatternCard key="pattern" />, <DeckCard key="deck" />, <Themes key="themes" />, <Library key="lib" order={['lines', 'openings', 'endgames', 'traps', 'concepts', 'basics']} />],
-    club: [<WorkoutCard key="workout" />, <PatternCard key="pattern" />, <DeckCard key="deck" />, <YourOpenings key="openings" />, <BlunderCheckCard key="check" />, <Library key="lib" order={['openings', 'endgames', 'traps', 'concepts', 'basics']} />, <Themes key="themes" />] };
+    beginner: [
+      <StartHereCard key="path" />,
+      <WorkoutCard key="workout" small />,
+      <DeckCard key="deck" hideEmpty />,
+      <YourOpenings key="openings" fixOnly />,
+      <EasyPuzzles key="easy" />,
+      <BlunderCheckCard key="check" />,
+      <BasicMates key="mates" />,
+    ],
+    improving: [
+      <WorkoutCard key="workout" />,
+      <BlunderCheckCard key="check" />,
+      <PatternCard key="pattern" />,
+      <DeckCard key="deck" />,
+      <Themes key="themes" />,
+      <Library key="lib" order={['lines', 'openings', 'endgames', 'traps', 'concepts', 'basics']} />,
+    ],
+    club: [
+      <WorkoutCard key="workout" />,
+      <PatternCard key="pattern" />,
+      <DeckCard key="deck" />,
+      <YourOpenings key="openings" />,
+      <BlunderCheckCard key="check" />,
+      <Library key="lib" order={['openings', 'endgames', 'traps', 'concepts', 'basics']} />,
+      <Themes key="themes" />,
+    ],
+  };
 
   return (
     <>
       <ScrollView contentContainerClassName="gap-5 px-4 pb-12" contentInsetAdjustmentBehavior="automatic">
-        <ScreenHeader title="Train" right={<StreakPill onPress={() => router.push('/you')} />} />
+        <ScreenHeader title="Train" />
         {sections[level]}
         {level === 'beginner' &&
           (more ? (
@@ -64,10 +88,22 @@ export default function TrainScreen() {
 }
 
 /** Something to train, as a card with its board: the whole card opens it. */
-function TrainCard({ position, title, children, onPress, accent }: { position: Position; title: string; children: React.ReactNode; onPress: () => void; accent?: string }) {
+function TrainCard({
+  position,
+  title,
+  children,
+  onPress,
+  accent,
+}: {
+  position: Position;
+  title: string;
+  children: React.ReactNode;
+  onPress: () => void;
+  accent?: string;
+}) {
   return (
     <Raised onPress={onPress} className="flex-row items-center gap-3.5 rounded-3xl bg-card p-3.5">
-      <MiniBoard {...position} size={84} radius={11} />
+      <MiniBoard {...position} size={84} />
       <View className="flex-1 gap-0.5">
         {accent ? <Text className="text-[13px] font-extrabold text-gold">{accent}</Text> : null}
         <Text className="text-[17px] font-black leading-[22px]">{title}</Text>
@@ -93,7 +129,7 @@ function WorkoutCard({ small }: { small?: boolean }) {
     <Panel tone="primary" className="gap-3.5">
       <View className="flex-row justify-between">
         {themes.map((t) => (
-          <MiniBoard key={t} {...themePosition(t, practice[t]?.solved)!} size={WORKOUT_BOARD} radius={10} />
+          <MiniBoard key={t} {...themePosition(t, practice[t]?.solved)!} size={WORKOUT_BOARD} />
         ))}
       </View>
       <View className="gap-0.5">
@@ -112,7 +148,10 @@ const WORKOUT_BOARD = Math.floor((Math.min(Dimensions.get('window').width, 500) 
 /** Two moves from a real game: which one is safe? */
 function BlunderCheckCard() {
   return (
-    <TrainCard position={conceptPosition(getConcept('blunder-check')) ?? themePosition('hanging-piece' as Theme)!} title="Blunder check" onPress={() => router.push('/blunder-check')}>
+    <TrainCard
+      position={conceptPosition(getConcept('blunder-check')) ?? themePosition('hanging-piece' as Theme)!}
+      title="Blunder check"
+      onPress={() => router.push('/blunder-check')}>
       Two moves, and one of them loses something. Pick the safe one.
     </TrainCard>
   );
@@ -138,7 +177,9 @@ function DeckCard({ hideEmpty }: { hideEmpty?: boolean }) {
       accent={due.length ? 'Due now' : undefined}
       title={due.length ? `${plural(due.length, 'mistake')} to replay` : 'Your mistakes'}
       onPress={() => router.push(due.length ? '/review' : '/review?early=1')}>
-      {due.length ? 'From your own games, at the moment they went wrong.' : `Back ${whenDue(next!, now)}. Tap to replay ${upcoming.length === 1 ? 'it' : 'them'} early.`}
+      {due.length
+        ? 'From your own games, at the moment they went wrong.'
+        : `Back ${whenDue(next!, now)}. Tap to replay ${upcoming.length === 1 ? 'it' : 'them'} early.`}
     </TrainCard>
   );
 }
@@ -219,7 +260,17 @@ function BasicMates() {
     <Section title="Basic checkmates">
       {BASIC_MATES.map((id, i) => {
         const e = getEndgame(id)!;
-        return <Row key={id} first={!i} title={e.title} body={e.summary} position={endgamePosition(e)} done={!!stats[id]?.doneAt} onPress={() => router.push(`/endgames/${id}`)} />;
+        return (
+          <Row
+            key={id}
+            first={!i}
+            title={e.title}
+            body={e.summary}
+            position={endgamePosition(e)}
+            done={!!stats[id]?.doneAt}
+            onPress={() => router.push(`/endgames/${id}`)}
+          />
+        );
       })}
     </Section>
   );
@@ -259,7 +310,8 @@ function Library({ order }: { order: LibraryItem[] }) {
     concepts: { title: 'Concepts', detail: `${CONCEPTS.length} ideas`, href: '/concepts', piece: 'wb', color: '#5b8cff' },
     lines: { title: 'Your openings', detail: 'From your own games', href: '/lines', piece: 'wr', color: '#2ed17a' },
     openings: { title: 'Openings', detail: 'Lessons, move by move', href: '/openings', piece: 'wp', color: '#c9a66b' },
-    basics: { title: 'Start here', detail: 'Back to basics', href: '/basics', piece: 'wn', color: '#2dd4bf' } };
+    basics: { title: 'Start here', detail: 'Back to basics', href: '/basics', piece: 'wn', color: '#2dd4bf' },
+  };
   // Two tiles a row.
   const rows: LibraryItem[][] = [];
   for (let i = 0; i < order.length; i += 2) rows.push(order.slice(i, i + 2));

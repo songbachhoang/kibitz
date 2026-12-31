@@ -5,9 +5,9 @@ import { useLevel } from '@/lib/level';
 import { lessonView } from '@/lib/opening-progress';
 import { openingPosition } from '@/lib/positions';
 import { useOpeningProgress } from '@/lib/store';
-import { FIRST_OPENINGS } from '@lib/opening-lesson';
+import { START_WITH } from '@lib/opening-lesson';
 import { getOpeningLesson } from '@lib/opening-lessons';
-import { getOpening, OPENING_GROUPS, openingGroup, OPENINGS, type OpeningPlan } from '@lib/opening-plans';
+import { GROUP_WORDS, getOpening, OPENING_GROUPS, openingGroup, OPENINGS, type OpeningPlan } from '@lib/opening-plans';
 import { STRUCTURES } from '@lib/structures';
 import { router, Stack } from 'expo-router';
 import * as React from 'react';
@@ -17,7 +17,7 @@ import { ScrollView, View } from 'react-native';
 export default function OpeningsScreen() {
   const progress = useOpeningProgress();
   const level = useLevel();
-  const row = (o: OpeningPlan, i: number) => {
+  const row = (o: OpeningPlan, i: number, why?: string) => {
     const { done, steps } = lessonView(o.id, progress, level);
     const side = getOpeningLesson(o.id)?.side === 'b' ? 'Black' : 'White';
     return (
@@ -29,7 +29,7 @@ export default function OpeningsScreen() {
         done={done === steps.length}
         progress={done && done < steps.length ? done / steps.length : undefined}
         tag={`For ${side}`}
-        body={o.idea}
+        body={why ?? o.idea}
         onPress={() => router.push(`/openings/${o.id}`)}
       />
     );
@@ -46,10 +46,10 @@ export default function OpeningsScreen() {
             <Text>See what you play now</Text>
           </Button>
         </View>
-        <Section title="Good first openings">{FIRST_OPENINGS.map((id, i) => row(getOpening(id)!, i))}</Section>
+        <Section title="Good first openings">{Object.entries(START_WITH).map(([id, why], i) => row(getOpening(id)!, i, why))}</Section>
         {OPENING_GROUPS.map((group) => (
-          <Section key={group} title={group}>
-            {OPENINGS.filter((o) => openingGroup(o) === group).map(row)}
+          <Section key={group} title={level === 'beginner' ? GROUP_WORDS[group] : group}>
+            {OPENINGS.filter((o) => openingGroup(o) === group).map((o, i) => row(o, i))}
           </Section>
         ))}
         <Section title="Pawn structures">

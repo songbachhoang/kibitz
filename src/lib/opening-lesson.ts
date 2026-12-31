@@ -136,6 +136,14 @@ export function openingCounts(lessons: OpeningLesson[], games: PlayedGame[]): Re
 /** Openings to start with when nothing says otherwise: common at club level, with a plan you can repeat. */
 export const FIRST_OPENINGS = ["italian", "london", "caro-kann", "scandinavian", "qgd", "kings-indian"];
 
+/** The ones to show a player choosing a first opening, and why, in a sentence that needs no other opening. */
+export const START_WITH: Record<string, string> = {
+  italian: "Bring out your knight and bishop fast, then aim at the pawn beside the king.",
+  london: "The same few safe moves, whatever Black does.",
+  "caro-kann": "A solid answer to pawn to e4. Your king gets safe and stays safe.",
+  slav: "A solid answer to pawn to d4. Hold the centre and get your bishop out.",
+};
+
 /** Steps done, by lesson: when each was finished (ms). */
 export type LessonProgress = Record<string, Record<string, number>>;
 

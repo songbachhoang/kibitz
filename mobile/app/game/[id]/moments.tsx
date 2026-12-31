@@ -332,12 +332,12 @@ function MomentStep({
     }, 350);
   }
 
-  const arrows: Arrow[] =
-    !grade || scene ? [] : [...(m.kind === 'mistake' ? [{ ...sq(m.played.uci), color: RED }] : []), { from: answer.from, to: answer.to, color: GREEN }];
+  const yours: Arrow[] = m.kind === 'mistake' ? [{ ...sq(m.played.uci), color: RED }] : [];
+  const arrows: Arrow[] = scene ? [] : grade ? [...yours, { from: answer.from, to: answer.to, color: GREEN }] : trying === 'look' ? yours : [];
   const piece = new Chess(m.fen).get(answer.from as Square);
   const [state, ask] = splitPrompt(prompt(m));
-  const where = `Move ${m.fen.split(' ')[5]} of ${nobodys(game) ? 'the' : 'your'} game`;
-  const inGame = `${nobodys(game) ? (side === 'w' ? game.white : game.black) : 'You'} played ${m.label}${beginner ? ` (${sanWords(m.played.san)})` : ''}.`;
+  const where = `Move ${m.fen.split(' ')[5]} · ${state.replace(/\.$/, '')}`;
+  const inGame = `${nobodys(game) ? (side === 'w' ? game.white : game.black) : 'You'} played ${beginner ? sanWords(m.played.san) : m.label}.`;
   const say: Said =
     trying === 'wrong'
       ? { text: message ?? '', tone: 'wrong' }
@@ -349,11 +349,10 @@ function MomentStep({
             ? { text: 'Checking your move…' }
             : hint >= 1
               ? { text: hint >= 2 && piece ? `Move your ${NAME[piece.type]} on ${answer.from}.` : nudge(m), tone: 'hint' }
-              : { text: m.kind === 'mistake' ? inGame : 'Your move.' };
+              : { text: 'Move a piece to try it.' };
 
   return (
     <StageBody
-      reads
       still={opened}
       scroll={scroll}
       prompt={
@@ -374,7 +373,7 @@ function MomentStep({
           // As tall as the answer that takes its place, so the board stays where it is.
           <View className="h-[84px] justify-center">
             <Prompt side={side} eyebrow={where} title={ask}>
-              {state}
+              {m.kind === 'mistake' ? inGame : undefined}
             </Prompt>
           </View>
         )

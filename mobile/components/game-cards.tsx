@@ -41,6 +41,9 @@ export const lastAccuracies = (games: MyGame[]) =>
     .map((g) => g.summary!.accuracy[g.side!] as number)
     .reverse();
 
+/** Too short for its accuracy to say anything: over before move 8. */
+const tooShort = (g: MyGame) => !/\b8\.\s/.test(g.pgn);
+
 const open = (g: MyGame) => router.push({ pathname: '/game/[id]', params: { id: g.id } });
 
 /** Won, lost or drawn, as a small letter in its colour. */
@@ -55,12 +58,14 @@ function Result({ game }: { game: MyGame }) {
 }
 
 export function GameRow({ game }: { game: MyGame }) {
-  const accuracy = game.side && game.summary?.accuracy[game.side];
+  const accuracy = game.side && !tooShort(game) ? game.summary?.accuracy[game.side] : undefined;
   const at = gamePosition(game);
-  const kind = [capitalize(game.timeClass), variantName(game), game.source === 'matewise' && (game.from ?? 'Practice game'), ago(game.endTime)].filter(Boolean).join(' · ');
+  const kind = [capitalize(game.timeClass), variantName(game), game.source === 'matewise' && (game.from ?? 'Practice game'), ago(game.endTime)]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <Raised onPress={() => open(game)} className="flex-row items-center gap-3 rounded-2xl bg-card p-2.5 pr-3.5">
-      {at ? <MiniBoard {...at} size={64} radius={9} /> : null}
+      {at ? <MiniBoard {...at} size={64} /> : null}
       <View className="flex-1 gap-0.5">
         <View className="flex-row items-center gap-2">
           <Result game={game} />
@@ -131,18 +136,22 @@ export function BoardCard({
   );
 }
 
-const RESULT = { win: { text: 'Won', bg: 'bg-primary', fg: 'text-primary-foreground' }, loss: { text: 'Lost', bg: 'bg-destructive', fg: 'text-white' }, draw: { text: 'Drew', bg: 'bg-secondary', fg: 'text-foreground' } };
+const RESULT = {
+  win: { text: 'Won', bg: 'bg-primary', fg: 'text-primary-foreground' },
+  loss: { text: 'Lost', bg: 'bg-destructive', fg: 'text-white' },
+  draw: { text: 'Drew', bg: 'bg-secondary', fg: 'text-foreground' },
+};
 
 /** One of the latest games on Home: how it ended on the board. */
 export function GameCard({ game }: { game: MyGame }) {
-  const accuracy = game.side && game.summary?.accuracy[game.side];
+  const accuracy = game.side && !tooShort(game) ? game.summary?.accuracy[game.side] : undefined;
   const r = game.outcome && RESULT[game.outcome];
   const kind = game.variant ? TITLE : (capitalize(game.timeClass) ?? (game.source === 'matewise' ? 'Practice' : undefined));
   return (
     <BoardCard
       position={gamePosition(game)}
       title={matchup(game)}
-      detail={[accuracy != null ? `${accuracy}% accuracy` : (kind ?? 'Not reviewed'), ago(game.endTime)].join(' · ')}
+      detail={[accuracy != null ? `${accuracy}% accuracy` : (kind ?? (game.summary ? 'Reviewed' : 'Not reviewed')), ago(game.endTime)].join(' · ')}
       label={`${matchup(game)}${r ? `, ${r.text.toLowerCase()}` : ''}, ${accuracy != null ? `${accuracy}% accuracy` : 'not reviewed'}`}
       onPress={() => open(game)}
       corner={

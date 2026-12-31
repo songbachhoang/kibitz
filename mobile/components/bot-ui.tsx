@@ -1,3 +1,4 @@
+import { Segmented } from '@/components/segmented';
 import { Text } from '@/components/ui/text';
 import { setPrefs, usePlayPrefs, type PlaySide } from '@/lib/play';
 import { cn } from '@/lib/utils';
@@ -68,9 +69,7 @@ export function BotChips({ value, onChange }: { value: string; onChange: (id: st
             accessibilityLabel={`${b.name}, ${b.who}`}
             className="items-center gap-1 active:opacity-70">
             <View style={{ borderRadius: 19, borderCurve: 'continuous', borderWidth: 2.5, padding: 2, borderColor: on ? '#2ed17a' : 'transparent' }}>
-              <View style={{ opacity: on ? 1 : 0.55 }}>
-                <BotTile bot={b} size={CHIP - 9} />
-              </View>
+              <BotTile bot={b} size={CHIP - 9} />
             </View>
             <Text className={cn('text-[13px] font-extrabold tabular-nums', on ? 'text-primary' : 'text-muted-foreground')}>{b.short}</Text>
           </Pressable>
@@ -80,30 +79,14 @@ export function BotChips({ value, onChange }: { value: string; onChange: (id: st
   );
 }
 
-const SIDES: { side: PlaySide; label: string }[] = [
-  { side: 'w', label: 'White' },
-  { side: 'random', label: 'Random' },
-  { side: 'b', label: 'Black' },
+const SIDES: { key: PlaySide; label: string }[] = [
+  { key: 'w', label: 'White' },
+  { key: 'random', label: 'Random' },
+  { key: 'b', label: 'Black' },
 ];
 
 /** Your side in the next game: White, Black or either. Remembered. */
 export function SidePicker() {
   const { side } = usePlayPrefs();
-  return (
-    <View className="flex-row rounded-xl bg-secondary p-1" accessibilityRole="radiogroup">
-      {SIDES.map((s) => (
-        <Pressable
-          key={s.side}
-          onPress={() => {
-            Haptics.selectionAsync().catch(() => undefined);
-            setPrefs({ side: s.side });
-          }}
-          accessibilityRole="radio"
-          accessibilityState={{ checked: side === s.side }}
-          className={cn('flex-1 items-center rounded-lg py-2.5', side === s.side ? 'bg-card' : 'bg-transparent')}>
-          <Text className={cn('font-bold', side !== s.side && 'text-muted-foreground')}>{s.label}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
+  return <Segmented options={SIDES} value={side} onChange={(v) => setPrefs({ side: v })} label="Your side" />;
 }

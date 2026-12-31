@@ -10,6 +10,7 @@ import { router } from 'expo-router';
 import { BookOpen, CalendarCheck, Check, Crown, GraduationCap, RotateCcw, Search, Sparkles, Target, type LucideIcon } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 
 // The week's plan: what to work on, and the goals with how far each has got.
 
@@ -63,6 +64,45 @@ export function WeekGoals({ week, onOpen, fixed }: { week: WeekPlan; onOpen?: (k
   );
 }
 
+const SHORT: Record<GoalKind, string> = {
+  theme: 'Puzzles',
+  easy: 'Puzzles',
+  steps: 'Lesson',
+  reviews: 'Review',
+  mistakes: 'Mistakes',
+  opening: 'Opening',
+  endgame: 'Endgame',
+  mate: 'Checkmate',
+  days: 'Days',
+};
+
+/** How far a goal has got, round its icon. */
+function Ring({ value, color, children }: { value: number; color: string; children: React.ReactNode }) {
+  const size = 52;
+  const r = (size - 5) / 2;
+  const round = 2 * Math.PI * r;
+  return (
+    <View style={{ width: size, height: size }} className="items-center justify-center">
+      <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.1)" strokeWidth={5} fill="none" />
+        {value > 0 && (
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            stroke={color}
+            strokeWidth={5}
+            strokeLinecap="round"
+            fill="none"
+            strokeDasharray={[Math.min(1, value) * round, round]}
+          />
+        )}
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
 export function WeekCard() {
   const week = useWeek();
   if (!week.goals.length) return null;
@@ -74,8 +114,8 @@ export function WeekCard() {
     router.push(href);
   };
   return (
-    <Panel className="rounded-3xl px-4 pb-1.5 pt-4">
-      <View className="mb-1.5 gap-0.5">
+    <Panel className="gap-4 rounded-3xl p-4">
+      <View className="gap-1">
         <View className="flex-row items-baseline justify-between">
           <Text className="text-[19px] font-black tracking-tight" accessibilityRole="header">
             {all ? 'Week complete' : 'This week'}
@@ -84,9 +124,27 @@ export function WeekCard() {
             {all ? 'New goals on Monday' : week.daysLeft === 1 ? 'Last day' : `${week.daysLeft} days left`}
           </Text>
         </View>
-        <Text className="text-sm font-semibold text-muted-foreground">Work on: {focusText(week.focus).title}</Text>
+        <Text className="text-[15px] leading-5 text-muted-foreground">Your habit: {focusText(week.focus).title}</Text>
       </View>
-      <WeekGoals week={week} onOpen={open} />
+      <View className="flex-row justify-between">
+        {week.goals.map((g) => {
+          const I = g.done ? Check : ICON[g.kind];
+          const color = g.done ? night.gold : TONE[GOAL_TONE[g.kind]];
+          return (
+            <Pressable
+              key={g.kind}
+              onPress={() => open(g.kind)}
+              accessibilityRole="button"
+              accessibilityLabel={`${g.title}, ${g.done ? 'done' : `${g.count} of ${g.target}`}`}
+              className="flex-1 items-center gap-1.5 active:opacity-70">
+              <Ring value={g.count / g.target} color={color}>
+                <I size={20} color={color} strokeWidth={2.6} />
+              </Ring>
+              <Text className={cn('text-[13px] font-extrabold', g.done ? 'text-gold' : 'text-muted-foreground')}>{SHORT[g.kind]}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </Panel>
   );
 }

@@ -78,7 +78,7 @@ describe("for a player just starting", () => {
 
   it("tells the game and names the moments without notation", () => {
     const { review, lesson, moments } = open("club", "b", true);
-    expect(story(review, lesson, moments, undefined, true)).toMatch(/The game turned on move \d+( and move \d+)?\.$/);
+    expect(story(review, lesson, moments, undefined, true)).toMatch(/until move \d+\. That one move gave it away\./);
     for (const m of moments) expect(plainLabel(m)).toMatch(/^Move \d+: (pawn|knight|bishop|rook|queen|king|castles) /);
     expect(worksToo("Nxe5", true)).toBe("Knight takes on e5 works too.");
     expect(worksToo("Nxe5")).toBe("Nxe5 works too.");
@@ -94,8 +94,18 @@ describe("what's said", () => {
 
   it("tells the game in two lines", () => {
     const { review, lesson, moments } = open("club", "b");
-    expect(story(review, lesson, moments)).toBe("You came out of the opening about level. The game turned on 15…g4?, 18…Rxh2+?? and 20…Qxg4+?.");
+    expect(story(review, lesson, moments)).toBe("You came out of the opening about level. You were winning until 18…Rxh2+??. That one move gave it away. You still turned it round and won.");
     expect(story(review, lesson, [], "tomh")).toBe("tomh came out of the opening about level. No mistake of tomh’s changed the game.");
+  });
+
+  it("tells what the biggest mistake did, whatever came before it", () => {
+    const { review, lesson, moments } = open("club", "b");
+    const m = moments.find((x) => x.kind === "mistake")!;
+    const told = (winBefore: number, winAfter: number) => story(review, { side: lesson.side, result: "lost" }, [{ ...m, winBefore, winAfter, escaped: undefined }]);
+    expect(told(95, 70)).toMatch(/You were winning until .*That one move gave part of it back\.$/);
+    expect(told(50, 5)).toMatch(/level until 15…g4\?\.$/);
+    expect(told(30, 5)).toMatch(/You were already under pressure when 15…g4\? made it worse\.$/);
+    expect(told(50, 40)).toMatch(/The game turned on 15…g4\?\.$/);
   });
 
   it("says what a mistake did to the game", () => {

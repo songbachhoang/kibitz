@@ -1,9 +1,8 @@
 import { BoardCard, GameCard, lastAccuracies } from '@/components/game-cards';
 import { RestoreLink } from '@/components/backup';
-import { AccuracyBars, IconButton, ScreenHeader, StreakPill, Tile } from '@/components/game-ui';
+import { AccuracyBars, ScreenHeader, Tile } from '@/components/game-ui';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Icon } from '@/components/ui/icon';
 import { Bar } from '@/components/bar';
 import type { PieceCode } from '@/components/board/geometry';
 import { MiniBoard } from '@/components/board/mini';
@@ -25,7 +24,17 @@ import { askForReminders, declineReminders } from '@/lib/notifications';
 import { useBasics, useDeck, useEndgames, useGames, useOpeningProgress, usePractice, useTraps } from '@/lib/store';
 import { lessonView } from '@/lib/opening-progress';
 import { useUnfinished } from '@/lib/play';
-import { easyPosition, endgamePosition, openingPosition, playPosition, stepByKey, stepPosition, taskPosition, themePosition, trapPosition } from '@/lib/positions';
+import {
+  easyPosition,
+  endgamePosition,
+  openingPosition,
+  playPosition,
+  stepByKey,
+  stepPosition,
+  taskPosition,
+  themePosition,
+  trapPosition,
+} from '@/lib/positions';
 import { useStreak } from '@/lib/streak';
 import { TONE } from '@/lib/theme';
 import { useToday } from '@/lib/today-plan';
@@ -35,7 +44,6 @@ import { conceptFor, CONCEPTS } from '@lib/concepts';
 import { EASY_SETS, easyPuzzles, isEasySet, type EasySet } from '@lib/easy-sets';
 import { ENDGAMES, getEndgame } from '@lib/endgames';
 import { THEMES } from '@lib/lesson';
-import { LEVELS } from '@lib/levels';
 import { getOpening, OPENINGS } from '@lib/opening-plans';
 import { yourExits } from '@lib/opening-trainer';
 import { findPattern } from '@lib/pattern';
@@ -47,7 +55,7 @@ import type { TodayTask } from '@lib/today';
 import { getTrap, TRAPS } from '@lib/traps';
 import { router, type Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { Flame, Settings } from 'lucide-react-native';
+import { Flame } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -78,18 +86,7 @@ function Today() {
   return (
     <ScrollView contentContainerClassName="gap-6 px-4 pb-12" contentInsetAdjustmentBehavior="automatic">
       <View>
-        <ScreenHeader
-          title={greeting()}
-          subtitle={LEVELS[level].name}
-          right={
-            <>
-              <StreakPill onPress={() => router.push('/you')} />
-              <IconButton onPress={() => router.push('/settings')} accessibilityLabel="Settings">
-                <Icon as={Settings} size={18} className="text-foreground" />
-              </IconButton>
-            </>
-          }
-        />
+        <ScreenHeader title={greeting()} />
         <View className="gap-4">
           <MonthCard />
           <TodayCard />
@@ -213,7 +210,7 @@ function TodayCard() {
             accessibilityRole="button"
             accessibilityLabel={`Next: ${next.title}, about ${plural(next.minutes, 'minute')}`}
             className="flex-row items-center gap-3.5 active:opacity-80">
-            <MiniBoard {...at(next)} size={116} radius={12} />
+            <MiniBoard {...at(next)} size={116} />
             <View className="flex-1 gap-1">
               <Text className="text-[13px] font-extrabold" style={{ color: TONE[next.tone] }}>
                 {done ? 'Next' : 'Start with this'}
@@ -238,7 +235,7 @@ function TodayCard() {
             accessibilityLabel={`${t.title}${t.done ? ', done' : `, about ${plural(t.minutes, 'minute')}`}`}
             className={cn('flex-row items-center gap-3 border-white/10 py-2.5 active:opacity-70', (i > 0 || next) && 'border-t')}>
             <View>
-              <MiniBoard {...at(t)} size={44} radius={7} style={t.done ? { opacity: 0.55 } : undefined} />
+              <MiniBoard {...at(t)} size={44} style={t.done ? { opacity: 0.55 } : undefined} />
               {t.done && <DoneMark size={20} />}
             </View>
             <Text className={cn('flex-1 text-[15px] font-bold leading-5', t.done && 'text-foreground/60')} numberOfLines={2}>
@@ -294,7 +291,7 @@ function PathCard() {
   if (path.finished || !path.next) return null;
   return (
     <Raised onPress={() => router.push('/basics')} className="flex-row items-center gap-3.5 rounded-3xl bg-card p-4">
-      <MiniBoard {...(stepPosition(stepByKey(path.next.item.key)) ?? openingPosition('italian')!)} size={76} radius={10} />
+      <MiniBoard {...(stepPosition(stepByKey(path.next.item.key)) ?? openingPosition('italian')!)} size={76} />
       <View className="flex-1 gap-1">
         <Text className="text-[13px] font-extrabold" style={{ color: TONE.teal }}>
           Your path · {path.done} of {path.total}
@@ -382,7 +379,7 @@ function Pattern() {
   return (
     <Section title="Your pattern">
       <Panel className="flex-row gap-3 rounded-3xl p-4">
-        <MiniBoard {...themePosition(pattern.theme)!} size={76} radius={10} />
+        <MiniBoard {...themePosition(pattern.theme)!} size={76} />
         <View className="flex-1 gap-1">
           <Text className="text-[13px] font-extrabold" style={{ color: TONE.orange }}>
             Cost you in {pattern.games} of {pattern.of} games
@@ -543,16 +540,7 @@ function Schools({ beginner }: { beginner: boolean }) {
         <View key={row.join()} className="flex-row gap-2.5">
           {row.map((k) => {
             const it = items[k];
-            return (
-              <Tile
-                key={k}
-                title={it.title}
-                detail={it.detail}
-                color={it.color}
-                piece={it.piece}
-                onPress={() => router.push(it.href)}
-              />
-            );
+            return <Tile key={k} title={it.title} detail={it.detail} color={it.color} piece={it.piece} onPress={() => router.push(it.href)} />;
           })}
         </View>
       ))}
@@ -603,7 +591,7 @@ function Progress() {
 function FirstRun() {
   return (
     <ScrollView contentContainerClassName="gap-5 p-4 pb-12" contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
-      <ScreenHeader title={APP_NAME} />
+      <ScreenHeader title={APP_NAME} bare />
       <View className="gap-1">
         <Text className="text-2xl font-black tracking-tight">Where do you play?</Text>
         <Text className="text-muted-foreground">Matewise reviews your games for free, and your rating sets where the lessons start.</Text>

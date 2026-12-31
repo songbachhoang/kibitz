@@ -140,25 +140,44 @@ export function usePuzzle({ puzzle, size, outcome, onDone, drill, onMiss }: Solv
     if (piece) setSay({ text: `Try your ${NAME[piece.type]} on ${expected!.slice(0, 2)}.`, tone: 'hint' });
   }
 
+  /** Plays the line from a step on, slowly enough to follow. */
+  async function walk(from: number) {
+    for (const s of steps.slice(from)) {
+      await new Promise((r) => setTimeout(r, 650));
+      if (!alive.current) return;
+      await board.current?.move({ ...sq(s.uci)!, promotion: s.uci[4] as never });
+    }
+  }
+
   async function reveal() {
     setBusy(true);
     setSay(undefined);
     setBadge(undefined);
     board.current?.resetBoard(fenAt, { lastMove: sq(lastAt) });
-    for (const s of steps.slice(at)) {
-      await new Promise((r) => setTimeout(r, 420));
-      if (!alive.current) return;
-      await board.current?.move({ ...sq(s.uci)!, promotion: s.uci[4] as never });
-    }
+    await walk(at);
     if (!alive.current) return;
     setBusy(false);
     onDone('revealed');
   }
 
+  /** The whole answer again, from the start. */
+  async function replay() {
+    setBusy(true);
+    setBadge(undefined);
+    board.current?.resetBoard(puzzle.fen, { lastMove: sq(puzzle.lastMove) });
+    await walk(0);
+    if (alive.current) setBusy(false);
+  }
+
   return {
     solver,
+    busy,
+    replay: () => void replay(),
+    steps,
     say,
-    board: <Chessboard ref={board} boardSize={size} fen={puzzle.fen} flipped={solver === 'b'} gestureEnabled={solving && !busy} badge={badge} onMove={onMove} />,
+    board: (
+      <Chessboard ref={board} boardSize={size} fen={puzzle.fen} flipped={solver === 'b'} gestureEnabled={solving && !busy} badge={badge} onMove={onMove} />
+    ),
     castle: busy || !solving ? null : <CastleButtons fen={fenAt} onCastle={(uci) => board.current?.move(sq(uci)!)} />,
     controls: [
       {

@@ -10,7 +10,8 @@ import { THEME } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { MoveReview } from '@lib/types';
 import * as Haptics from 'expo-haptics';
-import { Flame, Star } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Flame, Settings, Star } from 'lucide-react-native';
 import * as React from 'react';
 import { Platform, Pressable, View, type PressableProps } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
@@ -22,13 +23,13 @@ import Svg, { Circle } from 'react-native-svg';
 const night = THEME.dark;
 
 /** Big rounded title for a tab screen (tabs have no navigation bar), with actions on the right. */
-export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: React.ReactNode }) {
+/** The top of a tab: the title, then your streak and settings, always in the same places. */
+export function ScreenHeader({ title, extra, bare }: { title: string; extra?: React.ReactNode; bare?: boolean }) {
   const insets = useSafeAreaInsets();
   // On iOS the scroll view's automatic inset already clears the status bar; Android needs it here.
   return (
-    <View style={{ paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + 8 }} className="flex-row items-end justify-between gap-3 pb-3">
+    <View style={{ paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + 8 }} className="flex-row items-center justify-between gap-3 pb-3">
       <View className="flex-1 gap-0.5">
-        {subtitle ? <Text className="text-sm font-semibold text-muted-foreground">{subtitle}</Text> : null}
         <Text
           className="text-[34px] font-black leading-[40px] tracking-tight"
           accessibilityRole="header"
@@ -38,7 +39,15 @@ export function ScreenHeader({ title, subtitle, right }: { title: string; subtit
           {title}
         </Text>
       </View>
-      {right ? <View className="flex-row items-center gap-2 pb-1">{right}</View> : null}
+      {bare ? null : (
+        <View className="flex-row items-center gap-2">
+          {extra}
+          <StreakPill onPress={() => router.push('/you')} />
+          <IconButton onPress={() => router.push('/settings')} accessibilityLabel="Settings">
+            <Settings size={18} color={THEME.dark.foreground} />
+          </IconButton>
+        </View>
+      )}
     </View>
   );
 }
@@ -134,11 +143,22 @@ export function AccuracyRing({ value, size = 48, stroke = 5 }: { value: number; 
   );
 }
 
+/** Over the buttons at the foot of a screen: what scrolls under them fades out. */
+export const FADE = {
+  position: 'absolute',
+  left: 0,
+  right: 0,
+  top: -28,
+  height: 28,
+  experimental_backgroundImage: 'linear-gradient(to bottom, rgba(14,19,32,0), rgba(14,19,32,1))',
+} as const;
+
 /** Buttons kept at the bottom of the screen, clear of the home indicator. */
 export function Footer({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ paddingBottom: Math.max(insets.bottom, 12) }} className="flex-row gap-3 border-t border-border bg-background px-4 pt-3">
+    <View style={{ paddingBottom: Math.max(insets.bottom, 12) }} className="flex-row gap-3 bg-background px-4 pt-2">
+      <View pointerEvents="none" style={FADE} />
       {children}
     </View>
   );
@@ -179,10 +199,7 @@ export function Tile({
   badge?: string;
 }) {
   return (
-    <Raised
-      onPress={onPress}
-      accessibilityLabel={[title, detail, badge].filter(Boolean).join(', ')}
-      className="flex-1 gap-2.5 rounded-2xl bg-card p-3.5">
+    <Raised onPress={onPress} accessibilityLabel={[title, detail, badge].filter(Boolean).join(', ')} className="flex-1 gap-2.5 rounded-2xl bg-card p-3.5">
       <View className="flex-row items-start justify-between">
         <PieceTile piece={piece} color={color} size={48} />
         {badge ? (
@@ -260,11 +277,7 @@ export function AccuracyBars({ values }: { values: number[] }) {
         v == null ? (
           <View key={i} className="h-2 flex-1 rounded-md bg-secondary" />
         ) : (
-          <View
-            key={i}
-            style={{ height: `${Math.max(10, ((v - 20) / 80) * 100)}%`, backgroundColor: accuracyColor(v) }}
-            className="flex-1 rounded-md"
-          />
+          <View key={i} style={{ height: `${Math.max(10, ((v - 20) / 80) * 100)}%`, backgroundColor: accuracyColor(v) }} className="flex-1 rounded-md" />
         )
       )}
     </View>
@@ -276,19 +289,21 @@ export const LEVEL_COLORS = ['#2ed17a', '#5b8cff', '#ff8a3d', '#8b5cf6', '#2dd4b
 
 /** How a puzzle went, as a banner that pops in: gold for first try, green when found, plain when shown. */
 export function ResultBanner({ grade, title, children }: { grade: 'first-try' | 'solved' | 'revealed'; title?: string; children?: React.ReactNode }) {
-  const look = ({
-    'first-try': { tone: 'gold', text: 'text-gold', title: 'First try!', icon: '★' },
-    solved: { tone: 'primary', text: 'text-primary', title: 'Found it', icon: '✓' },
-    revealed: { tone: 'card', text: 'text-foreground', title: 'Here’s the answer', icon: '→' },
-  } as const)[grade];
+  const look = (
+    {
+      'first-try': { tone: 'gold', text: 'text-gold', title: 'First try!', icon: '★' },
+      solved: { tone: 'primary', text: 'text-primary', title: 'Found it', icon: '✓' },
+      revealed: { tone: 'card', text: 'text-foreground', title: 'Here’s the answer', icon: '→' },
+    } as const
+  )[grade];
   return (
     <Animated.View entering={pop()}>
       <Panel tone={look.tone} className="flex-row items-center gap-3 rounded-2xl px-4 py-3">
-      <Text className={cn('text-2xl font-black', look.text)}>{look.icon}</Text>
-      <View className="flex-1 gap-0.5">
-        <Text className={cn('text-lg font-black', look.text)}>{title ?? look.title}</Text>
-        {children}
-      </View>
+        <Text className={cn('text-2xl font-black', look.text)}>{look.icon}</Text>
+        <View className="flex-1 gap-0.5">
+          <Text className={cn('text-lg font-black', look.text)}>{title ?? look.title}</Text>
+          {children}
+        </View>
       </Panel>
     </Animated.View>
   );

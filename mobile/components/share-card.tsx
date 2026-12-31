@@ -18,13 +18,18 @@ const piece = (c: string) => PIECE_IMAGE[`${c === c.toUpperCase() ? 'w' : 'b'}${
 export function ShareCard({ card, width, find }: { card: Card; width: number; find?: boolean }) {
   const u = width / 100;
   const line = card.line && (
-    <Words size={find ? 5.3 : 5.6} u={u} lines={2} weight="800" color={find ? night.mutedForeground : night.foreground}>
+    <Words size={5} u={u} lines={2} weight="800" color={find ? night.mutedForeground : night.foreground}>
       {card.line}
     </Words>
   );
   const title = (
-    <Words size={find ? 9.6 : 12} u={u} weight="900">
+    <Words size={find ? 9.6 : 10.8} u={u} weight="900">
       {card.title}
+    </Words>
+  );
+  const foot = (
+    <Words size={find ? 3.8 : 4.4} u={u} lines={find ? 2 : 1} weight="700" color={night.mutedForeground}>
+      {card.foot}
     </Words>
   );
   return (
@@ -33,9 +38,9 @@ export function ShareCard({ card, width, find }: { card: Card; width: number; fi
         width,
         height: width * 1.25,
         backgroundColor: night.background,
-        paddingTop: 5.5 * u,
-        paddingBottom: 5 * u,
-        paddingHorizontal: (find ? 7 : 10) * u,
+        paddingTop: (find ? 5.5 : 7) * u,
+        paddingBottom: 6 * u,
+        paddingHorizontal: (find ? 13 : 17.5) * u,
       }}
       accessible
       accessibilityRole="image"
@@ -47,21 +52,18 @@ export function ShareCard({ card, width, find }: { card: Card; width: number; fi
         </View>
       )}
       <View className="items-center">
-        <CardBoard card={card} size={(find ? 74 : 80) * u} />
+        <CardBoard card={card} size={(find ? 74 : 65) * u} />
       </View>
       {!find && (
         <View style={{ gap: 0.8 * u, marginTop: 3 * u }}>
           {title}
           {line}
+          {card.foot ? <View style={{ marginTop: 1.2 * u }}>{foot}</View> : null}
         </View>
       )}
       <View className="mt-auto flex-row items-center justify-between" style={{ gap: 4 * u }}>
-        <View className="flex-1">
-          <Words size={4.2} u={u} weight="700" color={night.mutedForeground}>
-            {card.foot}
-          </Words>
-        </View>
-        <Image source={require('@/assets/images/icon.png')} style={{ width: 7.6 * u, height: 7.6 * u, borderRadius: 1.9 * u, marginRight: -1.8 * u }} />
+        <View className="flex-1">{find ? foot : null}</View>
+        <Image source={require('@/assets/images/icon.png')} style={{ width: 7.6 * u, height: 7.6 * u, borderRadius: 1.9 * u }} />
         <Words size={4.6} u={u} weight="900">
           {APP_NAME}
         </Words>

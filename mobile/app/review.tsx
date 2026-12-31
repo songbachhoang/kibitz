@@ -1,3 +1,4 @@
+import { useLevel } from '@/lib/level';
 import { PlayItOut } from '@/components/play-it-out';
 import { PuzzleStage } from '@/components/puzzle-stage';
 import { ResultSheet, RunEnd, Stage, StageEmpty } from '@/components/stage';
@@ -15,6 +16,7 @@ export default function ReviewScreen() {
     const { due, upcoming } = deckStatus(getDeck(), Date.now());
     return early ? upcoming.slice(0, 10) : due;
   });
+  const beginner = useLevel() === 'beginner';
   const [i, setI] = React.useState(0);
   const [results, setResults] = React.useState<Record<string, Grade>>({});
 
@@ -44,14 +46,14 @@ export default function ReviewScreen() {
     return <RunEnd right={firstTry} total={queue.length} title={`${firstTry} of ${queue.length} first try`} body={summary} />;
   }
 
-  const ask = cardAsk(card);
+  const ask = cardAsk(card, beginner);
   return (
     <Stage done={i + (outcome ? 1 : 0)} total={queue.length} count={`${i + 1}/${queue.length}`}>
       <PuzzleStage
         key={card.id}
         still={!i}
         puzzle={card.puzzle}
-        eyebrow={card.game}
+        eyebrow={card.id.startsWith('line:') ? 'Your openings' : card.game}
         title={ask.title}
         ask={ask.task}
         outcome={outcome}

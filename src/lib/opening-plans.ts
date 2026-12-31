@@ -326,6 +326,15 @@ export function numbered(moves: string) {
 
 export const OPENING_GROUPS = ["1.e4 e5", "1.e4, other replies", "1.d4 d5", "1.d4 Nf6", "Other first moves"] as const;
 
+/** The same groups in words, for a player who doesn't read notation yet. */
+export const GROUP_WORDS: Record<(typeof OPENING_GROUPS)[number], string> = {
+  "1.e4 e5": "Both king’s pawns come out",
+  "1.e4, other replies": "King’s pawn, other replies",
+  "1.d4 d5": "Both queen’s pawns come out",
+  "1.d4 Nf6": "Queen’s pawn against a knight",
+  "Other first moves": "Other first moves",
+};
+
 export function openingGroup(o: OpeningPlan): (typeof OPENING_GROUPS)[number] {
   const [a, b] = o.moves.split(" ");
   if (a === "e4") return b === "e5" ? "1.e4 e5" : "1.e4, other replies";

@@ -3,7 +3,19 @@ import { Controls, Prompt, StageBody, type Said } from '@/components/stage';
 import { play } from '@/lib/sound';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { collectMoves, goalMove, judgeGoal, pawnsLeft, shortestCollect, whiteAgain, type CollectTask, type MoveTask, type QuizTask, type Task } from '@lib/basics';
+import {
+  collectMoves,
+  goalMove,
+  judgeGoal,
+  pawnsLeft,
+  shortestCollect,
+  whiteAgain,
+  type CollectTask,
+  type MoveTask,
+  type QuizTask,
+  type Task,
+} from '@lib/basics';
+import { NAME } from '@lib/tactics';
 import * as Haptics from 'expo-haptics';
 import * as React from 'react';
 import { Eye, RotateCcw } from 'lucide-react-native';
@@ -14,8 +26,6 @@ import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/ch
 // prompt asks, or answer a question about a position. Judged by the rules, no engine. Key it by task.
 
 type Square = Parameters<ChessboardRef['highlight']>[0]['square'];
-// Dark enough to show on both square colours.
-const REACH = 'rgba(15, 23, 42, 0.3)';
 const HINT = 'rgba(255, 200, 61, 0.55)';
 const sq = (uci?: string) => (uci ? { from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square } : null);
 
@@ -32,6 +42,9 @@ type Props<T> = {
   /** Comes up once it's done, with what there is to say about it. */
   sheet: (note?: string) => React.ReactNode;
 };
+
+/** The piece a lesson is about: the king only when he's alone. */
+const collectPiece = (fen: string) => collectMoves(fen).find((m) => m.piece !== 'k')?.piece ?? 'k';
 
 export function TaskView(props: Props<Task>) {
   const { task } = props;
@@ -51,16 +64,19 @@ function Collect({ task, size, still, eyebrow, idea, onDone, sheet }: Props<Coll
   const [finished, setFinished] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
 
-  // The squares your piece can reach from here, shaded: the lesson is how each piece moves.
-  const shade = React.useCallback((f: string, hint?: string) => {
-    setTimeout(() => {
-      // Only the lesson's piece (the king itself in the king lesson), not the king tucked in the corner.
-      const moves = collectMoves(f);
-      const piece = moves.find((m) => m.piece !== 'k')?.piece ?? 'k';
-      for (const m of moves) if (m.piece === piece) board.current?.highlight({ square: m.to as Square, color: REACH });
-      if (hint) for (const s of [hint.slice(0, 2), hint.slice(2, 4)]) board.current?.highlight({ square: s as Square, color: HINT });
-    }, 60);
-  }, []);
+  const piece = collectPiece(task.fen);
+
+  // Your piece in hand, with a dot on every square it can reach: the lesson is how each piece moves.
+  const shade = React.useCallback(
+    (f: string, hint?: string) => {
+      setTimeout(() => {
+        const at = collectMoves(f).find((m) => m.piece === piece)?.from;
+        if (at) board.current?.pick(at as Square);
+        if (hint) for (const s of [hint.slice(0, 2), hint.slice(2, 4)]) board.current?.highlight({ square: s as Square, color: HINT });
+      }, 60);
+    },
+    [piece]
+  );
 
   React.useEffect(() => {
     board.current?.resetBoard(task.fen);
@@ -140,13 +156,9 @@ function Collect({ task, size, still, eyebrow, idea, onDone, sheet }: Props<Coll
   return (
     <StageBody
       still={still}
-      prompt={
-        <Prompt side="w" eyebrow={eyebrow} title={task.prompt}>
-          {idea}
-        </Prompt>
-      }
+      prompt={<Prompt side="w" piece={piece} eyebrow={eyebrow} title={task.prompt} />}
       board={<Chessboard ref={board} boardSize={size} fen={task.fen} gestureEnabled={!finished && !busy} onMove={onMove} />}
-      say={say ?? { text: moves ? `${moves} ${moves === 1 ? 'move' : 'moves'} so far` : 'Shaded squares: where your piece can go.' }}
+      say={say ?? { text: moves ? `${moves} ${moves === 1 ? 'move' : 'moves'} so far.` : (idea ?? `The dots show where your ${NAME[piece]} can go.`) }}
       actions={
         <Controls
           items={[
@@ -205,13 +217,9 @@ function MoveGoal({ task, size, still, eyebrow, idea, onDone, sheet }: Props<Mov
   return (
     <StageBody
       still={still}
-      prompt={
-        <Prompt side="w" eyebrow={eyebrow} title={task.prompt}>
-          {idea}
-        </Prompt>
-      }
+      prompt={<Prompt side="w" eyebrow={eyebrow} title={task.prompt} />}
       board={<Chessboard ref={board} boardSize={size} fen={task.fen} gestureEnabled={!finished && !busy} badge={badge} onMove={onMove} />}
-      say={say}
+      say={say ?? (idea ? { text: idea } : undefined)}
       actions={<Controls items={[{ label: 'Show me', icon: Eye, off: busy, onPress: hint }]} />}
       sheet={finished ? sheet(task.goal === 'mate' ? 'Checkmate!' : undefined) : undefined}
     />

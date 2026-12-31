@@ -2,7 +2,7 @@ import { Text } from '@/components/ui/text';
 import { THEME } from '@/lib/theme';
 import { Panel } from '@/components/ui/raised';
 import { SectionTitle } from '@/components/game-ui';
-import { Check } from 'lucide-react-native';
+import { Lightbulb } from 'lucide-react-native';
 import * as React from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
@@ -48,7 +48,7 @@ export function Figure({ caption, children }: { caption?: string; children: Reac
   );
 }
 
-/** Things to look for or do, each with a tick. */
+/** Things to look for or do. */
 export function Points({ title, items, className }: { title: string; items: readonly string[]; className?: string }) {
   return (
     <View className="gap-2.5">
@@ -57,9 +57,7 @@ export function Points({ title, items, className }: { title: string; items: read
         <View className="gap-3">
           {items.map((s, i) => (
             <View key={i} className="flex-row gap-3">
-              <View className="mt-0.5 size-5 items-center justify-center rounded-full bg-primary/20">
-                <Check size={12} strokeWidth={4} color={THEME.dark.primary} />
-              </View>
+              <Lightbulb size={20} strokeWidth={2.5} color={THEME.dark.gold} style={{ marginTop: 2 }} />
               <Text className="flex-1 text-[16px] leading-[23px]">{s}</Text>
             </View>
           ))}

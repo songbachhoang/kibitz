@@ -36,7 +36,7 @@ export default function EndgameScreen() {
   return (
     <View className="flex-1">
       <Stack.Screen options={{ title: e.group }} />
-      <Page title={e.title} summary={e.summary}>
+      <Page title={e.title}>
         <Figure caption={e.key.caption}>
           <StaticBoard fen={keyFen(e)} squares={e.key.squares} size={size} flipped={userSide(e) === 'b'} />
         </Figure>

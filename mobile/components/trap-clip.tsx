@@ -91,7 +91,10 @@ export function TrapClip({ trap, part, onDone }: { trap: Trap; part: 'lead' | 'a
             </View>
           </Pressable>
         }
-        say={{ text: last ? `${last.label}${at === lead ? '??' : ''}` : trap.opening, tone: at === lead ? 'wrong' : undefined }}
+        say={{
+          text: last ? `${last.label}${at === lead ? '??' : ''}` : `This one comes up in the ${trap.opening.split(':')[0]}.`,
+          tone: at === lead ? 'wrong' : undefined,
+        }}
         actions={
           <Controls
             items={[

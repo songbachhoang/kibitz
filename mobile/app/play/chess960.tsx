@@ -47,7 +47,7 @@ export default function Chess960Screen() {
     if (!hasUnsaved()) return open();
     Alert.alert(
       'Leave the moves on your board?',
-      'Both sides has moves you haven’t saved. A new board takes their place.',
+      'The free board has moves you haven’t saved. A new board takes their place.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Go to them', onPress: () => router.push('/board') },
@@ -80,7 +80,7 @@ export default function Chess960Screen() {
             keyboardType="number-pad"
             maxLength={3}
             accessibilityLabel={`Position number, 0 to ${COUNT - 1}`}
-            className="w-[76px] text-center font-extrabold"
+            className="h-[52px] w-[84px] text-center text-[17px] font-extrabold"
           />
           <Button variant="secondary" className="flex-1" onPress={shuffle}>
             <Icon as={Shuffle} size={18} className="text-foreground" />
@@ -106,7 +106,7 @@ export default function Chess960Screen() {
       </ScrollView>
       <Footer>
         <Button variant="secondary" className="flex-1" onPress={bothSides}>
-          <Text>Both sides</Text>
+          <Text>Free board</Text>
         </Button>
         <Button className="flex-1" onPress={() => startPlay({ bot: bot.id, side: drawSide(side), start: startFen(n), from: { title: titleOf(n) } })}>
           <Text>Play</Text>

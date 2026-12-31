@@ -39,7 +39,7 @@ export default function TabsLayout() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="train">
         <NativeTabs.Trigger.Label>Train</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'target', selected: 'scope' }} md="fitness_center" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'dumbbell', selected: 'dumbbell.fill' }} md="fitness_center" />
         {due > 0 && <NativeTabs.Trigger.Badge>{String(due)}</NativeTabs.Trigger.Badge>}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="you">

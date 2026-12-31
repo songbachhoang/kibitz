@@ -60,7 +60,19 @@ function Loaded({ month, last }: { month: Month; last: boolean }) {
   );
 }
 
-function Frame({ month, at = 0, total = 0, onShare, children }: { month: Month; at?: number; total?: number; onShare?: () => void; children: React.ReactNode }) {
+function Frame({
+  month,
+  at = 0,
+  total = 0,
+  onShare,
+  children,
+}: {
+  month: Month;
+  at?: number;
+  total?: number;
+  onShare?: () => void;
+  children: React.ReactNode;
+}) {
   const insets = useSafeAreaInsets();
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top + 8 }}>
@@ -119,7 +131,14 @@ function Report({ view, last }: { view: MonthView; last: boolean }) {
             <ScrollView contentContainerClassName="px-5 pb-6 pt-3" className="flex-1">
               <MonthPage page={page} view={view} width={width - 40} />
             </ScrollView>
-            <Actions page={page} view={view} last={last} unreviewed={unreviewed} onShare={() => share(page === 'plan' ? 'went' : page)} onNext={i < pages.length - 1 ? () => go(i + 1) : undefined} />
+            <Actions
+              page={page}
+              view={view}
+              last={last}
+              unreviewed={unreviewed}
+              onShare={() => share(page === 'plan' ? 'went' : page)}
+              onNext={i < pages.length - 1 ? () => go(i + 1) : undefined}
+            />
           </View>
         ))}
       </ScrollView>
@@ -129,7 +148,21 @@ function Report({ view, last }: { view: MonthView; last: boolean }) {
 
 type Offer = { label: string; onPress: () => void };
 
-function Actions({ page, view, last, unreviewed, onShare, onNext }: { page: ReportPage; view: MonthView; last: boolean; unreviewed: MyGame[]; onShare: () => void; onNext?: () => void }) {
+function Actions({
+  page,
+  view,
+  last,
+  unreviewed,
+  onShare,
+  onNext,
+}: {
+  page: ReportPage;
+  view: MonthView;
+  last: boolean;
+  unreviewed: MyGame[];
+  onShare: () => void;
+  onNext?: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const lesson = useLesson(page === 'openings' ? view.lesson : undefined);
   const start = useStart();
@@ -138,7 +171,11 @@ function Actions({ page, view, last, unreviewed, onShare, onNext }: { page: Repo
   let offer: Offer | undefined;
   if (page === 'cost' && cost.ready && cost.top) {
     const m = view.cost;
-    if (m) offer = open(view.beginner ? 'Let me find it' : 'Find the better move', { pathname: '/game/[id]/moments', params: { id: m.gameId, at: String(m.ply), fresh: '1' } });
+    if (m)
+      offer = open(view.beginner ? 'Let me find it' : 'Find the better move', {
+        pathname: '/game/[id]/moments',
+        params: { id: m.gameId, at: String(m.ply), fresh: '1' },
+      });
     else offer = open('Practise this', cost.top.topic ? `/easy/${habitFor(cost.top.topic).puzzles}` : `/practice/${cost.top.theme}`);
   }
   if (page === 'best') offer = { label: 'Share this move', onPress: onShare };
@@ -157,7 +194,7 @@ function Actions({ page, view, last, unreviewed, onShare, onNext }: { page: Repo
         )
       )}
       {onNext ? (
-        <Button variant="secondary" onPress={onNext}>
+        <Button variant={offer || (page === 'cost' && !cost.ready) ? 'secondary' : 'default'} onPress={onNext}>
           <Text>Next</Text>
         </Button>
       ) : page === 'plan' ? (
@@ -186,7 +223,12 @@ function useLesson(id: string | undefined): Offer | undefined {
 function useStart(): Offer | undefined {
   const week = useWeek();
   const goal = week.goals.find((g) => !g.done && week.links[g.kind]);
-  return goal && { label: `Start small: ${goal.kind === 'theme' || goal.kind === 'easy' ? 'a few puzzles' : goal.title.toLowerCase()}`, onPress: () => router.push(week.links[goal.kind]!) };
+  return (
+    goal && {
+      label: `Start small: ${goal.kind === 'theme' || goal.kind === 'easy' ? 'a few puzzles' : goal.title.toLowerCase()}`,
+      onPress: () => router.push(week.links[goal.kind]!),
+    }
+  );
 }
 
 /** Reviews enough of the month's games, here, to say what cost you most. */

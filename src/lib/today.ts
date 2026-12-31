@@ -96,7 +96,7 @@ export function planToday(i: TodayInput): TodayTask[] {
   };
   const step: Make = () => {
     const s = i.nextStep;
-    return s && { id: `step:${s.key}`, title: `Start here: ${s.title}`, minutes: 4, href: s.href, tone: "teal", check: { kind: "flag", key: s.key } };
+    return s && { id: `step:${s.key}`, title: `Lesson: ${s.title}`, minutes: 4, href: s.href, tone: "teal", check: { kind: "flag", key: s.key } };
   };
   const easy: Make = () => {
     const e = i.nextEasy;

@@ -109,7 +109,7 @@ describe("saving a board", () => {
   it("makes a game of its own, and keeps its id when saved again", () => {
     const b = board(["f2f3", "e7e5", "g2g4", "d8h4"]);
     const g = toSaved(b, now);
-    expect(g).toMatchObject({ source: "matewise", white: "White", black: "Black", result: "0-1", from: "Both sides" });
+    expect(g).toMatchObject({ source: "matewise", white: "White", black: "Black", result: "0-1", from: "Free board" });
     expect(g.you).toBeUndefined();
     const again = toSaved({ ...b, game: g, ...run(["d7d6"], b.tree, [0, 0, 0]) }, now + 1);
     expect(again.id).toBe(g.id);

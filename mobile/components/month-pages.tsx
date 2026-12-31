@@ -10,6 +10,7 @@ import { useWeek } from '@/lib/week';
 import { WeekGoals } from '@/components/week-card';
 import {
   addMonths,
+  MIN_GAMES,
   choiceMove,
   choiceSpot,
   choiceTitle,
@@ -114,7 +115,14 @@ function RatingLine({ line, width }: { line: number[]; width: number }) {
   return (
     <View className="gap-1" accessible accessibilityRole="image" accessibilityLabel={`Rating from ${line[0]} to ${line[last]}, highest ${high}, lowest ${low}`}>
       <Svg width={width} height={h}>
-        <Polyline points={line.map((v, i) => `${x(i)},${y(v)}`).join(' ')} fill="none" stroke={night.gold} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
+        <Polyline
+          points={line.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
+          fill="none"
+          stroke={night.gold}
+          strokeWidth={3}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
         <Circle cx={x(0)} cy={y(line[0])} r={5} fill={night.background} stroke={night.gold} strokeWidth={3} />
         <Circle cx={x(last)} cy={y(line[last])} r={6} fill={night.gold} />
       </Svg>
@@ -130,7 +138,9 @@ function RatingLine({ line, width }: { line: number[]; width: number }) {
 }
 
 function Quiet({ view: { report } }: { view: MonthView }) {
-  const did = [report.games && `played ${plural(report.games, 'game')}`, report.trained && `trained on ${plural(report.trained, 'day')}`].filter(Boolean).join(' and ');
+  const did = [report.games && `played ${plural(report.games, 'game')}`, report.trained && `trained on ${plural(report.trained, 'day')}`]
+    .filter(Boolean)
+    .join(' and ');
   return (
     <>
       <Title detail={did ? `You ${did}.` : 'No games and no training.'}>{`A quiet ${monthName(report.month)}`}</Title>
@@ -177,9 +187,19 @@ function Cost({ view, width }: { view: MonthView; width: number }) {
   if (!report.cost.ready) {
     const { reviewed } = report.cost;
     return (
-      <Title detail={`It takes five reviewed games to tell a habit from a bad day. You've reviewed ${reviewed === 0 ? 'none' : reviewed} from ${monthName(report.month)} so far.`}>
-        What cost you most
-      </Title>
+      <>
+        <Title detail="It takes five reviewed games to tell a habit from a bad day.">What cost you most</Title>
+        <Panel className="gap-3 px-4 py-4" accessible accessibilityLabel={`${reviewed} of ${MIN_GAMES} games reviewed`}>
+          <View className="flex-row gap-2">
+            {Array.from({ length: MIN_GAMES }, (_, i) => (
+              <View key={i} className={cn('h-3 flex-1 rounded-full', i < reviewed ? 'bg-primary' : 'bg-secondary')} />
+            ))}
+          </View>
+          <T className="font-extrabold">
+            {reviewed} of {MIN_GAMES} games from {monthName(report.month)} reviewed
+          </T>
+        </Panel>
+      </>
     );
   }
   const t = costText(report.cost, report.month);
@@ -214,7 +234,9 @@ function Best({ view, width }: { view: MonthView; width: number }) {
 function Openings({ view: { report, beginner } }: { view: MonthView }) {
   return (
     <>
-      <Title detail={`From ${plural(report.games, 'game')} in ${monthName(report.month)}, by the moves you played.`}>{choiceTitle(report.openings[0], beginner)}</Title>
+      <Title detail={`From ${plural(report.games, 'game')} in ${monthName(report.month)}, by the moves you played.`}>
+        {choiceTitle(report.openings[0], beginner)}
+      </Title>
       {report.openings.map((c) => (
         <View key={`${c.side} ${c.after.join(' ')}`} className="gap-3 rounded-2xl bg-card p-4">
           <T className="text-sm font-bold text-muted-foreground">{choiceSpot(c, beginner)}</T>

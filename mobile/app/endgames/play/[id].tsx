@@ -203,7 +203,7 @@ function Play({ e }: { e: Endgame }) {
         still
         prompt={
           <Prompt side={user} eyebrow={e.title} title={`${user === 'w' ? 'White' : 'Black'} to play and ${e.goal === 'win' ? 'win' : 'draw'}`}>
-            {moves ? undefined : goalText(e)}
+            {moves ? undefined : goalText(e).replace(/^You play \w+\. /, '')}
           </Prompt>
         }
         board={<Chessboard ref={board} boardSize={boardSize} fen={e.start} flipped={user === 'b'} gestureEnabled={playing && !busy} onMove={onMove} />}
@@ -212,12 +212,18 @@ function Play({ e }: { e: Endgame }) {
           <View className="gap-3">
             <View className="gap-1.5">
               <View className="flex-row justify-between">
-                <Text className="text-[13px] font-bold text-muted-foreground">{e.goal === 'hold' ? `${plural(Math.max(0, HOLD_MOVES - moves), 'move')} left to hold` : 'Right now'}</Text>
+                <Text className="text-[13px] font-bold text-muted-foreground">
+                  {e.goal === 'hold' ? `${plural(Math.max(0, HOLD_MOVES - moves), 'move')} left to hold` : 'Right now'}
+                </Text>
                 <Text className="text-[13px] font-extrabold" style={{ color: view ? VIEW[view].color : '#8d97ae' }}>
                   {view ? VIEW[view].text : e.goal === 'win' ? 'You’re winning' : 'It’s a draw'}
                 </Text>
               </View>
-              <Bar value={VIEW[view ?? (e.goal === 'win' ? 'winning' : 'drawn')].bar} color={VIEW[view ?? (e.goal === 'win' ? 'winning' : 'drawn')].color} height={10} />
+              <Bar
+                value={VIEW[view ?? (e.goal === 'win' ? 'winning' : 'drawn')].bar}
+                color={VIEW[view ?? (e.goal === 'win' ? 'winning' : 'drawn')].color}
+                height={10}
+              />
             </View>
             <Controls
               items={[

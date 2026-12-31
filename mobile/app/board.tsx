@@ -11,7 +11,7 @@ import { Text } from '@/components/ui/text';
 import { getLive, isSaved, keepBoard, openBoard, saveBoard, setLive, type OpenBoard } from '@/lib/board';
 import { APP_NAME } from '@/lib/brand';
 import { useLive } from '@/lib/live';
-import { BOARD_COLORS } from '@/lib/theme';
+import { BOARD_COLORS, THEME } from '@/lib/theme';
 import { CANCELABLE, cn } from '@/lib/utils';
 import { landing, startNumber, titleOf } from '@lib/chess960';
 import { forWhite, lineText, scoreText } from '@lib/live';
@@ -39,7 +39,7 @@ import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router'
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { ChevronLeft, ChevronRight, ClipboardPaste, CornerLeftUp, Plus, Save, Search, Trash2, FlipHorizontal2 } from 'lucide-react-native';
 import * as React from 'react';
-import { Alert, Modal, Platform, Pressable, ScrollView, type TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, ScrollView, type TextInput, useWindowDimensions, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
 
@@ -62,7 +62,7 @@ export default function BoardScreen() {
   if (!first) {
     return (
       <View className="flex-1 items-center justify-center gap-4 p-6">
-        <Stack.Screen options={{ title: 'Both sides' }} />
+        <Stack.Screen options={{ title: 'Free board' }} />
         <Text className="text-center text-muted-foreground">That game isn’t on the phone any more.</Text>
         <Button onPress={() => router.replace('/board')}>
           <Text>Open an empty board</Text>
@@ -210,7 +210,7 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
     <View className="flex-1">
       <Stack.Screen
         options={{
-          title: 'Both sides',
+          title: 'Free board',
           headerRight: () => (
             <View className="flex-row gap-5 px-2">
               <Pressable onPress={() => setPasting(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Paste a game or a position">
@@ -225,7 +225,7 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
       />
       <ScrollView ref={page} contentContainerClassName="gap-3 px-4 pb-6 pt-1">
         <View className="flex-row gap-2">
-          <EvalBar height={size} share={share} />
+          <EvalBar height={size} share={share} bottom={side} />
           <View style={{ width: size, height: size }} className="overflow-hidden rounded-[6px]">
             <Chessboard
               ref={board}
@@ -245,7 +245,7 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
           {over ? (
             <Text className="font-extrabold">{over.text}</Text>
           ) : !on ? (
-            <Text className="text-sm text-muted-foreground">Analysis is off. {turn === 'w' ? 'White' : 'Black'} to move.</Text>
+            <Text className="text-sm text-muted-foreground">{turn === 'w' ? 'White' : 'Black'} to move.</Text>
           ) : failed ? (
             <Text className="text-sm text-muted-foreground">Stockfish stopped. Play a move, or turn analysis off and on.</Text>
           ) : best ? (
@@ -281,21 +281,18 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
           </View>
         )}
 
-        <View className="flex-row rounded-xl bg-secondary p-1" accessibilityRole="radiogroup">
-          {[true, false].map((v) => (
-            <Pressable
-              key={String(v)}
-              onPress={() => {
-                tick();
-                setLive(v);
-                setOn(v);
-              }}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on === v }}
-              className={cn('flex-1 items-center rounded-lg py-2', on === v ? 'bg-card' : 'bg-transparent')}>
-              <Text className={cn('text-sm font-bold', on !== v && 'text-muted-foreground')}>{v ? 'Analysis on' : 'Off'}</Text>
-            </Pressable>
-          ))}
+        <View className="flex-row items-center justify-between rounded-2xl bg-card px-4 py-2.5">
+          <Text className="font-bold">Show the best moves</Text>
+          <Switch
+            value={on}
+            onValueChange={(v) => {
+              tick();
+              setLive(v);
+              setOn(v);
+            }}
+            trackColor={{ true: THEME.dark.primary, false: THEME.dark.secondary }}
+            accessibilityLabel="Show the best moves"
+          />
         </View>
 
         <PlayItOut start={tree.start} moves={line.map((m) => m.uci)} side={turn} from={{ title: 'From your analysis' }} label="Play it out against a bot" />
@@ -333,8 +330,8 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
             <Text>Review</Text>
           </Button>
         ) : (
-          <Button className="flex-[1.7] px-2" disabled={!dirty} onPress={save}>
-            <Icon as={Save} size={18} className="text-primary-foreground" />
+          <Button className="flex-[1.7] px-2" variant={dirty ? 'default' : 'secondary'} disabled={!dirty} onPress={save}>
+            <Icon as={Save} size={18} className={dirty ? 'text-primary-foreground' : 'text-foreground'} />
             <Text>Save</Text>
           </Button>
         )}

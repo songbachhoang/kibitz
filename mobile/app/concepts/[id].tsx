@@ -51,8 +51,6 @@ export default function ConceptScreen() {
             <StaticBoard fen={ex.fen} squares={ex.squares ?? []} size={size} />
           </Figure>
         )}
-        <Prose>{c.body}</Prose>
-        <Points title="How to spot it" items={c.spot} />
         {ex && 'puzzleTag' in ex && puzzle && (
           <View className="gap-3">
             <View className="gap-1">
@@ -70,6 +68,8 @@ export default function ConceptScreen() {
             )}
           </View>
         )}
+        <Prose>{c.body}</Prose>
+        <Points title="How to spot it" items={c.spot} />
       </Page>
       <Footer>
         <Button className="flex-1" onPress={() => router.push(`/practice/${c.theme}`)}>

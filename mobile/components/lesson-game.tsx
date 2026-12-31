@@ -133,7 +133,6 @@ export function LessonGame({ game, line, side, onSeen, onDone }: { game: FamousG
     <Stage done={at} total={line.length} count={`${Math.ceil(at / 2)}/${Math.ceil(line.length / 2)}`}>
       <StageBody
         still
-        reads
         prompt={
           <View className="h-[84px] justify-center">
             <Prompt

@@ -213,7 +213,7 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
         )}
 
         <Panel tone={lesson.result === 'won' ? 'primary' : lesson.result === 'lost' ? 'red' : 'card'} className="flex-row items-center gap-4">
-          <MiniBoard {...gamePosition({ ...game, side })!} size={104} radius={12} />
+          <MiniBoard {...gamePosition({ ...game, side })!} size={104} />
           <View className="flex-1 gap-1">
             <Text className="text-[26px] font-black leading-[30px] tracking-tight" accessibilityRole="header">
               {lesson.result === 'unfinished'
@@ -233,7 +233,7 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
         <CoachSays>
           {/* The word joiner keeps "25…Nb5" on one line. */}
           <Text className="leading-6">{story(review, lesson, moments, nobody ? names[side] : undefined, beginner).replaceAll('…', '…\u2060')}</Text>
-          {pace && <Text className="leading-6">{pace}</Text>}
+          {pace && <Text className="text-[15px] leading-[21px] text-muted-foreground">{pace}</Text>}
         </CoachSays>
 
         <Panel className="gap-4">
@@ -300,7 +300,17 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
       {moments.length > 0 && (
         <Footer>
           <Button className="flex-1" onPress={() => (next ? open(next) : open(moments[0], true))}>
-            <Text>{!next ? 'Replay them again' : next === moments[0] ? `Start with move ${moveNo(next)}` : `Go on with move ${moveNo(next)}`}</Text>
+            <Text>
+              {!next
+                ? toFix === 1
+                  ? 'Replay your mistake'
+                  : toFix
+                    ? `Replay your ${toFix} mistakes`
+                    : 'Replay them again'
+                : next === moments[0]
+                  ? `Start with move ${moveNo(next)}`
+                  : `Go on with move ${moveNo(next)}`}
+            </Text>
           </Button>
         </Footer>
       )}
@@ -333,7 +343,7 @@ function MomentRow({
       accessibilityLabel={`${label}, ${swing(m)}${grade ? `, ${OUTCOME[grade]}` : ''}`}
       className={cn('flex-row items-center gap-3 px-4 py-3 active:bg-secondary', !first && 'border-t border-border')}>
       <View>
-        <MiniBoard fen={m.fen} flipped={m.fen.split(' ')[1] === 'b'} squares={[m.played.uci.slice(0, 2), m.played.uci.slice(2, 4)]} size={68} radius={9} />
+        <MiniBoard fen={m.fen} flipped={m.fen.split(' ')[1] === 'b'} squares={[m.played.uci.slice(0, 2), m.played.uci.slice(2, 4)]} size={68} />
         <View className="absolute -bottom-1.5 -right-1.5 rounded-full border-[3px] border-card">
           <MoveIcon cls={m.cls} size={24} />
         </View>

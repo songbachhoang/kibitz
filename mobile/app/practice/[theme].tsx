@@ -6,7 +6,7 @@ import { useLevel } from '@/lib/level';
 import { getPractice, recordPractice, usePractice } from '@/lib/store';
 import { conceptFor } from '@lib/concepts';
 import { THEMES } from '@lib/lesson';
-import { SPOT, LICHESS_THEMES, solution } from '@lib/practice';
+import { AIM, howHard, SPOT, LICHESS_THEMES, solution } from '@lib/practice';
 import type { Theme } from '@lib/positional';
 import { puzzlesFor } from '@lib/puzzle-bank';
 import { puzzleNote } from '@lib/puzzle-notes';
@@ -59,7 +59,8 @@ export default function PracticeScreen() {
         key={p.id}
         still={!seen}
         puzzle={p}
-        eyebrow={`${THEMES[valid].topic} · rated ${p.rating}`}
+        eyebrow={`${THEMES[valid].topic}${p.rating ? ` · ${beginner ? howHard(p.rating) : p.rating}` : ''}`}
+        ask={AIM[valid]}
         title={`${p.fen.split(' ')[1] === 'w' ? 'White' : 'Black'} to play and win`}
         outcome={outcome}
         onDone={done}

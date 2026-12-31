@@ -2,6 +2,8 @@ import { SectionTitle } from '@/components/game-ui';
 import { COLOR, FixCard, LinesProgress, LinkRow, plural, Tag } from '@/components/line-ui';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Row } from '@/components/list';
+import { Segmented } from '@/components/segmented';
 import { Text } from '@/components/ui/text';
 import { useLevel } from '@/lib/level';
 import { useDueLines, useHasLines, useLines, useLinesWork, type LinesView } from '@/lib/lines';
@@ -9,9 +11,10 @@ import { sanWords } from '@lib/levels';
 import { ENOUGH, lineRows, pathText, SESSION, type LineRow } from '@lib/lines';
 import { moveLabel } from '@lib/opening-trainer';
 import type { Side } from '@lib/types';
+import { Chess } from 'chess.js';
 import { router, Stack } from 'expo-router';
 import * as React from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView } from 'react-native';
 
 // Your openings, from your own games: the one move to fix, what you play against each first move, and
 // where you have no set answer. A player just starting sees the fix alone until there's none left.
@@ -34,7 +37,8 @@ export default function LinesScreen() {
           <Card className="gap-1.5 px-4 py-4">
             <Text className="text-lg font-black">A few more games first</Text>
             <Text className="leading-6 text-muted-foreground">
-              {view.games.length ? `You’ve played ${plural(view.games.length, 'game')}` : 'No games'} in the last three months. With {ENOUGH} there’s enough to see what you usually play.
+              {view.games.length ? `You’ve played ${plural(view.games.length, 'game')}` : 'No games'} in the last three months. With {ENOUGH} there’s enough to
+              see what you usually play.
             </Text>
           </Card>
         ) : null}
@@ -52,7 +56,9 @@ function NoGames() {
   return (
     <Card className="gap-3 px-4 py-4">
       <Text className="text-xl font-black">Your openings come from your games</Text>
-      <Text className="leading-6 text-muted-foreground">Add your Chess.com or Lichess username. Matewise reads your last three months and shows the opening move that costs you most.</Text>
+      <Text className="leading-6 text-muted-foreground">
+        Add your Chess.com or Lichess username. Matewise reads your last three months and shows the opening move that costs you most.
+      </Text>
       <Button onPress={() => router.push('/settings')}>
         <Text>Add your username</Text>
       </Button>
@@ -89,22 +95,16 @@ function Openings({ view, beginner, busy }: { view: LinesView; beginner: boolean
   const kept = chosen.filter(([, p]) => p.kept).length;
   return (
     <>
-      <View className="flex-row gap-1 rounded-2xl bg-card p-1">
-        {(['w', 'b'] as const).map((s) => (
-          <Button key={s} size="sm" variant={side === s ? 'secondary' : 'ghost'} className="flex-1" accessibilityState={{ selected: side === s }} onPress={() => setPicked(s)}>
-            <Text>{COLOR[s]}</Text>
-          </Button>
-        ))}
-      </View>
+      <Segmented options={SIDES} value={side} onChange={setPicked} label="Which side" />
       {fix[0] ? (
         <FixCard mistake={fix[0]} beginner={beginner} />
       ) : !busy ? (
         <Card className="gap-1 px-4 py-4">
-          <Text className="text-lg font-black">
-            Nothing {kept ? 'else ' : ''}to fix as {COLOR[side]}
-          </Text>
+          <Text className="text-lg font-black">Your {COLOR[side]} openings look good</Text>
           <Text className="leading-6 text-muted-foreground">
-            {kept ? `Apart from the ${kept === 1 ? 'move' : 'moves'} you kept, no opening move you repeat here costs you much.` : 'No opening move you repeat here costs you much. The mistakes come later in the game.'}
+            {kept
+              ? `Apart from the ${kept === 1 ? 'move' : 'moves'} you chose to keep, nothing you repeat here costs you much.`
+              : 'Nothing you repeat here costs you much. Your mistakes come later in the game.'}
           </Text>
         </Card>
       ) : null}
@@ -112,9 +112,16 @@ function Openings({ view, beginner, busy }: { view: LinesView; beginner: boolean
       {rows.length > 0 && (
         <>
           <SectionTitle>{side === 'b' ? 'What you play against' : 'What you play'}</SectionTitle>
-          <Card className="gap-0 py-0">
+          <Card className="gap-0 overflow-hidden py-0">
             {rows.map((r, i) => (
-              <LinkRow key={r.path.join()} first={!i} title={rowTitle(r)} aside={plural(r.games, 'game')} onPress={() => router.push({ pathname: '/lines/line', params: { side, path: r.path.join('_') } })} />
+              <Row
+                key={r.path.join()}
+                first={!i}
+                position={after(r.path, side)}
+                title={rowTitle(r, beginner)}
+                body={plural(r.games, 'game')}
+                onPress={() => router.push({ pathname: '/lines/line', params: { side, path: r.path.join('_') } })}
+              />
             ))}
           </Card>
         </>
@@ -122,7 +129,12 @@ function Openings({ view, beginner, busy }: { view: LinesView; beginner: boolean
       {(gaps.length > 0 || fix.length > 1) && (
         <Card className="gap-0 py-0">
           {fix.slice(1, 4).map((m, i) => (
-            <LinkRow key={m.spot.key} first={!i} title={pathText(m.spot.path)} detail={`You play ${moveLabel(m.spot.ply, m.move.san)} in ${m.move.games} of ${plural(m.spot.games, 'game')}.`} onPress={() => router.push(`/lines/fix/${m.spot.key}`)}>
+            <LinkRow
+              key={m.spot.key}
+              first={!i}
+              title={pathText(m.spot.path)}
+              detail={`You play ${moveLabel(m.spot.ply, m.move.san)} in ${m.move.games} of ${plural(m.spot.games, 'game')}.`}
+              onPress={() => router.push(`/lines/fix/${m.spot.key}`)}>
               <Tag kind="fix">Costs you too</Tag>
             </LinkRow>
           ))}
@@ -130,10 +142,10 @@ function Openings({ view, beginner, busy }: { view: LinesView; beginner: boolean
             <LinkRow
               key={o.spot.key}
               first={!i && fix.length < 2}
-              title={pathText(o.spot.path)}
+              title={beginner ? 'You keep changing your move' : pathText(o.spot.path)}
               detail={`${o.spot.moves.length} different moves in ${o.spot.games} games. Pick one, and you won’t have to think here.`}
               onPress={() => router.push(`/lines/fix/${o.spot.key}`)}>
-              <Tag kind="open">No set answer</Tag>
+              <Tag kind="open">Pick one move</Tag>
             </LinkRow>
           ))}
         </Card>
@@ -159,5 +171,20 @@ function Openings({ view, beginner, busy }: { view: LinesView; beginner: boolean
   );
 }
 
-/** "1.d4 d5" as Black is "1.d4: you play 1…d5". */
-const rowTitle = (r: LineRow) => (r.side === 'b' ? `${moveLabel(0, r.path[0])}: you play ${moveLabel(1, r.path[1])}` : `${moveLabel(0, r.path[0])}, against ${moveLabel(1, r.path[1])}`);
+const SIDES = (['w', 'b'] as const).map((s) => ({ key: s, label: COLOR[s] }));
+
+/** The board after some moves, from the side you play. */
+function after(path: string[], side: Side) {
+  const c = new Chess();
+  for (const san of path) c.move(san);
+  const m = c.history({ verbose: true }).at(-1);
+  return { fen: c.fen(), flipped: side === 'b', squares: m && [m.from, m.to] };
+}
+
+/** "1.d4 d5" as Black is "1.d4: you play 1…d5"; for a player just starting, "Pawn to d5, against pawn to d4". */
+function rowTitle(r: LineRow, beginner: boolean) {
+  const [a, b] = r.path;
+  if (beginner) return r.side === 'b' ? `${capital(sanWords(b))}, against ${sanWords(a)}` : `${capital(sanWords(a))}, against ${sanWords(b)}`;
+  return r.side === 'b' ? `${moveLabel(0, a)}: you play ${moveLabel(1, b)}` : `${moveLabel(0, a)}, against ${moveLabel(1, b)}`;
+}
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

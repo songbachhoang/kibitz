@@ -10,6 +10,7 @@ describe("cardAsk", () => {
   });
   it("names the move you played in a game", () => {
     expect(cardAsk(card("g1:12"))).toEqual({ title: "You played 2…Nc6 here", task: "Find the better move." });
+    expect(cardAsk(card("g1:12"), true).title).toBe("You played knight to c6 here");
     expect(cardAsk(card("o:1", "opening")).task).toBe("Play the book move.");
   });
 });

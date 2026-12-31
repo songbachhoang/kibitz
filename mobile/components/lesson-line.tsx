@@ -192,7 +192,6 @@ function Run({
     <Stage done={at} total={line.length}>
       <StageBody
         still
-        reads
         prompt={
           <View className="h-[84px] justify-center">
             <Prompt

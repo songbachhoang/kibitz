@@ -1,8 +1,9 @@
 import { Row, Section } from '@/components/list';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
+import { useLevel } from '@/lib/level';
 import { useDrills, useGames } from '@/lib/store';
-import { OPENING_GROUPS, OPENINGS, openingGroup } from '@lib/opening-plans';
+import { GROUP_WORDS, OPENING_GROUPS, OPENINGS, openingGroup } from '@lib/opening-plans';
 import { isLearned, linesFor, moveLabel, shortName, yourExits } from '@lib/opening-trainer';
 import { router, Stack } from 'expo-router';
 import * as React from 'react';
@@ -15,6 +16,7 @@ const SHOWN = 6;
 export default function TrainerScreen() {
   const games = useGames();
   const drills = useDrills();
+  const beginner = useLevel() === 'beginner';
   const exits = React.useMemo(() => yourExits(games), [games]);
   const { counts } = exits;
   const learned = (id: string) => linesFor(id).filter((l) => isLearned(l, drills[`${l.id}:w`]) || isLearned(l, drills[`${l.id}:b`])).length;
@@ -48,7 +50,10 @@ export default function TrainerScreen() {
           {exits.groups.length > 0 && (
             <CardContent className="gap-0 px-0">
               {exits.groups.slice(0, SHOWN).map((g) => (
-                <Pressable key={g.key} onPress={() => router.push(`/drill/exit/${g.key}`)} className="gap-0.5 border-t border-border px-4 py-3 active:bg-secondary">
+                <Pressable
+                  key={g.key}
+                  onPress={() => router.push(`/drill/exit/${g.key}`)}
+                  className="gap-0.5 border-t border-border px-4 py-3 active:bg-secondary">
                   <Text className="font-bold">
                     You left the book at move {Math.floor(g.exit.ply / 2) + 1} in {plural(g.games.length, 'game')}
                   </Text>
@@ -63,12 +68,10 @@ export default function TrainerScreen() {
 
         <View className="gap-1">
           <Text className="text-2xl font-black tracking-tight">Drill an opening</Text>
-          <Text className="text-sm text-muted-foreground">
-            Pick a side and play its moves from memory. The board answers with the other side's.
-          </Text>
+          <Text className="text-sm text-muted-foreground">Pick a side and play its moves from memory. The board answers with the other side's.</Text>
         </View>
         {OPENING_GROUPS.map((group) => (
-          <Section key={group} title={group}>
+          <Section key={group} title={beginner ? GROUP_WORDS[group] : group}>
             {OPENINGS.filter((o) => openingGroup(o) === group).map((o, i) => {
               const lines = linesFor(o.id);
               return (
@@ -85,8 +88,8 @@ export default function TrainerScreen() {
           </Section>
         ))}
         <Text className="text-xs text-muted-foreground">
-          Lines from the Lichess opening list, carried on along the moves Lichess's top players play most (both CC0). A
-          line counts as learned after one run with no wrong move.
+          Lines from the Lichess opening list, carried on along the moves Lichess's top players play most (both CC0). A line counts as learned after one run
+          with no wrong move.
         </Text>
       </ScrollView>
     </>

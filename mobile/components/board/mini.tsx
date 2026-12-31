@@ -30,18 +30,17 @@ function draw({ fen, size, flipped, squares = [] }: Look): string | undefined {
   };
   const X = (sq: string) => (flipped ? 7 - col(sq) : col(sq));
   const Y = (sq: string) => (flipped ? 7 - row(sq) : row(sq));
-    // Small, the squares go a shade deeper so that the white pieces stand out.
+  // Small, the squares go a shade deeper so that the white pieces stand out.
   const [light, dark] = size > 140 ? [BOARD_COLORS.white, BOARD_COLORS.black] : ['#c3d0e8', '#6d86b5'];
   for (let i = 0; i < 64; i++) fill(i % 8, i >> 3, (i + (i >> 3)) % 2 ? dark : light);
   for (const sq of squares) fill(X(sq), Y(sq), BOARD_COLORS.lastMoveHighlight);
   const pieces = Skia.Paint();
   pieces.setAntiAlias(true);
-  // A few pieces on a small board are drawn larger than their squares, or it looks empty.
+  // On a small board they're drawn a little larger, always in the middle of their squares.
   const all = Object.entries(placement(fen));
-  const grow = size > 140 ? 1 : all.length <= 8 ? 1.38 : all.length <= 14 ? 1.18 : 1.06;
+  const grow = size > 140 ? 1 : all.length <= 10 ? 1.2 : 1.08;
   const side = cell * grow;
-  // Kept on the board at the edges, clear of its rounded corners.
-  const at = (c: number) => Math.max(cell * 0.1, Math.min(px - side - cell * 0.1, (c + 0.5) * cell - side / 2));
+  const at = (c: number) => (c + 0.5) * cell - side / 2;
   for (const [sq, code] of all) {
     const src = Skia.XYWHRect(SHEET_ORDER.indexOf(code[1]) * sheet.cell, code[0] === 'w' ? 0 : sheet.cell, sheet.cell, sheet.cell);
     canvas.drawImageRectOptions(sheet.image, src, Skia.XYWHRect(at(X(sq)), at(Y(sq)), side, side), FilterMode.Linear, MipmapMode.None, pieces);
@@ -53,9 +52,10 @@ function draw({ fen, size, flipped, squares = [] }: Look): string | undefined {
   return uri;
 }
 
-export function MiniBoard({ radius = 8, style, ...look }: Look & { radius?: number; style?: ViewStyle }) {
+export function MiniBoard({ radius, style, ...look }: Look & { radius?: number; style?: ViewStyle }) {
   const ready = !!useSheet();
   const { fen, size, flipped } = look;
+  const corner = radius ?? Math.min(8, Math.max(4, size * 0.075)); // small enough to leave the corner pieces whole
   const squares = look.squares?.join('') ?? '';
   const uri = React.useMemo(
     () => (ready ? draw({ fen, size, flipped, squares: squares.match(/../g) ?? [] }) : undefined),
@@ -63,7 +63,7 @@ export function MiniBoard({ radius = 8, style, ...look }: Look & { radius?: numb
   );
   return (
     <View
-      style={[{ width: size, height: size, borderRadius: radius, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: BOARD_COLORS.black }, style]}
+      style={[{ width: size, height: size, borderRadius: corner, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: BOARD_COLORS.black }, style]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants">
       {uri ? <Image source={{ uri }} style={{ width: size, height: size }} fadeDuration={0} /> : null}

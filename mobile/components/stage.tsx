@@ -1,7 +1,7 @@
 import { Bar } from '@/components/bar';
-import { CoachTile } from '@/components/coach';
+import { CoachSays, CoachTile } from '@/components/coach';
 import { PIECE_IMAGE } from '@/components/board/pieces';
-import { Stars } from '@/components/game-ui';
+import { FADE, Stars } from '@/components/game-ui';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { pop, takePlace } from '@/lib/motion';
@@ -9,6 +9,7 @@ import { play } from '@/lib/sound';
 import { BOARD_COLORS } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { Side } from '@lib/types';
+import type { PieceSymbol } from 'chess.js';
 import { router } from 'expo-router';
 import { BookOpen, X, type LucideIcon } from 'lucide-react-native';
 import * as React from 'react';
@@ -30,14 +31,6 @@ export function useStageBoard(panel = PANEL) {
   const insets = useSafeAreaInsets();
   const room = height - insets.top - Math.max(insets.bottom, 12) - TOP - PROMPT - panel;
   return Math.floor(Math.max(240, Math.min(width - 16, room, 640)) / 8) * 8;
-}
-
-/** On a tall phone, some of the room left over goes above the question, so it isn't all under the board. */
-function useLift() {
-  const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const spare = height - insets.top - Math.max(insets.bottom, 12) - TOP - PROMPT - PANEL - Math.min(width - 16, 640);
-  return Math.round(Math.max(0, Math.min(40, spare * 0.28)));
 }
 
 /** The top bar and the space under it. */
@@ -89,15 +82,31 @@ export function Stage({
 }
 
 /** What's asked, with a king in the colour you play. */
-export function Prompt({ side, eyebrow, title, children }: { side?: Side; eyebrow?: string; title: string; children?: React.ReactNode }) {
+export function Prompt({
+  side,
+  piece = 'k',
+  eyebrow,
+  title,
+  right,
+  children,
+}: {
+  side?: Side;
+  /** The piece it's about, instead of the king. */
+  piece?: PieceSymbol;
+  eyebrow?: string;
+  title: string;
+  right?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
   return (
-    <View className="flex-row items-center gap-3 px-4" style={{ minHeight: PROMPT - 12 }}>
+    // The same height for a question and its answer, whatever they say: the board stays where it is.
+    <View className="flex-row items-center gap-3 px-4" style={{ minHeight: PROMPT - 8 }}>
       {side ? (
         <View
           style={{ backgroundColor: side === 'w' ? BOARD_COLORS.black : BOARD_COLORS.white, borderCurve: 'continuous' }}
           className="size-[52px] items-center justify-center rounded-2xl">
           <Image
-            source={PIECE_IMAGE[`${side}k`]}
+            source={PIECE_IMAGE[`${side}${piece}`]}
             style={{ width: 44, height: 44 }}
             fadeDuration={0}
             accessibilityLabel={side === 'w' ? 'You play White' : 'You play Black'}
@@ -110,11 +119,17 @@ export function Prompt({ side, eyebrow, title, children }: { side?: Side; eyebro
             {eyebrow}
           </Text>
         ) : null}
-        <Text className="text-[22px] font-black leading-[27px] tracking-tight" accessibilityRole="header">
+        <Text
+          className="text-[22px] font-black leading-[27px] tracking-tight"
+          accessibilityRole="header"
+          numberOfLines={children ? 1 : 2}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}>
           {title.replace(/\.$/, '')}
         </Text>
         {typeof children === 'string' ? <Text className="text-[15px] leading-5 text-muted-foreground">{children}</Text> : children}
       </View>
+      {right}
     </View>
   );
 }
@@ -130,7 +145,6 @@ export function StageBody({
   actions,
   sheet,
   below,
-  reads,
   scroll,
 }: {
   scroll?: React.Ref<ScrollView>;
@@ -143,25 +157,16 @@ export function StageBody({
   actions?: React.ReactNode;
   sheet?: React.ReactNode;
   below?: React.ReactNode;
-  /** There will be something to read under it: the board keeps to the top throughout. */
-  reads?: boolean;
 }) {
   const insets = useSafeAreaInsets();
-  const lift = useLift();
   return (
     <>
-      <ScrollView
-        ref={scroll}
-        className="flex-1"
-        style={{ paddingTop: reads ? 0 : lift }}
-        contentContainerClassName="pb-4"
-        alwaysBounceVertical={!!below}
-        showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scroll} className="flex-1" contentContainerClassName="pb-4" alwaysBounceVertical={!!below} showsVerticalScrollIndicator={false}>
         <Animated.View entering={still ? undefined : takePlace} className="gap-3">
           {prompt}
           <View className="items-center">{board}</View>
           {sheet || say === null ? null : (
-            <View className="px-4">
+            <View className="px-4 pt-2">
               <Say said={say} />
             </View>
           )}
@@ -184,35 +189,22 @@ export function StageBody({
   );
 }
 
-const FADE = {
-  position: 'absolute',
-  left: 0,
-  right: 0,
-  top: -28,
-  height: 28,
-  experimental_backgroundImage: 'linear-gradient(to bottom, rgba(14,19,32,0), rgba(14,19,32,1))',
-} as const;
-
-/** A line under the board: what was wrong, a hint, what to do now. */
+/** The coach under the board: the idea, a hint, what was wrong. */
 export function Say({ said }: { said?: Said }) {
+  if (!said) return <View className="min-h-11" />;
+  const look = said.tone && SAY[said.tone];
   return (
-    <View className="min-h-11 justify-center">
-      {said ? (
-        <Animated.View
-          key={said.text}
-          entering={FadeIn.duration(140)}
-          accessibilityLiveRegion="polite"
-          className={cn('self-center rounded-2xl px-4 py-2.5', said.tone && SAY[said.tone].bg)}>
-          <Text className={cn('text-center text-[15px] font-bold leading-5', said.tone ? SAY[said.tone].text : 'text-muted-foreground')}>{said.text}</Text>
-        </Animated.View>
-      ) : null}
-    </View>
+    <CoachSays color={look?.bg}>
+      <Animated.View key={said.text} entering={FadeIn.duration(140)} accessibilityLiveRegion="polite">
+        <Text className={cn('text-[16px] leading-[22px]', look && 'font-bold', look?.text)}>{said.text}</Text>
+      </Animated.View>
+    </CoachSays>
   );
 }
 const SAY = {
-  wrong: { bg: 'bg-[#3b1c28]', text: 'text-[#ff9aa0]' },
-  hint: { bg: 'bg-[#3a2f18]', text: 'text-gold' },
-  right: { bg: 'bg-[#143328]', text: 'text-primary' },
+  wrong: { bg: '#3b1c28', text: 'text-[#ff9aa0]' },
+  hint: { bg: '#3a2f18', text: 'text-gold' },
+  right: { bg: '#143328', text: 'text-primary' },
 };
 
 type Control = { label: string; icon: LucideIcon; off?: boolean; onPress: () => void };
@@ -234,7 +226,7 @@ export function Controls({ items }: { items: Control[] }) {
 const LOOK = {
   'first-try': { bg: '#3a2f18', text: 'text-gold', title: 'First try!', button: 'gold' },
   solved: { bg: '#143328', text: 'text-primary', title: 'You found it', button: 'default' },
-  revealed: { bg: '#1c2438', text: 'text-foreground', title: 'Here’s the answer', button: 'default' },
+  revealed: { bg: '#1c2438', text: 'text-foreground', title: 'Now you know', button: 'default' },
   wrong: { bg: '#3b1c28', text: 'text-[#ff9aa0]', title: 'Not this time', button: 'default' },
 } as const;
 export type SheetLook = keyof typeof LOOK;
