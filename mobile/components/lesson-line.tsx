@@ -212,9 +212,9 @@ function Run({
               flipped={side === 'b'}
               gestureEnabled={!!mine && !moving}
               badge={badge}
-              onMove={onMove}
-            />
-            {arrow && <BoardArrows size={size} flipped={side === 'b'} arrows={[{ ...sq(cur.uci), color: GREEN }]} />}
+              onMove={onMove}>
+              {arrow && <BoardArrows size={size} flipped={side === 'b'} arrows={[{ ...sq(cur.uci), color: GREEN }]} />}
+            </Chessboard>
           </View>
         }
         say={null}

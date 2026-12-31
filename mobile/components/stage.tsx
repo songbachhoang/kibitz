@@ -45,6 +45,7 @@ export function Stage({
   done,
   total,
   count,
+  title,
   right,
   children,
 }: {
@@ -52,6 +53,8 @@ export function Stage({
   total?: number;
   /** Instead of "3/10". */
   count?: string;
+  /** Instead of a bar, where there's no run to count. */
+  title?: string;
   right?: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -66,7 +69,13 @@ export function Stage({
           className="size-11 items-center justify-center rounded-full active:bg-secondary">
           <X size={26} strokeWidth={2.75} color="#8d97ae" />
         </Pressable>
-        {total ? <Bar value={(done ?? 0) / total} height={14} className="flex-1" label={`${done ?? 0} of ${total} done`} /> : <View className="flex-1" />}
+        {total ? (
+          <Bar value={(done ?? 0) / total} height={14} className="flex-1" label={`${done ?? 0} of ${total} done`} />
+        ) : (
+          <Text className="flex-1 pr-11 text-center text-[17px] font-black" numberOfLines={1}>
+            {title}
+          </Text>
+        )}
         {count || total ? (
           <Text className="min-w-10 text-right text-[15px] font-extrabold tabular-nums text-muted-foreground">
             {count ?? `${Math.min((done ?? 0) + 1, total!)}/${total}`}
@@ -235,6 +244,7 @@ export function ResultSheet({
   grade,
   title,
   note,
+  face,
   next = 'Next',
   onNext,
   extra,
@@ -243,6 +253,8 @@ export function ResultSheet({
   grade: SheetLook;
   title?: string;
   note?: string;
+  /** Someone other than the coach. */
+  face?: React.ReactNode;
   next?: string;
   onNext: () => void;
   /** A second button, beside the way on. */
@@ -268,7 +280,7 @@ export function ResultSheet({
       <ScrollView className="shrink grow-0" contentContainerClassName="gap-3 px-4" alwaysBounceVertical={false}>
         <View className="flex-row gap-3">
           <Animated.View entering={pop(240)}>
-            <CoachTile size={48} color={grade === 'first-try' ? '#ffc83d' : grade === 'solved' ? '#2ed17a' : '#7b93c4'} />
+            {face ?? <CoachTile size={48} color={grade === 'first-try' ? '#ffc83d' : grade === 'solved' ? '#2ed17a' : '#7b93c4'} />}
           </Animated.View>
           <View className="flex-1 justify-center gap-0.5">
             <Text className={cn('text-[20px] font-black leading-6', look.text)}>{title ?? look.title}</Text>

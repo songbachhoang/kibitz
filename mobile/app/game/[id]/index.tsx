@@ -1,3 +1,4 @@
+import { Bar } from '@/components/bar';
 import { EvalGraph } from '@/components/eval-graph';
 import { LineNoteCard } from '@/components/line-note-card';
 import { MiniBoard } from '@/components/board/mini';
@@ -8,14 +9,12 @@ import { SaveGuest } from '@/components/save-guest';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
-import { Progress } from '@/components/ui/progress';
 import { Panel } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
 import { useEngineInfo } from '@/engine/native-engine';
 import { getReview, startReview, useGame, type MyGame, type ReviewRun } from '@/lib/my-games';
 import { gamePosition } from '@/lib/positions';
 import { noteReview, pickSide, useReplay, type Replay } from '@/lib/replay';
-import { BOARD_COLORS } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { variantName } from '@lib/chess960';
 import { clockOf, countPace, paceStory, unusedStory } from '@lib/clock';
@@ -134,37 +133,44 @@ function ShareButton({ id }: { id: string }) {
 /** The review being made: the game runs through on the board as Stockfish gets to each position. */
 function Reviewing({ run, fens, flipped, onRetry }: { run: Run; fens: string[]; flipped: boolean; onRetry: () => void }) {
   const { width } = useWindowDimensions();
-  const size = Math.floor((width - 32) / 8) * 8;
+  const size = Math.floor(Math.min(width - 16, 640) / 8) * 8;
   const board = React.useRef<ChessboardRef>(null);
   const info = useEngineInfo();
   const at = Math.max(0, Math.min(run.done, fens.length) - 1);
   React.useEffect(() => {
     board.current?.resetBoard(fens[at]);
   }, [fens, at]);
+  const part = run.total ? run.done / run.total : 0;
   return (
-    <ScrollView contentContainerClassName="gap-4 px-4 pb-12 pt-1" contentInsetAdjustmentBehavior="automatic">
-      <View className="items-center overflow-hidden rounded-[6px]">
-        <Chessboard ref={board} boardSize={size} fen={fens[0]} flipped={flipped} colors={BOARD_COLORS} gestureEnabled={false} />
+    <ScrollView contentContainerClassName="gap-5 pb-12 pt-2" contentInsetAdjustmentBehavior="automatic">
+      <View className="items-center">
+        <Chessboard ref={board} boardSize={size} fen={fens[0]} flipped={flipped} gestureEnabled={false} />
       </View>
-      {run.error ? (
-        <Card className="gap-3 px-4 py-4">
-          <Text className="text-sm text-destructive">The review stopped: {run.error}</Text>
+      <View className="gap-5 px-4">
+        <CoachSays>
+          <Text className="leading-6">
+            {run.error
+              ? `I had to stop: ${run.error}`
+              : !info.loaded
+                ? 'Setting up the board…'
+                : part < 0.35
+                  ? 'Going through your game, move by move.'
+                  : part < 0.75
+                    ? 'Looking for the moments that mattered.'
+                    : 'Almost there. Writing it down.'}
+          </Text>
+        </CoachSays>
+        {run.error ? (
           <Button onPress={onRetry}>
             <Text>Try again</Text>
           </Button>
-        </Card>
-      ) : (
-        <Card className="gap-3 px-4 py-4">
-          <View className="flex-row items-center justify-between">
-            <Text className="font-extrabold">Finding the moments that mattered…</Text>
-            <Text className="font-black tabular-nums text-primary">{Math.round((run.done / run.total) * 100)}%</Text>
+        ) : (
+          <View className="flex-row items-center gap-3">
+            <Bar value={part} height={14} className="flex-1" label={`${run.done} of ${run.total} positions`} />
+            <Text className="min-w-11 text-right text-[15px] font-extrabold tabular-nums text-muted-foreground">{Math.round(part * 100)}%</Text>
           </View>
-          <Progress value={(run.done / run.total) * 100} />
-          <Text className="text-xs tabular-nums text-muted-foreground">
-            {info.loaded ? `${run.done} of ${run.total} positions, on this phone` : `Loading ${info.name}…`}
-          </Text>
-        </Card>
-      )}
+        )}
+      </View>
     </ScrollView>
   );
 }
@@ -242,7 +248,18 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
             ))}
           </View>
           <Text className="-mt-2 text-center text-[13px] text-muted-foreground">Accuracy</Text>
-          <EvalGraph evals={review.evals} side={side} marks={moments} who={nobody ? names[side] : undefined} onMark={(ply) => open(moments.find((m) => m.ply === ply)!, !!tried[ply])} />
+          <EvalGraph
+            evals={review.evals}
+            side={side}
+            marks={moments}
+            who={nobody ? names[side] : undefined}
+            onMark={(ply) =>
+              open(
+                moments.find((m) => m.ply === ply)!,
+                !!tried[ply]
+              )
+            }
+          />
         </Panel>
 
         {moments.length > 0 ? (
@@ -292,7 +309,19 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
 }
 
 /** One moment: your move and what it did to the game. The better move stays unsaid until you've tried. */
-function MomentRow({ moment: m, beginner, grade, first, onPress }: { moment: Moment; beginner: boolean; grade?: Replay['tried'][number]; first: boolean; onPress: () => void }) {
+function MomentRow({
+  moment: m,
+  beginner,
+  grade,
+  first,
+  onPress,
+}: {
+  moment: Moment;
+  beginner: boolean;
+  grade?: Replay['tried'][number];
+  first: boolean;
+  onPress: () => void;
+}) {
   const label = beginner ? plainLabel(m) : m.label;
   return (
     <Pressable

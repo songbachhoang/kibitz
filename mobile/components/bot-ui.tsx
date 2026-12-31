@@ -41,7 +41,9 @@ export function BotTile({ bot, size = 44 }: { bot: Bot; size?: number }) {
   );
 }
 
-/** The bots' strengths as a row of chips. */
+const CHIP = 58;
+
+/** The bots in a row, from easy to unbeatable, to pick one. */
 export function BotChips({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const at = Math.max(
     0,
@@ -49,26 +51,31 @@ export function BotChips({ value, onChange }: { value: string; onChange: (id: st
   );
   const scroll = React.useRef<ScrollView>(null);
   // Start with the chosen one in view.
-  React.useEffect(() => scroll.current?.scrollTo({ x: Math.max(0, at - 1) * 70, animated: false }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => scroll.current?.scrollTo({ x: Math.max(0, at - 1) * (CHIP + 12), animated: false }), []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} className="-mx-4" contentContainerClassName="gap-2 px-4">
-      {BOTS.map((b) => (
-        <Pressable
-          key={b.id}
-          onPress={() => {
-            Haptics.selectionAsync().catch(() => undefined);
-            onChange(b.id);
-          }}
-          accessibilityRole="radio"
-          accessibilityState={{ checked: b.id === value }}
-          accessibilityLabel={`${b.name}, ${b.who}`}
-          className={cn(
-            'min-w-[62px] items-center rounded-full border-2 px-3 py-2',
-            b.id === value ? 'border-primary bg-primary/15' : 'border-border bg-card'
-          )}>
-          <Text className={cn('font-extrabold tabular-nums', b.id === value ? 'text-primary' : 'text-foreground')}>{b.short}</Text>
-        </Pressable>
-      ))}
+    <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} className="-mx-4" contentContainerClassName="gap-3 px-4">
+      {BOTS.map((b) => {
+        const on = b.id === value;
+        return (
+          <Pressable
+            key={b.id}
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => undefined);
+              onChange(b.id);
+            }}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={`${b.name}, ${b.who}`}
+            className="items-center gap-1 active:opacity-70">
+            <View style={{ borderRadius: 19, borderCurve: 'continuous', borderWidth: 2.5, padding: 2, borderColor: on ? '#2ed17a' : 'transparent' }}>
+              <View style={{ opacity: on ? 1 : 0.55 }}>
+                <BotTile bot={b} size={CHIP - 9} />
+              </View>
+            </View>
+            <Text className={cn('text-[13px] font-extrabold tabular-nums', on ? 'text-primary' : 'text-muted-foreground')}>{b.short}</Text>
+          </Pressable>
+        );
+      })}
     </ScrollView>
   );
 }

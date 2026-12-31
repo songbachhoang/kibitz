@@ -38,6 +38,7 @@ const STAGES = [
   'drill/[id]',
   'drill/exit/[key]',
   'endgames/play/[id]',
+  'play/[id]',
   'game/[id]/moments',
 ];
 

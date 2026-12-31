@@ -12,7 +12,7 @@ import * as Haptics from 'expo-haptics';
 import * as React from 'react';
 import { PixelRatio, Platform, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { LayoutAnimationConfig, Easing, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, LayoutAnimationConfig, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 // The app's chess board. It keeps its own position (so it can answer a drag at once) and is driven
@@ -46,6 +46,8 @@ export type ChessboardProps = {
   silent?: boolean;
   /** A mark on a square's corner: how good a move was, right or wrong. */
   badge?: BoardBadge;
+  /** Arrows and the like, over the pieces. Out of the way while a piece is held or on its way. */
+  children?: React.ReactNode;
   onMove?: (result: MoveResult) => void;
   onIllegalMove?: (from: Square, to: Square) => void;
 };
@@ -102,7 +104,18 @@ const standing = (at: Placement): Drawn[] =>
   (Object.keys(at) as Square[]).map((sq) => ({ code: at[sq]!, x0: col(sq), y0: row(sq), x1: col(sq), y1: row(sq), lift: 1, leaves: false }));
 
 /** The sound a move makes. */
-const soundOf = (m: Move) => (m.san.endsWith('#') ? 'mate' : m.san.endsWith('+') ? 'check' : m.isPromotion() ? 'promote' : m.san.startsWith('O') ? 'castle' : m.captured ? 'capture' : 'move');
+const soundOf = (m: Move) =>
+  m.san.endsWith('#')
+    ? 'mate'
+    : m.san.endsWith('+')
+      ? 'check'
+      : m.isPromotion()
+        ? 'promote'
+        : m.san.startsWith('O')
+          ? 'castle'
+          : m.captured
+            ? 'capture'
+            : 'move';
 
 const kingInCheck = (chess: Chess) => (chess.isCheck() ? chess.findPiece({ type: 'k', color: chess.turn() })[0] : null);
 
@@ -116,6 +129,7 @@ export default function Chessboard({
   durations,
   silent,
   badge,
+  children,
   onMove,
   onIllegalMove,
 }: ChessboardProps) {
@@ -147,6 +161,9 @@ export default function Chessboard({
   const hover = useSharedValue<Square | null>(null); // the square under a dragged piece
   const [promoting, setPromoting] = React.useState<Squares & { color: 'w' | 'b'; done: (p?: PieceSymbol) => void }>();
 
+  const busy = useDerivedValue(() => !!drag.value || t.value < 1);
+  const over = useAnimatedStyle(() => ({ opacity: withTiming(busy.value ? 0 : 1, { duration: busy.value ? 60 : 160 }) }));
+
   // ------------------------------------------------------------------------------------ positions
 
   /** Shows the position chess is on now, sliding there from the one before. */
@@ -165,7 +182,15 @@ export default function Chessboard({
       mate: chess.isCheckmate(),
       pieces: trips
         .filter((p) => ms > 0 || !p.leaves)
-        .map(({ code, from, to, leaves }) => ({ code, x0: ms ? col(from) : col(to), y0: ms ? row(from) : row(to), x1: col(to), y1: row(to), lift: 1, leaves: !!leaves })),
+        .map(({ code, from, to, leaves }) => ({
+          code,
+          x0: ms ? col(from) : col(to),
+          y0: ms ? row(from) : row(to),
+          x1: col(to),
+          y1: row(to),
+          lift: 1,
+          leaves: !!leaves,
+        })),
     };
     const n = shows.current;
     // Something else was put on the board on the way: the move belongs to a position that's gone.
@@ -569,6 +594,11 @@ export default function Chessboard({
           </Canvas>
         </View>
       </GestureDetector>
+      {children ? (
+        <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: boardSize, height: boardSize }, over]} pointerEvents="none">
+          {children}
+        </Animated.View>
+      ) : null}
       {/* A mark goes with its board: it doesn't linger where the board was. */}
       <LayoutAnimationConfig skipExiting>{badge && <Badge {...badge} cell={cell} flipped={flipped} />}</LayoutAnimationConfig>
       {promoting && <PromotionPicker to={promoting.to} color={promoting.color} cell={cell} flipped={flipped} onPick={promoting.done} />}

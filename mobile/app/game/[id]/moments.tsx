@@ -388,14 +388,13 @@ function MomentStep({
             flipped={side === 'b'}
             gestureEnabled={!grade && trying === 'look'}
             badge={grade ? undefined : badge}
-            onMove={onMove}
-          />
-          {/* Drawn once the pieces are back where they were. */}
-          {arrows.length > 0 && (
-            <Animated.View entering={FadeIn.delay(280).duration(180)} className="absolute inset-0" pointerEvents="none">
-              <BoardArrows size={size} flipped={side === 'b'} arrows={arrows} />
-            </Animated.View>
-          )}
+            onMove={onMove}>
+            {arrows.length > 0 && (
+              <Animated.View entering={FadeIn.delay(280).duration(180)} className="absolute inset-0" pointerEvents="none">
+                <BoardArrows size={size} flipped={side === 'b'} arrows={arrows} />
+              </Animated.View>
+            )}
+          </Chessboard>
         </View>
       }
       say={grade ? null : say}

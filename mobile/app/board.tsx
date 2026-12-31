@@ -235,9 +235,9 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
               colors={BOARD_COLORS}
               durations={{ move: 140 }}
               gestureEnabled={!over}
-              onMove={onMove}
-            />
-            {best?.pv[0] && <BoardArrows size={size} flipped={flipped} arrows={[{ ...squares(best.pv[0]), color: BEST }]} />}
+              onMove={onMove}>
+              {best?.pv[0] && <BoardArrows size={size} flipped={flipped} arrows={[{ ...squares(best.pv[0]), color: BEST }]} />}
+            </Chessboard>
           </View>
         </View>
 
@@ -441,7 +441,9 @@ function Paste({ input, onLoad, onCancel }: { input: React.Ref<TextInput>; onLoa
       <Text className="text-2xl font-black tracking-tight" accessibilityRole="header">
         Paste a game or a position
       </Text>
-      <Text className="text-sm text-muted-foreground">On Chess.com and Lichess it’s in the share menu, as PGN (the whole game) or FEN (one position). Or pick {APP_NAME} in that menu to open it right away.</Text>
+      <Text className="text-sm text-muted-foreground">
+        On Chess.com and Lichess it’s in the share menu, as PGN (the whole game) or FEN (one position). Or pick {APP_NAME} in that menu to open it right away.
+      </Text>
       <Input
         ref={input}
         // Uncontrolled, like the username fields: a busy JS thread would write old text back.
