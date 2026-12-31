@@ -1,3 +1,5 @@
+import { Bar } from '@/components/bar';
+import { Panel } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
 import { THEME, TONE } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -40,8 +42,8 @@ export function WeekGoals({ week, onOpen, fixed }: { week: WeekPlan; onOpen?: (k
             accessibilityRole={onOpen ? 'button' : undefined}
             accessibilityLabel={`${g.title}, ${g.done ? 'done' : `${g.count} of ${g.target}`}`}
             className={cn('flex-row items-center gap-3 py-2.5 active:opacity-70', i > 0 && 'border-t border-white/10')}>
-            <View style={{ backgroundColor: g.done ? night.secondary : color }} className="size-8 items-center justify-center rounded-[10px]">
-              <I size={16} color={g.done ? night.primary : '#0b1020'} strokeWidth={2.6} />
+            <View style={{ backgroundColor: g.done ? night.gold : color }} className="size-8 items-center justify-center rounded-[10px]">
+              <I size={16} color="#0b1020" strokeWidth={2.6} />
             </View>
             <View className="flex-1 gap-1.5">
               <View className="flex-row items-baseline justify-between gap-2">
@@ -52,9 +54,7 @@ export function WeekGoals({ week, onOpen, fixed }: { week: WeekPlan; onOpen?: (k
                   {g.done ? 'Done' : `${g.count} of ${g.target}`}
                 </Text>
               </View>
-              <View className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                <View style={{ width: `${(g.count / g.target) * 100}%`, backgroundColor: g.done ? night.primary : color }} className="h-full rounded-full" />
-              </View>
+              <Bar value={g.count / g.target} color={g.done ? night.gold : color} height={7} />
             </View>
           </Pressable>
         );
@@ -74,10 +74,10 @@ export function WeekCard() {
     router.push(href);
   };
   return (
-    <View className="rounded-3xl border-b-4 border-black/30 bg-card px-4 pb-1.5 pt-4">
+    <Panel className="rounded-3xl px-4 pb-1.5 pt-4">
       <View className="mb-1.5 gap-0.5">
         <View className="flex-row items-baseline justify-between">
-          <Text className="text-lg font-black" accessibilityRole="header">
+          <Text className="text-[19px] font-black tracking-tight" accessibilityRole="header">
             {all ? 'Week complete' : 'This week'}
           </Text>
           <Text className="text-xs font-bold text-muted-foreground">
@@ -87,6 +87,6 @@ export function WeekCard() {
         <Text className="text-sm font-semibold text-muted-foreground">Work on: {focusText(week.focus).title}</Text>
       </View>
       <WeekGoals week={week} onOpen={open} />
-    </View>
+    </Panel>
   );
 }

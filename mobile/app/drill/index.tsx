@@ -25,7 +25,7 @@ export default function TrainerScreen() {
       <ScrollView contentContainerClassName="gap-5 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <Card className="gap-3 py-4">
           <CardHeader className="px-4">
-            <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your exits</Text>
+            <Text className="text-[19px] font-black leading-6 tracking-tight">Your exits</Text>
             {exits.games === 0 ? (
               <CardDescription>Make lessons from your games: the moves where you left the book show up here, ready to drill.</CardDescription>
             ) : counts.yours === 0 ? (

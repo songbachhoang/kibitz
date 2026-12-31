@@ -17,7 +17,7 @@ export function PatternCard() {
   return (
     <Card className="gap-3 py-4">
       <CardHeader className="px-4">
-        <Text className="text-xs font-extrabold uppercase tracking-widest text-muted-foreground">Your pattern</Text>
+        <Text className="text-[13px] font-bold text-muted-foreground">Your pattern</Text>
         {!pattern.ready ? (
           <CardDescription>
             Open the review of {plural(pattern.need, 'more game')} to see what keeps costing you. One bad game isn't a pattern.

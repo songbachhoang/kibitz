@@ -535,7 +535,7 @@ function Takeaway({ replay, grades }: { replay: Replay; grades: Record<number, G
         )}
         {!sample && pattern.ready && pattern.theme && (
           <Card className="gap-1 px-4 py-4">
-            <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your pattern</Text>
+            <Text className="text-[13px] font-bold text-muted-foreground">Your pattern</Text>
             <Text className="font-bold">
               {THEMES[pattern.theme].noun} cost you in {pattern.games} of your last {pattern.of} games.
             </Text>

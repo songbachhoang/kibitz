@@ -267,7 +267,7 @@ function Plan({ view, picture }: { view: MonthView; picture: boolean }) {
     <>
       <Title>{`Your plan for ${monthName(addMonths(view.report.month, 1))}`}</Title>
       <View className="gap-1.5 rounded-3xl border-b-4 border-gold-lip bg-gold/15 p-4">
-        <T className="text-xs font-black uppercase tracking-widest text-gold">Work on</T>
+        <T className="text-[13px] font-extrabold text-gold">Work on</T>
         <T className="text-xl font-black">{focus.title}</T>
         <T className="text-[15px] leading-[21px]">{focus.text}</T>
       </View>

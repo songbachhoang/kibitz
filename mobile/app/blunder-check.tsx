@@ -142,7 +142,7 @@ function Position({ check, safe, picked, beginner, onPick, onAnswer }: { check: 
   return (
     <>
       <View className="gap-1">
-        <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground" numberOfLines={1}>
+        <Text className="text-[13px] font-bold text-muted-foreground" numberOfLines={1}>
           {side === 'w' ? 'White' : 'Black'} to play · {check.opponent ? `your game vs ${check.opponent}` : 'a game on Lichess'}
         </Text>
         <Text className="text-3xl font-black tracking-tight" accessibilityRole="header">

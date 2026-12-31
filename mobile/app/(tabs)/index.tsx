@@ -1,9 +1,14 @@
-import { GameCard, lastAccuracies } from '@/components/game-cards';
+import { BoardCard, GameCard, lastAccuracies } from '@/components/game-cards';
 import { RestoreLink } from '@/components/backup';
 import { AccuracyBars, IconButton, ScreenHeader, StreakPill, Tile } from '@/components/game-ui';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
+import { Bar } from '@/components/bar';
+import type { PieceCode } from '@/components/board/geometry';
+import { MiniBoard } from '@/components/board/mini';
+import { DoneMark, type Position } from '@/components/list';
+import { Panel, Raised } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
 import { UsernameForm } from '@/components/username-form';
 import { WeekCard } from '@/components/week-card';
@@ -20,13 +25,14 @@ import { askForReminders, declineReminders } from '@/lib/notifications';
 import { useBasics, useDeck, useEndgames, useGames, useOpeningProgress, usePractice, useTraps } from '@/lib/store';
 import { lessonView } from '@/lib/opening-progress';
 import { useUnfinished } from '@/lib/play';
+import { easyPosition, endgamePosition, openingPosition, playPosition, stepByKey, stepPosition, taskPosition, themePosition, trapPosition } from '@/lib/positions';
 import { useStreak } from '@/lib/streak';
-import { THEME, TONE } from '@/lib/theme';
+import { TONE } from '@/lib/theme';
 import { useToday } from '@/lib/today-plan';
 import { cn } from '@/lib/utils';
 import { getBot } from '@lib/bots';
 import { conceptFor, CONCEPTS } from '@lib/concepts';
-import { EASY_SETS, easyPuzzles, isEasySet } from '@lib/easy-sets';
+import { EASY_SETS, easyPuzzles, isEasySet, type EasySet } from '@lib/easy-sets';
 import { ENDGAMES, getEndgame } from '@lib/endgames';
 import { THEMES } from '@lib/lesson';
 import { LEVELS } from '@lib/levels';
@@ -34,39 +40,20 @@ import { getOpening, OPENINGS } from '@lib/opening-plans';
 import { yourExits } from '@lib/opening-trainer';
 import { findPattern } from '@lib/pattern';
 import { moveNumber, toMove } from '@lib/play';
+import { deckStatus } from '@lib/srs';
 import type { Theme } from '@lib/positional';
 import { monthName, teaser } from '@lib/report';
 import type { TodayTask } from '@lib/today';
 import { getTrap, TRAPS } from '@lib/traps';
 import { router, type Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import {
-  BookOpen,
-  Bomb,
-  Check,
-  Crown,
-  Flame,
-  GraduationCap,
-  Lightbulb,
-  NotebookPen,
-  Repeat,
-  RotateCcw,
-  Search,
-  Settings,
-  Sparkles,
-  Swords,
-  Target,
-  Wrench,
-  type LucideIcon,
-} from 'lucide-react-native';
+import { Flame, Settings } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
 
 // Home: Today's 3 first, then the rest of Matewise. Your latest games, what keeps costing you, what
 // you were in the middle of, every school, and how you're doing. Each level fills it differently.
 
-const night = THEME.dark;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default function Home() {
@@ -89,7 +76,7 @@ function Today() {
   const deck = useDeck();
   const mine = hasUsername(account);
   return (
-    <ScrollView contentContainerClassName="gap-5 px-4 pb-12" contentInsetAdjustmentBehavior="automatic">
+    <ScrollView contentContainerClassName="gap-6 px-4 pb-12" contentInsetAdjustmentBehavior="automatic">
       <View>
         <ScreenHeader
           title={greeting()}
@@ -126,7 +113,7 @@ function Section({ title, more, onMore, children }: { title: string; more?: stri
   return (
     <View className="gap-2.5">
       <View className="flex-row items-baseline justify-between">
-        <Text className="text-lg font-black" accessibilityRole="header">
+        <Text className="text-[19px] font-black tracking-tight" accessibilityRole="header">
           {title}
         </Text>
         {more && onMore ? (
@@ -162,32 +149,19 @@ function MonthCard() {
   if (!view) return null;
   const { month } = view.report;
   return (
-    <View className="gap-3 rounded-3xl border-b-4 border-gold-lip bg-gold/15 p-4">
+    <Panel tone="gold" className="gap-3">
       <View className="gap-0.5">
-        <Text className="text-xs font-black uppercase tracking-widest text-gold">Ready to open</Text>
+        <Text className="text-[13px] font-extrabold text-gold">Ready to open</Text>
         <Text className="text-2xl font-black">Your {monthName(month)}</Text>
         <Text className="text-sm">{teaser(view.report, view.best)}</Text>
       </View>
       <Button variant="gold" onPress={() => router.push(`/month/${month}`)}>
         <Text>See my month</Text>
       </Button>
-    </View>
+    </Panel>
   );
 }
 
-const TASK_ICON: Record<string, LucideIcon> = {
-  due: RotateCcw,
-  review: Search,
-  lesson: NotebookPen,
-  theme: Target,
-  easy: Target,
-  step: GraduationCap,
-  endgame: Crown,
-  exit: Repeat,
-  linefix: Wrench,
-  lines: Repeat,
-  opening: BookOpen,
-};
 const TASK_CTA: Record<string, string> = {
   due: 'Replay them',
   review: 'Review the game',
@@ -203,90 +177,113 @@ const TASK_CTA: Record<string, string> = {
 };
 const kindOf = (t: TodayTask) => t.id.split(':')[0];
 
-function Ring({ done, total, gold }: { done: number; total: number; gold: boolean }) {
-  const size = 48;
-  const stroke = 5;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  return (
-    <View style={{ width: size, height: size }} className="items-center justify-center">
-      <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.12)" strokeWidth={stroke} fill="none" />
-        {done > 0 && (
-          <Circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            stroke={gold ? night.gold : night.primary}
-            strokeWidth={stroke}
-            fill="none"
-            strokeLinecap="round"
-            strokeDasharray={`${(c * done) / total} ${c}`}
-          />
-        )}
-      </Svg>
-      <Text className="text-sm font-black tabular-nums">
-        {done}/{total}
-      </Text>
-    </View>
-  );
-}
-
+/** Today's 3: the next one large with its board, the others under it. */
 function TodayCard() {
   const { tasks, done, next } = useToday();
+  const at = useTaskPosition();
   const complete = tasks.length > 0 && done === tasks.length;
   const minutes = tasks.filter((t) => !t.done).reduce((n, t) => n + t.minutes, 0);
   if (!tasks.length) {
     return (
-      <Card className="gap-3 px-4 py-4">
+      <Panel className="gap-3">
         <CardTitle>Nothing waiting today</CardTitle>
         <CardDescription>Every game is reviewed and every school is done. Puzzles by theme never run out.</CardDescription>
         <Button onPress={() => router.push('/train')}>
           <Text>Train</Text>
         </Button>
-      </Card>
+      </Panel>
     );
   }
+  const rest = tasks.filter((t) => t.id !== next?.id);
   return (
-    <View className={cn('gap-1 rounded-3xl border-b-4 p-4', complete ? 'border-gold-lip bg-gold/15' : 'border-primary-lip bg-primary/15')}>
-      <View className="mb-1 flex-row items-center gap-3">
-        <Ring done={done} total={tasks.length} gold={complete} />
-        <View className="flex-1">
-          <Text className="text-lg font-black">{complete ? 'Day complete' : "Today's 3"}</Text>
-          <Text className="text-xs text-muted-foreground">{complete ? 'Three more tomorrow.' : `About ${minutes} min left`}</Text>
+    <Panel tone={complete ? 'gold' : 'primary'} className="gap-3.5">
+      <View className="flex-row items-center justify-between">
+        <Text className="text-[22px] font-black tracking-tight" accessibilityRole="header">
+          {complete ? 'Day complete' : "Today's 3"}
+        </Text>
+        <View className="flex-row items-center gap-2.5">
+          {!complete && <Text className="text-[13px] font-bold text-foreground/70">{minutes} min left</Text>}
+          <TaskDots done={done} total={tasks.length} />
         </View>
       </View>
-      {tasks.map((t) => {
-        const I = t.done ? Check : (TASK_ICON[kindOf(t)] ?? Target);
-        return (
+      {next && (
+        <View className="gap-3.5">
+          <Pressable
+            onPress={tap(() => router.push(next.href as Href))}
+            accessibilityRole="button"
+            accessibilityLabel={`Next: ${next.title}, about ${plural(next.minutes, 'minute')}`}
+            className="flex-row items-center gap-3.5 active:opacity-80">
+            <MiniBoard {...at(next)} size={116} radius={12} />
+            <View className="flex-1 gap-1">
+              <Text className="text-[13px] font-extrabold" style={{ color: TONE[next.tone] }}>
+                {done ? 'Next' : 'Start with this'}
+              </Text>
+              <Text className="text-[19px] font-black leading-6" numberOfLines={4}>
+                {next.title}
+              </Text>
+            </View>
+          </Pressable>
+          <Button onPress={() => router.push(next.href as Href)}>
+            <Text>{next.check.kind === 'due' && next.check.count === 1 ? 'Replay it' : (TASK_CTA[kindOf(next)] ?? 'Start')}</Text>
+          </Button>
+        </View>
+      )}
+      <View>
+        {rest.map((t, i) => (
           <Pressable
             key={t.id}
             onPress={tap(() => router.push(t.href as Href))}
             accessibilityRole="button"
             accessibilityState={{ checked: t.done }}
             accessibilityLabel={`${t.title}${t.done ? ', done' : `, about ${plural(t.minutes, 'minute')}`}`}
-            className="flex-row items-center gap-3 border-t border-white/10 py-2.5 active:opacity-70">
-            <View style={{ backgroundColor: t.done ? night.secondary : TONE[t.tone] }} className="size-8 items-center justify-center rounded-[10px]">
-              <I size={16} color={t.done ? night.primary : '#0b1020'} strokeWidth={2.6} />
+            className={cn('flex-row items-center gap-3 border-white/10 py-2.5 active:opacity-70', (i > 0 || next) && 'border-t')}>
+            <View>
+              <MiniBoard {...at(t)} size={44} radius={7} style={t.done ? { opacity: 0.55 } : undefined} />
+              {t.done && <DoneMark size={20} />}
             </View>
-            <Text className={cn('flex-1 text-[15px] font-bold', t.done && 'text-muted-foreground line-through')} numberOfLines={2}>
+            <Text className={cn('flex-1 text-[15px] font-bold leading-5', t.done && 'text-foreground/60')} numberOfLines={2}>
               {t.title}
             </Text>
-            {!t.done && <Text className="text-xs font-bold text-muted-foreground">{t.minutes} min</Text>}
+            {!t.done && <Text className="text-[13px] font-bold text-foreground/60">{t.minutes} min</Text>}
           </Pressable>
-        );
-      })}
-      {complete ? (
-        <Button variant="gold" className="mt-2" onPress={() => router.push('/train')}>
+        ))}
+      </View>
+      {complete && (
+        <Button variant="gold" onPress={() => router.push('/train')}>
           <Text>Keep training</Text>
         </Button>
-      ) : next ? (
-        <Button className="mt-2" onPress={() => router.push(next.href as Href)}>
-          <Text>{next.check.kind === 'due' && next.check.count === 1 ? 'Replay it' : (TASK_CTA[kindOf(next)] ?? 'Start')}</Text>
-        </Button>
-      ) : null}
+      )}
+    </Panel>
+  );
+}
+
+/** One dot for each of the day's tasks, gold once it's done. */
+function TaskDots({ done, total }: { done: number; total: number }) {
+  return (
+    <View className="flex-row gap-1.5" accessible accessibilityLabel={`${done} of ${total} done`}>
+      {Array.from({ length: total }, (_, i) => (
+        <View key={i} className={cn('size-3 rounded-full', i < done ? 'bg-gold' : 'bg-white/20')} />
+      ))}
     </View>
   );
+}
+
+/** What the board shows for each task. */
+function useTaskPosition() {
+  const games = useMyGames();
+  const lessons = useGames();
+  const deck = useDeck();
+  const practice = usePractice();
+  const basics = useBasics();
+  return React.useMemo(() => {
+    const [due] = deckStatus(deck, Date.now()).due;
+    const exits = yourExits(lessons).groups;
+    const solved = (key: string) => {
+      const [kind, id] = key.split(':');
+      return kind === 'theme' ? practice[id as Theme]?.solved : basics.puzzles[id as EasySet]?.solved;
+    };
+    return (t: TodayTask) => taskPosition(t, { games, due: due?.puzzle, solved, exits });
+  }, [games, lessons, deck, practice, basics]);
 }
 
 // ----------------------------------------------------------------------------------- Level sections
@@ -294,27 +291,20 @@ function TodayCard() {
 /** Beginners: where you are on the Start here path. */
 function PathCard() {
   const path = usePath();
-  if (path.finished) return null;
+  if (path.finished || !path.next) return null;
   return (
-    <Pressable
-      onPress={tap(() => router.push('/basics'))}
-      accessibilityRole="button"
-      className="flex-row items-center gap-3 rounded-3xl border-b-4 border-black/30 bg-card p-4 active:mt-[2px] active:border-b-2">
-      <View style={{ backgroundColor: TONE.teal }} className="size-14 items-center justify-center rounded-2xl">
-        <GraduationCap size={28} color="#0b1020" />
-      </View>
+    <Raised onPress={() => router.push('/basics')} className="flex-row items-center gap-3.5 rounded-3xl bg-card p-4">
+      <MiniBoard {...(stepPosition(stepByKey(path.next.item.key)) ?? openingPosition('italian')!)} size={76} radius={10} />
       <View className="flex-1 gap-1">
-        <Text className="text-xs font-black uppercase tracking-widest" style={{ color: TONE.teal }}>
+        <Text className="text-[13px] font-extrabold" style={{ color: TONE.teal }}>
           Your path · {path.done} of {path.total}
         </Text>
-        <Text className="font-black" numberOfLines={1}>
-          {path.next?.unit.unit.title ?? 'Start here'}
+        <Text className="text-[17px] font-black leading-[22px]" numberOfLines={2}>
+          {path.next.unit.unit.title}
         </Text>
-        <View className="h-2 overflow-hidden rounded-full bg-secondary">
-          <View style={{ width: `${Math.max(4, (path.done / path.total) * 100)}%`, backgroundColor: TONE.teal }} className="h-full rounded-full" />
-        </View>
+        <Bar value={path.done / path.total} color={TONE.teal} className="mt-1.5" />
       </View>
-    </Pressable>
+    </Raised>
   );
 }
 
@@ -327,10 +317,9 @@ function Exits() {
     <Section title="Where you leave the book" more="Trainer" onMore={() => router.push('/drill')}>
       <Carousel>
         {groups.map((g) => (
-          <BigCard
+          <BoardCard
             key={g.key}
-            color={TONE.tan}
-            icon={BookOpen}
+            position={{ fen: g.exit.fen, flipped: g.exit.fen.split(' ')[1] === 'b' }}
             title={`${g.opening ?? 'Your games'}`}
             detail={`Move ${Math.floor(g.exit.ply / 2) + 1} · ${plural(g.games.length, 'game')}`}
             onPress={() => router.push(`/drill/exit/${g.key}`)}
@@ -392,12 +381,10 @@ function Pattern() {
   const theme = THEMES[pattern.theme];
   return (
     <Section title="Your pattern">
-      <View className="flex-row gap-3 rounded-3xl border-b-4 border-black/30 bg-card p-4">
-        <View style={{ backgroundColor: TONE.orange }} className="size-14 items-center justify-center rounded-2xl">
-          <Target size={28} color="#0b1020" />
-        </View>
+      <Panel className="flex-row gap-3 rounded-3xl p-4">
+        <MiniBoard {...themePosition(pattern.theme)!} size={76} radius={10} />
         <View className="flex-1 gap-1">
-          <Text className="text-xs font-black uppercase tracking-widest" style={{ color: TONE.orange }}>
+          <Text className="text-[13px] font-extrabold" style={{ color: TONE.orange }}>
             Cost you in {pattern.games} of {pattern.of} games
           </Text>
           <Text className="text-lg font-black">{theme.noun}</Text>
@@ -411,56 +398,14 @@ function Pattern() {
             </Button>
           </View>
         </View>
-      </View>
+      </Panel>
     </Section>
   );
 }
 
 // --------------------------------------------------------------------------------------- Pick up
 
-/** A big card for a carousel: a coloured top with an icon, a title, a detail and maybe a progress bar. */
-function BigCard({
-  color,
-  icon: I,
-  title,
-  detail,
-  progress,
-  onPress,
-}: {
-  color: string;
-  icon: LucideIcon;
-  title: string;
-  detail: string;
-  progress?: number;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={tap(onPress)}
-      accessibilityRole="button"
-      accessibilityLabel={`${title}, ${detail}`}
-      className="w-[156px] overflow-hidden rounded-2xl border-b-4 border-black/30 bg-card active:mt-[2px] active:border-b-2">
-      <View style={{ backgroundColor: color }} className="h-[76px] items-center justify-center">
-        <I size={34} color="#0b1020" />
-      </View>
-      <View className="gap-0.5 p-3">
-        <Text className="font-extrabold" numberOfLines={1}>
-          {title}
-        </Text>
-        <Text className="text-xs text-muted-foreground" numberOfLines={1}>
-          {detail}
-        </Text>
-        {progress != null && (
-          <View className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
-            <View style={{ width: `${Math.max(4, Math.min(100, progress * 100))}%`, backgroundColor: night.primary }} className="h-full rounded-full" />
-          </View>
-        )}
-      </View>
-    </Pressable>
-  );
-}
-
-type PickUpCard = { key: string; color: string; icon: LucideIcon; title: string; detail: string; progress?: number; href: Href };
+type PickUpCard = { key: string; position?: Position; title: string; detail: string; progress?: number; href: Href };
 
 function PickUp() {
   const recent = useRecent();
@@ -473,8 +418,7 @@ function PickUp() {
   const level = useLevel();
   const playing = unfinished.slice(0, 3).map((g): PickUpCard => ({
     key: g.id,
-    color: TONE.green,
-    icon: Swords,
+    position: playPosition(g),
     title: `vs ${getBot(g.bot)!.name}`,
     detail: `Move ${moveNumber(g)}${toMove(g) === g.side ? ', your turn' : ''}`,
     href: { pathname: '/play/[id]', params: { id: g.id } },
@@ -489,8 +433,7 @@ function PickUp() {
           if (!t || solved >= THEME_SIZE) return undefined;
           return {
             key,
-            color: TONE.orange,
-            icon: Target,
+            position: themePosition(r.id as Theme, practice[r.id as Theme]?.solved),
             title: t.topic,
             detail: `${solved} of ${THEME_SIZE} puzzles`,
             progress: solved / THEME_SIZE,
@@ -504,8 +447,7 @@ function PickUp() {
           if (solved >= total) return undefined;
           return {
             key,
-            color: TONE.green,
-            icon: Sparkles,
+            position: easyPosition(r.id, basics.puzzles[r.id]?.solved),
             title: EASY_SETS[r.id].title,
             detail: `${solved} of ${total} puzzles`,
             progress: solved / total,
@@ -518,8 +460,7 @@ function PickUp() {
           if (!e || s?.doneAt) return undefined;
           return {
             key,
-            color: TONE.violet,
-            icon: Crown,
+            position: endgamePosition(e),
             title: e.title,
             detail: s?.tries ? `Endgame · ${s.tries} ${s.tries === 1 ? 'try' : 'tries'}` : 'Endgame',
             href: `/endgames/${r.id}`,
@@ -528,7 +469,7 @@ function PickUp() {
         case 'trap': {
           const t = getTrap(r.id);
           if (!t || traps[r.id]?.found) return undefined;
-          return { key, color: '#ff4d57', icon: Bomb, title: t.name, detail: `Trap · ${t.opening}`, href: `/traps/${r.id}` };
+          return { key, position: trapPosition(t), title: t.name, detail: `Trap · ${t.opening}`, href: `/traps/${r.id}` };
         }
         case 'opening': {
           const o = getOpening(r.id);
@@ -536,8 +477,7 @@ function PickUp() {
           if (!o || !next) return undefined;
           return {
             key,
-            color: TONE.tan,
-            icon: BookOpen,
+            position: openingPosition(r.id),
             title: o.name,
             detail: done ? `Next: ${next.title}` : 'Opening lesson',
             progress: done / steps.length,
@@ -547,7 +487,7 @@ function PickUp() {
         case 'drill': {
           const o = getOpening(r.id);
           if (!o) return undefined;
-          return { key, color: TONE.tan, icon: Repeat, title: o.name, detail: 'Opening lines', href: `/drill/${r.id}` };
+          return { key, position: openingPosition(r.id), title: o.name, detail: 'Opening lines', href: `/drill/${r.id}` };
         }
       }
     })
@@ -558,7 +498,7 @@ function PickUp() {
     <Section title="Pick up where you left off">
       <Carousel>
         {cards.map(({ key, href, ...c }) => (
-          <BigCard key={key} {...c} onPress={() => router.push(href)} />
+          <BoardCard key={key} {...c} onPress={() => router.push(href)} />
         ))}
       </Carousel>
     </Section>
@@ -578,21 +518,21 @@ function Schools({ beginner }: { beginner: boolean }) {
       title: 'Tactics',
       detail: solved ? `${solved} solved` : `${Object.keys(THEMES).length} themes`,
       href: '/train',
-      icon: Target,
+      piece: 'wn',
       color: TONE.green,
     },
-    openings: { title: 'Openings', detail: `${OPENINGS.length} lessons`, href: '/openings', icon: BookOpen, color: TONE.tan },
+    openings: { title: 'Openings', detail: `${OPENINGS.length} lessons`, href: '/openings', piece: 'wp', color: TONE.tan },
     endgames: {
       title: 'Endgames',
       detail: `${ENDGAMES.filter((e) => endgames[e.id]?.doneAt).length} of ${ENDGAMES.length} won`,
       href: '/endgames',
-      icon: Crown,
+      piece: 'wk',
       color: TONE.violet,
     },
-    traps: { title: 'Traps', detail: `${TRAPS.filter((t) => traps[t.id]?.found).length} of ${TRAPS.length}`, href: '/traps', icon: Bomb, color: '#ff4d57' },
-    concepts: { title: 'Concepts', detail: `${CONCEPTS.length} ideas`, href: '/concepts', icon: Lightbulb, color: TONE.blue },
-    basics: { title: 'Start here', detail: `${path.done} of ${path.total}`, href: '/basics', icon: GraduationCap, color: TONE.teal },
-  } satisfies Record<string, { title: string; detail: string; href: Href; icon: LucideIcon; color: string }>;
+    traps: { title: 'Traps', detail: `${TRAPS.filter((t) => traps[t.id]?.found).length} of ${TRAPS.length}`, href: '/traps', piece: 'bq', color: '#ff4d57' },
+    concepts: { title: 'Concepts', detail: `${CONCEPTS.length} ideas`, href: '/concepts', piece: 'wb', color: TONE.blue },
+    basics: { title: 'Start here', detail: `${path.done} of ${path.total}`, href: '/basics', piece: 'wr', color: TONE.teal },
+  } satisfies Record<string, { title: string; detail: string; href: Href; piece: PieceCode; color: string }>;
   const order: (keyof typeof items)[] = beginner
     ? ['basics', 'tactics', 'endgames', 'traps', 'openings', 'concepts']
     : ['tactics', 'openings', 'endgames', 'traps', 'concepts', 'basics'];
@@ -609,7 +549,7 @@ function Schools({ beginner }: { beginner: boolean }) {
                 title={it.title}
                 detail={it.detail}
                 color={it.color}
-                icon={<it.icon size={22} color="#0b1020" />}
+                piece={it.piece}
                 onPress={() => router.push(it.href)}
               />
             );
@@ -632,7 +572,7 @@ function Progress() {
   const trend = accuracies.length >= 4 ? Math.round(avg(accuracies.slice(half)) - avg(accuracies.slice(0, half))) : 0;
   return (
     <Section title="Your progress" more="You" onMore={() => router.push('/you')}>
-      <Pressable onPress={tap(() => router.push('/you'))} accessibilityRole="button" className="gap-3 rounded-3xl bg-card p-4 active:opacity-80">
+      <Raised onPress={() => router.push('/you')} className="gap-3 rounded-3xl bg-card p-4">
         {accuracies.length > 0 && (
           <>
             <Text className="text-xs font-bold text-muted-foreground">
@@ -652,7 +592,7 @@ function Progress() {
             </View>
           ))}
         </View>
-      </Pressable>
+      </Raised>
     </Section>
   );
 }

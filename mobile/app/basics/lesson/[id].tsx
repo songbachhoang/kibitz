@@ -82,7 +82,7 @@ export default function BasicsLessonScreen() {
         {!finished && task && (
           <>
             {total > 1 && (
-              <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
+              <Text className="text-[13px] font-bold text-muted-foreground">
                 Task {step + 1} of {total}
               </Text>
             )}

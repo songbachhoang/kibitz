@@ -1,11 +1,16 @@
+import { Bar } from '@/components/bar';
+import { MiniBoard } from '@/components/board/mini';
 import { AccuracyRing } from '@/components/game-ui';
+import type { Position } from '@/components/list';
+import { gamePosition } from '@/lib/positions';
+import { Raised } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
 import type { MyGame } from '@/lib/my-games';
 import { cn } from '@/lib/utils';
 import { TITLE, variantName } from '@lib/chess960';
 import { router } from 'expo-router';
 import * as React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 // One of your games (Chess.com, Lichess, or against a bot): a row for the Games list, a card for Home.
 
@@ -38,69 +43,115 @@ export const lastAccuracies = (games: MyGame[]) =>
 
 const open = (g: MyGame) => router.push({ pathname: '/game/[id]', params: { id: g.id } });
 
-function Result({ game, size }: { game: MyGame; size: 'sm' | 'lg' }) {
+/** Won, lost or drawn, as a small letter in its colour. */
+function Result({ game }: { game: MyGame }) {
   const o = game.outcome ? OUTCOME_STYLE[game.outcome] : undefined;
+  if (!o) return null;
   return (
-    <View className={cn('items-center justify-center', size === 'lg' ? 'size-11 rounded-xl' : 'size-9 rounded-[10px]', o?.className ?? 'bg-secondary')}>
-      <Text className={cn('font-black', size === 'lg' ? 'text-lg' : 'text-base', o?.text ?? 'text-muted-foreground')}>{o?.letter ?? '·'}</Text>
+    <View className={cn('size-5 items-center justify-center rounded-md', o.className)}>
+      <Text className={cn('text-[13px] font-black leading-4', o.text)}>{o.letter}</Text>
     </View>
   );
 }
 
 export function GameRow({ game }: { game: MyGame }) {
   const accuracy = game.side && game.summary?.accuracy[game.side];
-  const detail = [capitalize(game.timeClass), game.opening, variantName(game), game.source === 'matewise' && (game.from ?? 'Practice game'), ago(game.endTime)]
-    .filter(Boolean)
-    .join(' · ');
+  const at = gamePosition(game);
+  const kind = [capitalize(game.timeClass), variantName(game), game.source === 'matewise' && (game.from ?? 'Practice game'), ago(game.endTime)].filter(Boolean).join(' · ');
   return (
-    <Pressable
-      onPress={() => open(game)}
-      className="flex-row items-center gap-3 rounded-2xl border-b-4 border-black/30 bg-card p-3 active:mt-[2px] active:border-b-2"
-      accessibilityRole="button">
-      <Result game={game} size="lg" />
+    <Raised onPress={() => open(game)} className="flex-row items-center gap-3 rounded-2xl bg-card p-2.5 pr-3.5">
+      {at ? <MiniBoard {...at} size={64} radius={9} /> : null}
       <View className="flex-1 gap-0.5">
-        <Text className="font-extrabold" numberOfLines={1}>
-          {matchup(game)}
-        </Text>
-        <Text className="text-xs text-muted-foreground" numberOfLines={1}>
-          {detail}
+        <View className="flex-row items-center gap-2">
+          <Result game={game} />
+          <Text className="flex-1 text-[16px] font-extrabold" numberOfLines={1}>
+            {matchup(game)}
+          </Text>
+        </View>
+        {game.opening ? (
+          <Text className="text-[13px] text-muted-foreground" numberOfLines={1}>
+            {game.opening}
+          </Text>
+        ) : null}
+        <Text className="text-[13px] text-muted-foreground" numberOfLines={1}>
+          {kind}
         </Text>
       </View>
       {accuracy != null ? (
         <AccuracyRing value={accuracy} size={44} />
       ) : (
-        <View className="rounded-full bg-primary/15 px-3 py-1.5">
-          <Text className="text-sm font-extrabold text-primary">{game.summary ? 'Open' : 'Review'}</Text>
-        </View>
+        <Text className="text-[15px] font-extrabold text-primary">{game.summary ? 'Open' : 'Review'}</Text>
       )}
-    </Pressable>
+    </Raised>
   );
 }
 
-/** A small card for the row of latest games on Home. */
+const CARD = 144;
+
+/** A card for a row that scrolls sideways: a position, what it is, and how far you've got. */
+export function BoardCard({
+  position,
+  title,
+  detail,
+  progress,
+  corner,
+  label,
+  onPress,
+}: {
+  position?: Position;
+  title: string;
+  detail: string;
+  progress?: number;
+  /** Something over the board's corner. */
+  corner?: React.ReactNode;
+  label?: string;
+  onPress: () => void;
+}) {
+  return (
+    <Raised onPress={onPress} accessibilityLabel={label ?? `${title}, ${detail}`} style={{ width: CARD }} className="rounded-2xl bg-card">
+      <View className="overflow-hidden rounded-t-2xl">
+        {position ? <MiniBoard {...position} size={CARD} radius={0} /> : <View style={{ height: CARD }} className="bg-secondary" />}
+        {corner ? <View className="absolute left-2 top-2">{corner}</View> : null}
+        {/* Along the board's bottom edge, so cards with and without it line up. */}
+        {progress ? (
+          <View className="absolute inset-x-2 bottom-2 rounded-full bg-black/70 p-[3px]">
+            <Bar value={progress} height={5} />
+          </View>
+        ) : null}
+      </View>
+      <View className="gap-0.5 px-3 py-2.5">
+        <Text className="font-extrabold" numberOfLines={1}>
+          {title}
+        </Text>
+        <Text className="text-[13px] text-muted-foreground" numberOfLines={1}>
+          {detail}
+        </Text>
+      </View>
+    </Raised>
+  );
+}
+
+const RESULT = { win: { text: 'Won', bg: 'bg-primary', fg: 'text-primary-foreground' }, loss: { text: 'Lost', bg: 'bg-destructive', fg: 'text-white' }, draw: { text: 'Drew', bg: 'bg-secondary', fg: 'text-foreground' } };
+
+/** One of the latest games on Home: how it ended on the board. */
 export function GameCard({ game }: { game: MyGame }) {
   const accuracy = game.side && game.summary?.accuracy[game.side];
+  const r = game.outcome && RESULT[game.outcome];
+  const kind = game.variant ? TITLE : (capitalize(game.timeClass) ?? (game.source === 'matewise' ? 'Practice' : undefined));
   return (
-    <Pressable
+    <BoardCard
+      position={gamePosition(game)}
+      title={matchup(game)}
+      detail={[accuracy != null ? `${accuracy}% accuracy` : (kind ?? 'Not reviewed'), ago(game.endTime)].join(' · ')}
+      label={`${matchup(game)}${r ? `, ${r.text.toLowerCase()}` : ''}, ${accuracy != null ? `${accuracy}% accuracy` : 'not reviewed'}`}
       onPress={() => open(game)}
-      accessibilityRole="button"
-      accessibilityLabel={`${matchup(game)}, ${accuracy != null ? `${accuracy}% accuracy` : 'not reviewed'}`}
-      className="w-[136px] gap-2 rounded-2xl border-b-4 border-black/30 bg-card p-3 active:mt-[2px] active:border-b-2">
-      <View className="flex-row items-start justify-between">
-        <Result game={game} size="sm" />
-        {accuracy != null ? <AccuracyRing value={accuracy} size={36} stroke={4} /> : null}
-      </View>
-      <View className="gap-0.5">
-        <Text className="font-extrabold" numberOfLines={1}>
-          {matchup(game)}
-        </Text>
-        <Text className="text-xs text-muted-foreground" numberOfLines={1}>
-          {[game.variant ? TITLE : (capitalize(game.timeClass) ?? (game.source === 'matewise' ? 'Practice' : undefined)), ago(game.endTime)]
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
-      </View>
-      {accuracy == null ? <Text className="text-sm font-extrabold text-primary">{game.summary ? 'Open' : 'Review'} ›</Text> : null}
-    </Pressable>
+      corner={
+        r ? (
+          <View className={cn('rounded-full px-2.5 py-0.5', r.bg)}>
+            <Text className={cn('text-[13px] font-black', r.fg)}>{r.text}</Text>
+          </View>
+        ) : null
+      }
+    />
   );
 }

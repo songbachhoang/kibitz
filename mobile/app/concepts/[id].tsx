@@ -55,7 +55,7 @@ export default function ConceptScreen() {
           </Text>
         ))}
         <View className="gap-1.5 rounded-lg bg-secondary p-3">
-          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">How to spot it</Text>
+          <Text className="text-[13px] font-bold text-muted-foreground">How to spot it</Text>
           {c.spot.map((s, i) => (
             <Text key={i} className="text-sm">
               • {s}

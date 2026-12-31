@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useLevel } from '@/lib/level';
 import { lessonView } from '@/lib/opening-progress';
+import { openingPosition } from '@/lib/positions';
 import { useOpeningProgress } from '@/lib/store';
 import { FIRST_OPENINGS } from '@lib/opening-lesson';
 import { getOpeningLesson } from '@lib/opening-lessons';
@@ -24,7 +25,10 @@ export default function OpeningsScreen() {
         key={o.id}
         first={i === 0}
         title={o.name}
-        aside={done ? (done === steps.length ? 'Learned ✓' : `${done}/${steps.length}`) : side}
+        position={openingPosition(o.id)}
+        done={done === steps.length}
+        progress={done && done < steps.length ? done / steps.length : undefined}
+        tag={`For ${side}`}
         body={o.idea}
         onPress={() => router.push(`/openings/${o.id}`)}
       />
@@ -38,8 +42,8 @@ export default function OpeningsScreen() {
           <Text className="leading-6 text-muted-foreground">
             Each lesson builds the opening move by move, shows what happens after each reply, and ends with a famous game.
           </Text>
-          <Button variant="outline" onPress={() => router.push('/lines')}>
-            <Text>Your openings: what you play now, and what to fix</Text>
+          <Button variant="secondary" onPress={() => router.push('/lines')}>
+            <Text>See what you play now</Text>
           </Button>
         </View>
         <Section title="Good first openings">{FIRST_OPENINGS.map((id, i) => row(getOpening(id)!, i))}</Section>
@@ -50,7 +54,7 @@ export default function OpeningsScreen() {
         ))}
         <Section title="Pawn structures">
           {STRUCTURES.map((s, i) => (
-            <Row key={s.id} first={i === 0} title={s.name} body={s.summary} onPress={() => router.push(`/structures/${s.id}`)} />
+            <Row key={s.id} first={i === 0} title={s.name} body={s.summary} position={s.example} onPress={() => router.push(`/structures/${s.id}`)} />
           ))}
         </Section>
       </ScrollView>

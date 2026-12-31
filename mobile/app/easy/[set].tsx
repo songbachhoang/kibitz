@@ -68,7 +68,7 @@ export default function EasySetScreen() {
       <ScrollView ref={scroll} contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-2">
           <RunBar done={solved} total={puzzles.length} />
-          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
+          <Text className="text-[13px] font-bold text-muted-foreground">
             Puzzle {i + 1} of {puzzles.length} · {solved} solved
           </Text>
           <Text className="text-2xl font-black tracking-tight">You're {side}</Text>

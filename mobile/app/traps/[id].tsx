@@ -104,7 +104,7 @@ function TrapLesson({ t }: { t: Trap }) {
       <Stack.Screen options={{ title: 'Trap school' }} />
       <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-1">
-          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">{t.opening}</Text>
+          <Text className="text-[13px] font-bold text-muted-foreground">{t.opening}</Text>
           <Text className="text-2xl font-black tracking-tight">{t.name}</Text>
           {!clip && (
             <Text className="text-sm text-muted-foreground">
@@ -164,7 +164,7 @@ function TrapLesson({ t }: { t: Trap }) {
               </CardContent>
             </Card>
             <View className="gap-1.5 rounded-lg bg-secondary p-3">
-              <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
+              <Text className="text-[13px] font-bold text-muted-foreground">
                 How not to fall for it as {COLOR[l.victim]}
               </Text>
               <Text className="text-sm">{t.avoid}</Text>

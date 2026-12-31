@@ -205,7 +205,7 @@ function Play({ e }: { e: Endgame }) {
       <Stack.Screen options={{ title: e.title }} />
       <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <View className="gap-1">
-          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
+          <Text className="text-[13px] font-bold text-muted-foreground">
             {e.group} · {e.goal === 'win' ? 'win it' : 'hold it'}
           </Text>
           <Text className="text-2xl font-black tracking-tight">

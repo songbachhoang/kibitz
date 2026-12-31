@@ -1,27 +1,30 @@
-import { LEVEL_COLORS, LevelRow, ScreenHeader, SectionTitle, StreakPill, Tile } from '@/components/game-ui';
+import type { PieceCode } from '@/components/board/geometry';
+import { MiniBoard } from '@/components/board/mini';
+import { Row, Section, type Position } from '@/components/list';
+import { ScreenHeader, SectionTitle, StreakPill, Tile } from '@/components/game-ui';
 import { PatternCard } from '@/components/pattern-card';
 import { NextStepCard } from '@/components/start-here';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Panel, Raised } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
 import { usePath } from '@/lib/basics-progress';
 import { useLevel } from '@/lib/level';
 import { useDueLines, useLines, useLinesWork } from '@/lib/lines';
-import { BASIC_MATES, EASY_LIST, THEME_LIST } from '@/lib/lists';
-import { cn } from '@/lib/utils';
+import { BASIC_MATES, EASY_LIST, THEME_LIST, THEME_SIZE } from '@/lib/lists';
+import { conceptPosition, easyPosition, endgamePosition, openingPosition, spotPosition, themePosition } from '@/lib/positions';
 import { useBasics, useDeck, useEndgames, usePractice, useTraps } from '@/lib/store';
-import { CONCEPTS } from '@lib/concepts';
-import { EASY_SETS } from '@lib/easy-sets';
-import { ENDGAMES } from '@lib/endgames';
+import { CONCEPTS, getConcept } from '@lib/concepts';
+import { EASY_SETS, easyPuzzles } from '@lib/easy-sets';
+import { ENDGAMES, getEndgame } from '@lib/endgames';
 import { THEMES } from '@lib/lesson';
 import type { Level } from '@lib/levels';
+import type { Theme } from '@lib/positional';
 import { habitTitle } from '@lib/line-notes';
 import { deckStatus, whenDue } from '@lib/srs';
 import { TRAPS } from '@lib/traps';
 import { router, type Href } from 'expo-router';
-import { Bomb, BookOpen, Crown, GraduationCap, Lightbulb, Repeat } from 'lucide-react-native';
 import * as React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Dimensions, ScrollView, View } from 'react-native';
 
 // Everything that comes after the lessons, in the order your level needs it. Just starting: the
 // Start here path, easy puzzles and the basic mates first, every other school folded below. Improving:
@@ -39,7 +42,7 @@ export default function TrainScreen() {
 
   return (
     <>
-      <ScrollView contentContainerClassName="gap-4 px-4 pb-12" contentInsetAdjustmentBehavior="automatic">
+      <ScrollView contentContainerClassName="gap-5 px-4 pb-12" contentInsetAdjustmentBehavior="automatic">
         <ScreenHeader title="Train" right={<StreakPill onPress={() => router.push('/you')} />} />
         {sections[level]}
         {level === 'beginner' &&
@@ -60,35 +63,50 @@ export default function TrainScreen() {
   );
 }
 
-const Label = ({ children }: { children: React.ReactNode }) => <SectionTitle className="mt-0">{children}</SectionTitle>;
-
-/** Ten positions from everything there is, for when you don't want to pick. */
-function WorkoutCard() {
+/** Something to train, as a card with its board: the whole card opens it. */
+function TrainCard({ position, title, children, onPress, accent }: { position: Position; title: string; children: React.ReactNode; onPress: () => void; accent?: string }) {
   return (
-    <Card className="gap-3 px-4 py-4">
-      <View className="gap-1">
-        <CardTitle>Mixed workout</CardTitle>
-        <CardDescription>Ten positions: puzzles, your own mistakes and your openings, all mixed.</CardDescription>
+    <Raised onPress={onPress} className="flex-row items-center gap-3.5 rounded-3xl bg-card p-3.5">
+      <MiniBoard {...position} size={84} radius={11} />
+      <View className="flex-1 gap-0.5">
+        {accent ? <Text className="text-[13px] font-extrabold text-gold">{accent}</Text> : null}
+        <Text className="text-[17px] font-black leading-[22px]">{title}</Text>
+        <Text className="text-[13px] leading-[18px] text-muted-foreground">{children}</Text>
+      </View>
+    </Raised>
+  );
+}
+
+/** Ten positions from everything there is, for when you don't want to pick. The one big button on Train. */
+function WorkoutCard() {
+  const practice = usePractice();
+  const themes = THEME_LIST.slice(0, 3);
+  return (
+    <Panel tone="primary" className="gap-3.5">
+      <View className="flex-row justify-between">
+        {themes.map((t) => (
+          <MiniBoard key={t} {...themePosition(t, practice[t]?.solved)!} size={WORKOUT_BOARD} radius={10} />
+        ))}
+      </View>
+      <View className="gap-0.5">
+        <Text className="text-[22px] font-black tracking-tight">Mixed workout</Text>
+        <Text className="text-[15px] leading-5 text-foreground/70">Ten positions: puzzles, your own mistakes and your openings.</Text>
       </View>
       <Button onPress={() => router.push('/workout')}>
         <Text>Start</Text>
       </Button>
-    </Card>
+    </Panel>
   );
 }
+// Three across the card: the screen less its margins, the card's padding and the gaps.
+const WORKOUT_BOARD = Math.floor((Math.min(Dimensions.get('window').width, 500) - 32 - 32 - 20) / 3);
 
 /** Two moves from a real game: which one is safe? */
 function BlunderCheckCard() {
   return (
-    <Card className="gap-3 px-4 py-4">
-      <View className="gap-1">
-        <CardTitle>Blunder check</CardTitle>
-        <CardDescription>Two moves, and one of them loses something. Pick the safe one. Ten positions, your own games first.</CardDescription>
-      </View>
-      <Button variant="secondary" onPress={() => router.push('/blunder-check')}>
-        <Text>Start</Text>
-      </Button>
-    </Card>
+    <TrainCard position={conceptPosition(getConcept('blunder-check')) ?? themePosition('hanging-piece' as Theme)!} title="Blunder check" onPress={() => router.push('/blunder-check')}>
+      Two moves, and one of them loses something. Pick the safe one.
+    </TrainCard>
   );
 }
 
@@ -96,34 +114,24 @@ function DeckCard({ hideEmpty }: { hideEmpty?: boolean }) {
   const deck = useDeck();
   const now = Date.now();
   const { due, upcoming, next } = deckStatus(deck, now);
-  if (hideEmpty && deck.length === 0) return null;
+  if (deck.length === 0) {
+    if (hideEmpty) return null;
+    return (
+      <Panel className="gap-0.5">
+        <Text className="text-[17px] font-black">Your mistakes</Text>
+        <Text className="text-[13px] leading-[18px] text-muted-foreground">The mistakes you replay in a review come back here, spaced out so they stick.</Text>
+      </Panel>
+    );
+  }
+  const first = (due[0] ?? upcoming[0]).puzzle;
   return (
-    <Card className="gap-3 py-4">
-      <CardHeader className="px-4">
-        <Label>Your turning points</Label>
-        <CardTitle>{due.length ? `${plural(due.length, 'position')} to review` : 'Nothing to review today'}</CardTitle>
-        <CardDescription>
-          {deck.length === 0
-            ? 'The mistakes you replay in a review come back here, spaced out so they stick.'
-            : due.length
-              ? 'Positions from your own games, at the moment they went wrong.'
-              : `Next review ${whenDue(next!, now)} (${plural(upcoming.filter((c) => c.due === next).length, 'position')}).`}
-        </CardDescription>
-      </CardHeader>
-      {deck.length > 0 && (
-        <CardContent className="px-4">
-          {due.length ? (
-            <Button onPress={() => router.push('/review')}>
-              <Text>Start review</Text>
-            </Button>
-          ) : (
-            <Button variant="outline" onPress={() => router.push('/review?early=1')}>
-              <Text>Review early</Text>
-            </Button>
-          )}
-        </CardContent>
-      )}
-    </Card>
+    <TrainCard
+      position={{ fen: first.fen, flipped: first.fen.split(' ')[1] === 'b' }}
+      accent={due.length ? 'Due now' : undefined}
+      title={due.length ? `${plural(due.length, 'mistake')} to replay` : 'Your mistakes'}
+      onPress={() => router.push(due.length ? '/review' : '/review?early=1')}>
+      {due.length ? 'From your own games, at the moment they went wrong.' : `Back ${whenDue(next!, now)}. Tap to replay ${upcoming.length === 1 ? 'it' : 'them'} early.`}
+    </TrainCard>
   );
 }
 
@@ -131,22 +139,25 @@ function Themes() {
   const practice = usePractice();
   return (
     <View className="gap-2">
-      <Label>Practise by theme · easiest first</Label>
-      <Card className="gap-0 py-1">
-        {THEME_LIST.map((t, i) => (
-          <LevelRow
-            key={t}
-            first={!i}
-            title={THEMES[t].topic}
-            done={practice[t]?.solved.length ?? 0}
-            total={40}
-            color={LEVEL_COLORS[i % LEVEL_COLORS.length]}
-            glyph={String(i + 1)}
-            onPress={() => router.push(`/practice/${t}`)}
-          />
-        ))}
-      </Card>
-      <Text className="text-xs text-muted-foreground">Practice puzzles from the Lichess puzzle database (CC0).</Text>
+      <Section title="Puzzles by theme">
+        {THEME_LIST.map((t, i) => {
+          const done = practice[t]?.solved.length ?? 0;
+          return (
+            <Row
+              key={t}
+              first={!i}
+              title={THEMES[t].topic}
+              position={themePosition(t, practice[t]?.solved)}
+              aside={done ? `${done} of ${THEME_SIZE}` : undefined}
+              body={done ? undefined : `${THEME_SIZE} puzzles`}
+              done={done >= THEME_SIZE}
+              progress={done / THEME_SIZE}
+              onPress={() => router.push(`/practice/${t}`)}
+            />
+          );
+        })}
+      </Section>
+      <Text className="px-1 text-xs text-muted-foreground">Easiest first. Puzzles from the Lichess puzzle database (CC0).</Text>
     </View>
   );
 }
@@ -172,49 +183,37 @@ function StartHereCard() {
 function EasyPuzzles() {
   const basics = useBasics();
   return (
-    <View className="gap-2">
-      <Label>Easy puzzles</Label>
-      <Card className="gap-0 py-1">
-        {EASY_LIST.map((s, i) => (
-          <LevelRow
+    <Section title="Easy puzzles">
+      {EASY_LIST.map((s, i) => {
+        const total = easyPuzzles(s).length;
+        const done = basics.puzzles[s]?.solved.length ?? 0;
+        return (
+          <Row
             key={s}
             first={!i}
             title={EASY_SETS[s].title}
-            done={basics.puzzles[s]?.solved.length ?? 0}
-            total={40}
-            color={LEVEL_COLORS[i % LEVEL_COLORS.length]}
-            glyph={String(i + 1)}
+            position={easyPosition(s, basics.puzzles[s]?.solved)}
+            aside={done ? `${done} of ${total}` : undefined}
+            body={done ? undefined : `${total} puzzles`}
+            done={done >= total}
+            progress={done / total}
             onPress={() => router.push(`/easy/${s}`)}
           />
-        ))}
-      </Card>
-    </View>
+        );
+      })}
+    </Section>
   );
 }
 
 function BasicMates() {
   const stats = useEndgames();
   return (
-    <View className="gap-2">
-      <Label>Basic checkmates</Label>
-      <Card className="gap-0 py-1">
-        {BASIC_MATES.map((id, i) => {
-          const e = ENDGAMES.find((x) => x.id === id)!;
-          return (
-            <LevelRow
-              key={id}
-              first={!i}
-              title={e.title}
-              done={stats[id]?.doneAt ? 1 : 0}
-              total={1}
-              color={LEVEL_COLORS[(i + 3) % LEVEL_COLORS.length]}
-              glyph="♚"
-              onPress={() => router.push(`/endgames/${id}`)}
-            />
-          );
-        })}
-      </Card>
-    </View>
+    <Section title="Basic checkmates">
+      {BASIC_MATES.map((id, i) => {
+        const e = getEndgame(id)!;
+        return <Row key={id} first={!i} title={e.title} body={e.summary} position={endgamePosition(e)} done={!!stats[id]?.doneAt} onPress={() => router.push(`/endgames/${id}`)} />;
+      })}
+    </Section>
   );
 }
 
@@ -225,19 +224,17 @@ function YourOpenings({ fixOnly }: { fixOnly?: boolean }) {
   const top = view?.mistakes[0];
   if (fixOnly && !top) return null;
   return (
-    <Pressable onPress={() => router.push('/lines')} accessibilityRole="button">
-      <Card className={cn('gap-1 px-4 py-4', top && 'border-primary')}>
-        <Label>Your openings</Label>
-        <CardTitle>{top ? habitTitle(top, fixOnly) : due ? `${plural(due, 'position')} to practise` : 'Your openings, from your games'}</CardTitle>
-        <CardDescription>
-          {top
-            ? `In ${top.move.games} of ${plural(top.spot.games, 'game')} that got there. There’s a better move.`
-            : status.reading || status.checking
-              ? 'Looking at the moves you repeat…'
-              : 'What you play, what they answer, and where it goes wrong.'}
-        </CardDescription>
-      </Card>
-    </Pressable>
+    <TrainCard
+      position={(top && spotPosition(top.spot)) ?? openingPosition('italian')!}
+      accent={top ? 'Costs you most' : undefined}
+      title={top ? habitTitle(top, fixOnly) : due ? `${plural(due, 'opening position')} to practise` : 'Your openings'}
+      onPress={() => router.push('/lines')}>
+      {top
+        ? `In ${top.move.games} of ${plural(top.spot.games, 'game')} that got there. There’s a better move.`
+        : status.reading || status.checking
+          ? 'Looking at the moves you repeat…'
+          : 'What you play, what they answer, and where it goes wrong.'}
+    </TrainCard>
   );
 }
 
@@ -248,13 +245,13 @@ function Library({ order }: { order: LibraryItem[] }) {
   const endgames = useEndgames();
   const trapsFound = TRAPS.filter((t) => traps[t.id]?.found).length;
   const endgamesDone = ENDGAMES.filter((e) => endgames[e.id]?.doneAt).length;
-  const items: Record<LibraryItem, { title: string; detail: string; href: Href; icon: typeof Crown; color: string }> = {
-    endgames: { title: 'Endgames', detail: `${endgamesDone} of ${ENDGAMES.length} won`, href: '/endgames', icon: Crown, color: '#8b5cf6' },
-    traps: { title: 'Traps', detail: `${trapsFound} of ${TRAPS.length} punished`, href: '/traps', icon: Bomb, color: '#ff4d57' },
-    concepts: { title: 'Concepts', detail: `${CONCEPTS.length} ideas`, href: '/concepts', icon: Lightbulb, color: '#5b8cff' },
-    lines: { title: 'Your openings', detail: 'From your own games', href: '/lines', icon: Repeat, color: '#2ed17a' },
-    openings: { title: 'Openings', detail: 'Lessons, move by move', href: '/openings', icon: BookOpen, color: '#c9a66b' },
-    basics: { title: 'Start here', detail: 'Back to basics', href: '/basics', icon: GraduationCap, color: '#2dd4bf' } };
+  const items: Record<LibraryItem, { title: string; detail: string; href: Href; piece: PieceCode; color: string }> = {
+    endgames: { title: 'Endgames', detail: `${endgamesDone} of ${ENDGAMES.length} won`, href: '/endgames', piece: 'wk', color: '#8b5cf6' },
+    traps: { title: 'Traps', detail: `${trapsFound} of ${TRAPS.length} punished`, href: '/traps', piece: 'bq', color: '#ff4d57' },
+    concepts: { title: 'Concepts', detail: `${CONCEPTS.length} ideas`, href: '/concepts', piece: 'wb', color: '#5b8cff' },
+    lines: { title: 'Your openings', detail: 'From your own games', href: '/lines', piece: 'wr', color: '#2ed17a' },
+    openings: { title: 'Openings', detail: 'Lessons, move by move', href: '/openings', piece: 'wp', color: '#c9a66b' },
+    basics: { title: 'Start here', detail: 'Back to basics', href: '/basics', piece: 'wn', color: '#2dd4bf' } };
   // Two tiles a row.
   const rows: LibraryItem[][] = [];
   for (let i = 0; i < order.length; i += 2) rows.push(order.slice(i, i + 2));
@@ -265,7 +262,7 @@ function Library({ order }: { order: LibraryItem[] }) {
         <View key={row.join()} className="flex-row gap-3">
           {row.map((k) => {
             const it = items[k];
-            return <Tile key={k} title={it.title} detail={it.detail} color={it.color} icon={<it.icon size={22} color="#0b1020" />} onPress={() => router.push(it.href)} />;
+            return <Tile key={k} title={it.title} detail={it.detail} color={it.color} piece={it.piece} onPress={() => router.push(it.href)} />;
           })}
           {row.length === 1 && <View className="flex-1" />}
         </View>

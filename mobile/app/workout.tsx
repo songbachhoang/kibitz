@@ -171,7 +171,7 @@ function Heading({ step, beginner }: { step: WorkoutStep; beginner: boolean }) {
           : 'Find the best move.';
   return (
     <View className="gap-1">
-      <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">
+      <Text className="text-[13px] font-bold text-muted-foreground">
         {label}
         {step.again ? ' · once more' : ''}
       </Text>
