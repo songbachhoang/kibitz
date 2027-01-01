@@ -29,7 +29,8 @@ neighbours is a jump you see.
 - [x] Traps: the clip lies over the puzzle and fades away from it
 - [x] New App Store pictures with the new look (`docs/app-store/`); they go up with 1.0.4
 - [x] With Reduce Motion on (simulator): traps, clip, endgame panel and Try again, drill, workout and review all show everything
-- [x] 1.0.4 (build 33) uploaded to TestFlight 2027-01-01 (PR #54, merged the same day)
+- [x] 1.0.4 (build 33) uploaded to TestFlight 2027-01-01 (PR #54, merged the same day) and submitted to the App Store with the new
+      pictures the same night. It replaces 1.0.3, withdrawn before its review began; goes live by itself once approved
 - [ ] Not checked: on a real phone, on Android; the end of a basics lesson and of a review run (same
       parts as the workout's end, which was filmed)
 
@@ -50,7 +51,7 @@ a fresh pair of eyes, and gone over again. References: Chess.com's review, Duoli
 - [x] Beginners read moves in words everywhere it matters, and get four first openings instead of six
 - [x] Lists show the real position of every lesson, trap, ending and game
 - [x] Release build played through before upload: found and fixed the board jumping back to the start after an opening from memory
-- [x] 1.0.3 (build 32) uploaded to TestFlight 2026-12-31, submitted to the App Store 2027-01-01
+- [x] 1.0.3 (build 32) uploaded to TestFlight 2026-12-31; submitted 2027-01-01, then withdrawn for 1.0.4
 - [ ] Not checked: the sounds by ear, haptics on a real phone, small phones, the new look on Android (its sound module compiles)
 - [ ] Still weak: VoiceOver reads the board as one picture, so it can't be played without seeing it
 
@@ -385,7 +386,7 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
       TestFlight build 23 uploaded the same day
 - [x] App Store 1.0.1 (build 22): lesson stars, Lichess accuracy, 40 traps. Submitted 2026-12-26, **live 2026-12-27**.
 - [x] App Store 1.0.2 (build 31): everything merged since build 22 (PRs #40 to #52). Submitted 2026-12-27, **live 2026-12-28**.
-- [ ] App Store 1.0.3 (build 32): the polish pass (#53). **Submitted for review 2027-01-01**, goes live by itself once approved. The animation pass follows as 1.0.4 (build 33).
+- [ ] App Store 1.0.4 (build 33): the polish pass (#53), the animation pass (#54) and new pictures. **Submitted for review 2027-01-01** in place of 1.0.3, goes live by itself once approved.
 - [ ] The five store pictures still show the old look and board. They can only change with the next version.
 - [x] LiveSoft apps page links to the App Store (live 2026-12-26, ontariostartupstudio/livesoftca#76)
       Apple may ask for a screen recording from a real iPhone, as for other new apps on this account: only Bach can record it.
