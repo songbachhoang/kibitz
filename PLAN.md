@@ -8,7 +8,7 @@ Product plan with mock-ups: https://claude.ai/artifact/9pjGpCzKEBooqV7WKsQfjU
 Native app plan, screens and style sample: https://claude.ai/artifact/4t523hxetx8Ypqs288cR66
 Review redesign plan, before/after notes and wireframes: https://claude.ai/artifact/6qrnPccmZa2XtXHzwgjjH1
 
-## 2026-12-31: the polish pass (Bach: "at the level where someone who does this for a living would be impressed"; branch `polish-pass`, not merged)
+## 2026-12-31: the polish pass (Bach: "at the level where someone who does this for a living would be impressed"; merged 2026-12-31: #53)
 
 Every screen rebuilt or redrawn on one set of parts, then looked at frame by frame on the iPhone simulator, criticised by
 a fresh pair of eyes, and gone over again. References: Chess.com's review, Duolingo Chess.
