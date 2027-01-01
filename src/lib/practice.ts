@@ -56,6 +56,27 @@ export const SPOT: Record<Theme, string> = {
   prophylaxis: "Defence. Find what they threaten first, then the move that stops it.",
 };
 
+/** What to look for in a theme's puzzles, before you try. */
+export const AIM: Record<Theme, string> = {
+  "loose-piece": "One of their pieces isn’t protected, or has nowhere to go. Which one?",
+  fork: "One of your pieces can attack two things at once. Find the square.",
+  pin: "One of their pieces is stuck in front of something bigger. Make use of it.",
+  skewer: "Two of their pieces stand on one line. Attack the one in front.",
+  "back-rank": "Their king has no way off the last row.",
+  "king-attack": "Go for the king. Try every check first.",
+  "missed-tactic": "Force them: look at your checks and captures.",
+  "bad-trade": "Don’t take back at once. Is there something better in between?",
+  "king-safety": "Their king has little cover. Which check wins something?",
+  pawns: "A pawn is close to becoming a queen. Can it get there?",
+  activity: "It isn’t the obvious move. Which of your pieces could do more?",
+  development: "They’re behind in development. Look for a target.",
+  "endgame-king": "Few pieces are left. Count the moves before you play.",
+  prophylaxis: "They threaten something. Find it, then stop it.",
+};
+
+/** How hard a puzzle is, in a word. */
+export const howHard = (rating: number) => (rating < 1000 ? "Easy" : rating < 1600 ? "Medium" : "Hard");
+
 const play = (c: Chess, uci: string) => c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
 
 /** A Lichess puzzle: its FEN is before the opponent's move, the first of `moves`. */

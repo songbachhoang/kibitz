@@ -1,17 +1,16 @@
 import { lastAccuracies } from '@/components/game-cards';
-import { AccuracyBars, AccuracyRing, IconButton, ScreenHeader, SectionTitle } from '@/components/game-ui';
+import { AccuracyBars, AccuracyRing, ScreenHeader, SectionTitle } from '@/components/game-ui';
 import { PatternCard } from '@/components/pattern-card';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
+import { Panel } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
-import { useLevel } from '@/lib/level';
 import { useMonths } from '@/lib/month';
 import { useMyGames } from '@/lib/my-games';
 import { useBasics, useDeck, useGames, usePractice } from '@/lib/store';
 import { useStreak } from '@/lib/streak';
 import { THEME } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { LEVELS } from '@lib/levels';
 import { monthName } from '@lib/report';
 import { router } from 'expo-router';
 import { CalendarDays, ChevronRight, Flame, Info, Settings } from 'lucide-react-native';
@@ -29,14 +28,14 @@ export default function YouScreen() {
   const deck = useDeck();
   const practice = usePractice();
   const basics = useBasics();
-  const level = useLevel();
   const months = useMonths(Date.now()); // eslint-disable-line react-hooks/purity
   const [allMonths, setAllMonths] = React.useState(false);
 
   // Your accuracy in reviewed games, oldest first, the last ten.
   const accuracies = lastAccuracies(games);
   const average = accuracies.length ? Math.round(accuracies.reduce((a, b) => a + b, 0) / accuracies.length) : null;
-  const reviewed = games.filter((g) => g.summary).length;
+  // Lessons outlive their games in the list, so there can be more of them.
+  const reviewed = Math.max(games.filter((g) => g.summary).length, lessons.length);
   const replayed = lessons.reduce((n, g) => n + Object.keys(g.tried ?? {}).length, 0);
   const solved = Object.values(practice).reduce((n, t) => n + (t?.solved.length ?? 0), 0);
   const lessonsDone = Object.keys(basics.lessons).length + Object.values(basics.puzzles).reduce((n, t) => n + (t?.solved.length ?? 0), 0);
@@ -44,29 +43,18 @@ export default function YouScreen() {
 
   return (
     <ScrollView contentContainerClassName="gap-4 px-4 pb-12" contentInsetAdjustmentBehavior="automatic">
-      <ScreenHeader
-        title="You"
-        subtitle={`${LEVELS[level].name} level`}
-        right={
-          <IconButton onPress={() => router.push('/settings')} accessibilityLabel="Settings">
-            <Icon as={Settings} size={18} className="text-foreground" />
-          </IconButton>
-        }
-      />
+      <ScreenHeader title="You" />
 
       {/* The streak, and this week at a glance. */}
-      <View className="gap-4 rounded-3xl border-b-4 border-gold-lip bg-gold/15 p-5">
+      <Panel tone="gold" className="gap-4 p-5">
         <View className="flex-row items-center gap-4">
           <Flame size={52} color={night.gold} fill={streak.today ? night.gold : 'transparent'} />
           <View className="flex-1">
-            <Text className="text-4xl font-black tabular-nums text-gold">{streak.count}</Text>
-            <Text className="font-bold">day streak</Text>
-            <Text className="text-xs text-muted-foreground">
-              {streak.today
-                ? 'Today counts. See you tomorrow.'
-                : streak.count
-                  ? 'Review a game or train today to keep it.'
-                  : 'Review a game or train to start one.'}
+            <Text className="text-[28px] font-black leading-[33px] tracking-tight text-gold">
+              {streak.count ? `${streak.count} ${streak.count === 1 ? 'day' : 'days'} in a row` : 'Start a streak'}
+            </Text>
+            <Text className="text-[15px] leading-5 text-foreground/70">
+              {streak.today ? 'Today counts. See you tomorrow.' : streak.count ? 'Review a game or train today to keep it.' : 'Review a game or train today.'}
             </Text>
           </View>
         </View>
@@ -80,7 +68,7 @@ export default function YouScreen() {
             </View>
           ))}
         </View>
-      </View>
+      </Panel>
 
       <View className="flex-row gap-3">
         <Stat value={reviewed} label={reviewed === 1 ? 'game reviewed' : 'games reviewed'} />
@@ -95,8 +83,8 @@ export default function YouScreen() {
             <View className="flex-1">
               <Text className="text-lg font-bold">{accuracies.length === 1 ? 'Accuracy' : 'Average accuracy'}</Text>
               <Text className="text-sm text-muted-foreground">
-                {accuracies.length === 1 ? 'Your last reviewed game' : `Your last ${accuracies.length} reviewed games, oldest on the left`}. Counted the way
-                Lichess does, so one bad blunder costs a lot.
+                {accuracies.length === 1 ? 'Your last online game.' : `Your last ${accuracies.length} online games, oldest on the left.`} One big mistake lowers
+                it a lot.
               </Text>
             </View>
           </View>

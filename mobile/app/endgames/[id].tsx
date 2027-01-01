@@ -1,71 +1,64 @@
-import { noteOpened } from '@/lib/activity';
+import { Footer } from '@/components/game-ui';
+import { Figure, Page, Prose, usePageBoard } from '@/components/page';
 import { PlayItOut } from '@/components/play-it-out';
+import { StageEmpty } from '@/components/stage';
 import { StaticBoard } from '@/components/static-board';
 import { Button } from '@/components/ui/button';
+import { Panel } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
+import { noteOpened } from '@/lib/activity';
 import { useEndgames } from '@/lib/store';
 import { getEndgame, goalText, keyFen, userSide } from '@lib/endgames';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
-import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 
 // One endgame: the idea, the key position with the squares that matter, and the goal to play for.
-const SERIF = { fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }) };
-
 export default function EndgameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const e = getEndgame(id);
   const stats = useEndgames()[id];
-  const { width } = useWindowDimensions();
-  const boardSize = Math.floor((width - 32) / 8) * 8;
+  const size = usePageBoard();
   React.useEffect(() => {
     if (e) noteOpened('endgame', e.id);
   }, [e]);
 
   if (!e) {
     return (
-      <View className="flex-1 items-center justify-center p-6">
-        <Stack.Screen options={{ title: 'Endgame' }} />
-        <Text className="text-muted-foreground">This endgame isn't in the school.</Text>
-      </View>
+      <>
+        <Stack.Screen options={{ headerShown: false }} />
+        <StageEmpty>This endgame isn't in the school.</StageEmpty>
+      </>
     );
   }
+  const tries = stats?.tries ? `${stats.tries} ${stats.tries === 1 ? 'try' : 'tries'}` : undefined;
 
   return (
-    <>
+    <View className="flex-1">
       <Stack.Screen options={{ title: e.group }} />
-      <ScrollView contentContainerClassName="gap-4 p-4 pb-12" contentInsetAdjustmentBehavior="automatic">
-        <View className="gap-1">
-          <Text className="text-2xl font-black tracking-tight">{e.title}</Text>
-          <Text className="text-muted-foreground">{e.summary}</Text>
-        </View>
-        {e.idea.map((p, i) => (
-          <Text key={i} style={SERIF} className="text-base leading-6">
-            {p}
-          </Text>
-        ))}
-        <View className="gap-2">
-          <StaticBoard fen={keyFen(e)} squares={e.key.squares} size={boardSize} flipped={userSide(e) === 'b'} />
-          <Text className="text-center text-sm text-muted-foreground">{e.key.caption}</Text>
-        </View>
-        <View className="gap-1.5 rounded-lg bg-secondary p-3">
-          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your goal</Text>
-          <Text className="text-sm">{goalText(e)}</Text>
+      <Page title={e.title}>
+        <Figure caption={e.key.caption}>
+          <StaticBoard fen={keyFen(e)} squares={e.key.squares} size={size} flipped={userSide(e) === 'b'} />
+        </Figure>
+        <Prose>{e.idea}</Prose>
+        <Panel tone={stats?.doneAt ? 'gold' : 'card'} className="gap-1">
+          <Text className="text-[13px] font-extrabold text-gold">{stats?.doneAt ? (e.goal === 'win' ? 'Won' : 'Held') : 'Your goal'}</Text>
+          <Text className="text-[17px] font-bold leading-6">{goalText(e)}</Text>
           {stats?.doneAt ? (
-            <Text className="text-sm text-muted-foreground">
-              {e.goal === 'win' ? 'Won' : 'Held'} in {stats.bestMoves} moves at best · {stats.tries} {stats.tries === 1 ? 'try' : 'tries'}
+            <Text className="text-[15px] text-muted-foreground">
+              Your best: {stats.bestMoves} moves, in {tries}
             </Text>
-          ) : stats?.tries ? (
-            <Text className="text-sm text-muted-foreground">
-              Not yet · {stats.tries} {stats.tries === 1 ? 'try' : 'tries'}
-            </Text>
+          ) : tries ? (
+            <Text className="text-[15px] text-muted-foreground">Not yet, after {tries}</Text>
           ) : null}
-        </View>
-        <Button onPress={() => router.push(`/endgames/play/${e.id}`)}>
-          <Text>Play it out against Stockfish</Text>
+        </Panel>
+        <PlayItOut start={e.start} from={{ title: e.title, plan: e.summary }} label="Play it against a bot instead" />
+      </Page>
+      <Footer>
+        <Button className="flex-1" onPress={() => router.push(`/endgames/play/${e.id}`)}>
+          <Text>{stats?.doneAt ? 'Play it again' : e.goal === 'win' ? 'Try to win it' : 'Try to hold it'}</Text>
         </Button>
-        <PlayItOut start={e.start} from={{ title: e.title, plan: e.summary }} label="Play it against a bot" />
-      </ScrollView>
-    </>
+      </Footer>
+    </View>
   );
 }

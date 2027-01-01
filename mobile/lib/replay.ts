@@ -1,3 +1,4 @@
+import { useStore } from '@/lib/use-store';
 import { markDone } from '@/lib/activity';
 import { useLevel } from '@/lib/level';
 import { isSample, type MyGame } from '@/lib/my-games';
@@ -55,8 +56,8 @@ export const tellFrom = (id: string, side: Side) => void sentFrom.set(id, side);
 
 export function useReplay(game: MyGame, review: Review | undefined): Replay | null {
   const beginner = useLevel() === 'beginner';
-  const choice = React.useSyncExternalStore(subscribe, () => picked.get(game.id));
-  const kept = React.useSyncExternalStore(subscribe, () => sampleTried.get(game.id));
+  const choice = useStore(subscribe, () => picked.get(game.id));
+  const kept = useStore(subscribe, () => sampleTried.get(game.id));
   const saved = useGames().find((g) => g.gameId === game.id)?.tried;
   // A board nobody played and a friend's game are never yours; a pasted game is once you've said who you were.
   const sample = isSample(game.id) || nobodys(game) || (!game.side && !choice);

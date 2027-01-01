@@ -22,7 +22,8 @@ export default function TabsLayout() {
       hidden={onboarding}
       tintColor={night.primary}
       iconColor={{ default: night.mutedForeground, selected: night.primary }}
-      badgeBackgroundColor={night.gold}
+      // The number is always white, so the badge is a red it reads on.
+      badgeBackgroundColor="#e5383f"
       {...ANDROID_BAR}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
@@ -38,7 +39,7 @@ export default function TabsLayout() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="train">
         <NativeTabs.Trigger.Label>Train</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'target', selected: 'scope' }} md="fitness_center" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'dumbbell', selected: 'dumbbell.fill' }} md="fitness_center" />
         {due > 0 && <NativeTabs.Trigger.Badge>{String(due)}</NativeTabs.Trigger.Badge>}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="you">

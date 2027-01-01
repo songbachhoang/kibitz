@@ -74,7 +74,7 @@ export function BackupSection() {
   }
   return (
     <View className="gap-3">
-      <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Backup</Text>
+      <Text className="text-[19px] font-black leading-6 tracking-tight">Backup</Text>
       <Text className="text-sm text-muted-foreground">
         Your games, reviews, lessons and streak in one file. Keep it in {DRIVE}, or send it to your other phone and restore it there.
       </Text>

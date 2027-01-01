@@ -1,24 +1,10 @@
-import { Text } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
+import { Segmented } from '@/components/segmented';
 import { LEVEL_ORDER, LEVELS, type Level } from '@lib/levels';
 import * as React from 'react';
-import { Pressable, View } from 'react-native';
 
-/** The three levels as a segmented control, as in Settings. */
+const OPTIONS = LEVEL_ORDER.map((l) => ({ key: l, label: LEVELS[l].name }));
+
+/** The three levels side by side. */
 export function LevelSegment({ value, onChange }: { value: Level; onChange: (l: Level) => void }) {
-  return (
-    <View className="flex-row rounded-lg bg-secondary p-1" accessibilityRole="tablist">
-      {LEVEL_ORDER.map((l) => (
-        <Pressable
-          key={l}
-          onPress={() => onChange(l)}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: value === l }}
-          // Only the colour changes with the selection: NativeWind can't add shadow classes at runtime.
-          className={cn('flex-1 items-center rounded-md py-1.5', value === l ? 'bg-background' : 'bg-transparent')}>
-          <Text className={cn('text-sm font-bold', value !== l && 'text-muted-foreground')}>{LEVELS[l].name}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
+  return <Segmented options={OPTIONS} value={value} onChange={onChange} label="Your level" />;
 }

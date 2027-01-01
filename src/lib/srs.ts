@@ -1,6 +1,7 @@
 // Spaced repetition for the turning points of your games: a Leitner schedule. Found it first try →
 // next box (longer gap); needed help → back to tomorrow. Dates are local days, so a card due
 // "tomorrow" shows up in the morning, not 24 hours later.
+import { sanWords } from "./levels";
 import type { Theme } from "./positional";
 import type { Puzzle } from "./practice";
 
@@ -74,7 +75,9 @@ export function whenDue(due: number, now: number) {
 }
 
 /** What a card asks. One from your openings doesn't name the move you played: shown the answer, that move is the answer. */
-export function cardAsk(card: Card): { title: string; task: string } {
+export function cardAsk(card: Card, words = false): { title: string; task: string } {
   if (card.id.startsWith("line:")) return { title: "What do you play here?", task: "Play the move you go for here." };
-  return { title: `You played ${card.label} here`, task: card.kind === "opening" ? "Play the book move." : "Find the better move." };
+  // "9.Be3??" for a player just starting is "bishop to e3".
+  const played = words ? sanWords(card.label.replace(/^\d+[.…]+\s*/, "").replace(/[?!]+$/, "")) : card.label;
+  return { title: `You played ${played} here`, task: card.kind === "opening" ? "Play the book move." : "Find the better move." };
 }

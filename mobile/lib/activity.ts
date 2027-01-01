@@ -1,3 +1,4 @@
+import { useStore } from '@/lib/use-store';
 import type { Recent, RecentKind } from '@lib/backup';
 import Storage from 'expo-sqlite/kv-store';
 import * as React from 'react';
@@ -48,7 +49,7 @@ export function markDone(key: string) {
 
 /** Keys marked done today (empty once the day turns). */
 export function useDoneToday(): string[] {
-  const d = React.useSyncExternalStore(subscribe, () => snap<Done>(DONE, NO_DONE));
+  const d = useStore(subscribe, () => snap<Done>(DONE, NO_DONE));
   return d.day === dayOf(Date.now()) ? d.keys : NO_DONE.keys;
 }
 
@@ -62,4 +63,4 @@ export function noteOpened(kind: RecentKind, id: string) {
 const NO_RECENT: Recent[] = [];
 export const getRecent = () => snap<Recent[]>(RECENT, NO_RECENT);
 export const setRecent = (list: Recent[]) => write(RECENT, list.slice(0, KEEP));
-export const useRecent = () => React.useSyncExternalStore(subscribe, getRecent);
+export const useRecent = () => useStore(subscribe, getRecent);

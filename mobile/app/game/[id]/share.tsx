@@ -1,6 +1,7 @@
 import { ShareCard } from '@/components/share-card';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { Segmented } from '@/components/segmented';
 import { Text } from '@/components/ui/text';
 import { getReview, useGame, type MyGame } from '@/lib/my-games';
 import { useReplay, type Replay } from '@/lib/replay';
@@ -82,14 +83,15 @@ function ShareGame({ replay, at }: { replay: Replay; at: number }) {
     <ScrollView contentContainerClassName="gap-4 px-4 pb-10 pt-1" contentInsetAdjustmentBehavior="automatic">
       <Stack.Screen options={{ title: 'Share' }} />
       {answered.length > 0 && (
-        <View className="flex-row rounded-xl bg-secondary p-1">
-          <Choice on={!moment} onPress={() => setPly(0)}>
-            The game
-          </Choice>
-          <Choice on={!!moment} onPress={() => setPly(moment?.ply ?? answered[0].ply)}>
-            Find the move
-          </Choice>
-        </View>
+        <Segmented
+          options={[
+            { key: 'game', label: 'The game' },
+            { key: 'find', label: 'Find the move' },
+          ]}
+          value={moment ? 'find' : 'game'}
+          onChange={(v) => setPly(v === 'game' ? 0 : (moment?.ply ?? answered[0].ply))}
+          label="What to share"
+        />
       )}
       {moment && answered.length > 1 && (
         <View className="flex-row flex-wrap justify-center gap-2">
@@ -144,17 +146,5 @@ function ShareGame({ replay, at }: { replay: Replay; at: number }) {
       </View>
       {error && <Text className="text-center text-sm text-destructive">{error}</Text>}
     </ScrollView>
-  );
-}
-
-function Choice({ on, onPress, children }: { on: boolean; onPress: () => void; children: string }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: on }}
-      className={cn('flex-1 items-center rounded-lg py-2.5', on ? 'bg-card' : 'bg-transparent')}>
-      <Text className={cn('text-sm font-bold', !on && 'text-muted-foreground')}>{children}</Text>
-    </Pressable>
   );
 }

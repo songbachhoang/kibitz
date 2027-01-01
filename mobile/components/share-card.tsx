@@ -1,3 +1,5 @@
+import type { PieceCode } from '@/components/board/geometry';
+import { PIECE_IMAGE } from '@/components/board/pieces';
 import { Text } from '@/components/ui/text';
 import { APP_NAME } from '@/lib/brand';
 import { MOVE_COLOR, MOVE_GLYPH } from '@/lib/move-badge';
@@ -10,31 +12,24 @@ import { Image, View } from 'react-native';
 // sized in hundredths of its width (`u`), so the preview and the picture that goes out are the same.
 
 const night = THEME.dark;
-const PIECES: Record<string, number> = {
-  P: require('react-native-chessboard/src/assets/wp.png'),
-  N: require('react-native-chessboard/src/assets/wn.png'),
-  B: require('react-native-chessboard/src/assets/wb.png'),
-  R: require('react-native-chessboard/src/assets/wr.png'),
-  Q: require('react-native-chessboard/src/assets/wq.png'),
-  K: require('react-native-chessboard/src/assets/wk.png'),
-  p: require('react-native-chessboard/src/assets/bp.png'),
-  n: require('react-native-chessboard/src/assets/bn.png'),
-  b: require('react-native-chessboard/src/assets/bb.png'),
-  r: require('react-native-chessboard/src/assets/br.png'),
-  q: require('react-native-chessboard/src/assets/bq.png'),
-  k: require('react-native-chessboard/src/assets/bk.png'),
-};
+/** From a letter of a FEN: capitals are White's. */
+const piece = (c: string) => PIECE_IMAGE[`${c === c.toUpperCase() ? 'w' : 'b'}${c.toLowerCase()}` as PieceCode];
 
 export function ShareCard({ card, width, find }: { card: Card; width: number; find?: boolean }) {
   const u = width / 100;
   const line = card.line && (
-    <Words size={find ? 5.3 : 5.6} u={u} lines={2} weight="800" color={find ? night.mutedForeground : night.foreground}>
+    <Words size={5} u={u} lines={2} weight="800" color={find ? night.mutedForeground : night.foreground}>
       {card.line}
     </Words>
   );
   const title = (
-    <Words size={find ? 9.6 : 12} u={u} weight="900">
+    <Words size={find ? 9.6 : 10.8} u={u} weight="900">
       {card.title}
+    </Words>
+  );
+  const foot = (
+    <Words size={find ? 3.8 : 4.4} u={u} lines={find ? 2 : 1} weight="700" color={night.mutedForeground}>
+      {card.foot}
     </Words>
   );
   return (
@@ -43,9 +38,9 @@ export function ShareCard({ card, width, find }: { card: Card; width: number; fi
         width,
         height: width * 1.25,
         backgroundColor: night.background,
-        paddingTop: 5.5 * u,
-        paddingBottom: 5 * u,
-        paddingHorizontal: (find ? 7 : 10) * u,
+        paddingTop: (find ? 5.5 : 7) * u,
+        paddingBottom: 6 * u,
+        paddingHorizontal: (find ? 13 : 17.5) * u,
       }}
       accessible
       accessibilityRole="image"
@@ -57,21 +52,18 @@ export function ShareCard({ card, width, find }: { card: Card; width: number; fi
         </View>
       )}
       <View className="items-center">
-        <CardBoard card={card} size={(find ? 74 : 80) * u} />
+        <CardBoard card={card} size={(find ? 74 : 65) * u} />
       </View>
       {!find && (
         <View style={{ gap: 0.8 * u, marginTop: 3 * u }}>
           {title}
           {line}
+          {card.foot ? <View style={{ marginTop: 1.2 * u }}>{foot}</View> : null}
         </View>
       )}
       <View className="mt-auto flex-row items-center justify-between" style={{ gap: 4 * u }}>
-        <View className="flex-1">
-          <Words size={4.2} u={u} weight="700" color={night.mutedForeground}>
-            {card.foot}
-          </Words>
-        </View>
-        <Image source={require('@/assets/images/icon.png')} style={{ width: 7.6 * u, height: 7.6 * u, borderRadius: 1.9 * u, marginRight: -1.8 * u }} />
+        <View className="flex-1">{find ? foot : null}</View>
+        <Image source={require('@/assets/images/icon.png')} style={{ width: 7.6 * u, height: 7.6 * u, borderRadius: 1.9 * u }} />
         <Words size={4.6} u={u} weight="900">
           {APP_NAME}
         </Words>
@@ -116,7 +108,7 @@ export function CardBoard({ card, size }: { card: Pick<Card, 'fen' | 'flipped' |
     const y = 8 - Number(square[1]);
     return card.flipped ? { x: 7 - x, y: 7 - y } : { x, y };
   };
-  const placed: { square: string; piece: string }[] = [];
+  const placed: { square: string; code: string }[] = [];
   card.fen
     .split(' ')[0]
     .split('/')
@@ -124,7 +116,7 @@ export function CardBoard({ card, size }: { card: Pick<Card, 'fen' | 'flipped' |
       let x = 0;
       for (const c of row) {
         if (Number(c)) x += Number(c);
-        else placed.push({ square: `${String.fromCharCode(97 + x++)}${8 - y}`, piece: c });
+        else placed.push({ square: `${String.fromCharCode(97 + x++)}${8 - y}`, code: c });
       }
     });
   const box = (square: string) => ({ position: 'absolute' as const, left: at(square).x * s, top: at(square).y * s, width: s, height: s });
@@ -143,8 +135,8 @@ export function CardBoard({ card, size }: { card: Pick<Card, 'fen' | 'flipped' |
         {card.last?.map((q) => (
           <View key={q} style={[box(q), { backgroundColor: BOARD_COLORS.lastMoveHighlight }]} />
         ))}
-        {placed.map(({ square, piece }) => (
-          <Image key={square} source={PIECES[piece]} style={box(square)} fadeDuration={0} />
+        {placed.map(({ square, code }) => (
+          <Image key={square} source={piece(code)} style={box(square)} fadeDuration={0} />
         ))}
       </View>
       {badge && (

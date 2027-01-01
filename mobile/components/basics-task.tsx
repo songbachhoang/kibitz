@@ -1,10 +1,24 @@
-import { BOARD_COLORS } from '@/components/puzzle-board';
+import type { BoardBadge } from '@/components/board/badge';
+import { Controls, Prompt, StageBody, type Said } from '@/components/stage';
+import { play } from '@/lib/sound';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
-import { collectMoves, goalMove, judgeGoal, pawnsLeft, shortestCollect, whiteAgain, type CollectTask, type MoveTask, type QuizTask, type Task } from '@lib/basics';
+import {
+  collectMoves,
+  goalMove,
+  judgeGoal,
+  pawnsLeft,
+  shortestCollect,
+  whiteAgain,
+  type CollectTask,
+  type MoveTask,
+  type QuizTask,
+  type Task,
+} from '@lib/basics';
+import { NAME } from '@lib/tactics';
 import * as Haptics from 'expo-haptics';
 import * as React from 'react';
+import { Eye, RotateCcw } from 'lucide-react-native';
 import { View } from 'react-native';
 import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/chess-board';
 
@@ -12,39 +26,57 @@ import Chessboard, { type ChessboardRef, type MoveResult } from '@/components/ch
 // prompt asks, or answer a question about a position. Judged by the rules, no engine. Key it by task.
 
 type Square = Parameters<ChessboardRef['highlight']>[0]['square'];
-// Dark enough to show on both square colours.
-const REACH = 'rgba(15, 23, 42, 0.3)';
 const HINT = 'rgba(255, 200, 61, 0.55)';
 const sq = (uci?: string) => (uci ? { from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square } : null);
 
-/** `onDone` gets the moves it took when the task counts them. */
-export function TaskView({ task, size, onDone }: { task: Task; size: number; onDone: (moves?: number) => void }) {
-  if (task.kind === 'collect') return <Collect task={task} size={size} onDone={onDone} />;
-  if (task.kind === 'move') return <MoveGoal task={task} size={size} onDone={onDone} />;
-  return <Quiz task={task} size={size} onDone={onDone} />;
+type Props<T> = {
+  task: T;
+  size: number;
+  still?: boolean;
+  /** Over the prompt: the lesson. */
+  eyebrow: string;
+  /** Under it: the idea, on the first task. */
+  idea?: string;
+  /** Gets the moves it took when the task counts them. */
+  onDone: (moves?: number) => void;
+  /** Comes up once it's done, with what there is to say about it. */
+  sheet: (note?: string) => React.ReactNode;
+};
+
+/** The piece a lesson is about: the king only when he's alone. */
+const collectPiece = (fen: string) => collectMoves(fen).find((m) => m.piece !== 'k')?.piece ?? 'k';
+
+export function TaskView(props: Props<Task>) {
+  const { task } = props;
+  if (task.kind === 'collect') return <Collect {...props} task={task} />;
+  if (task.kind === 'move') return <MoveGoal {...props} task={task} />;
+  return <Quiz {...props} task={task} />;
 }
 
-function Collect({ task, size, onDone }: { task: CollectTask; size: number; onDone: (moves: number) => void }) {
+function Collect({ task, size, still, eyebrow, idea, onDone, sheet }: Props<CollectTask>) {
   const board = React.useRef<ChessboardRef>(null);
   const [fen, setFen] = React.useState(task.fen);
   // Moves played, plus one for each hint: otherwise "Show me" would play the shortest way for you.
   const [moves, setMoves] = React.useState(0);
   const [hints, setHints] = React.useState(0);
   const [hinted, setHinted] = React.useState(false);
-  const [message, setMessage] = React.useState<string>();
+  const [say, setSay] = React.useState<Said>();
   const [finished, setFinished] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
 
-  // The squares your piece can reach from here, shaded: the lesson is how each piece moves.
-  const shade = React.useCallback((f: string, hint?: string) => {
-    setTimeout(() => {
-      // Only the lesson's piece (the king itself in the king lesson), not the king tucked in the corner.
-      const moves = collectMoves(f);
-      const piece = moves.find((m) => m.piece !== 'k')?.piece ?? 'k';
-      for (const m of moves) if (m.piece === piece) board.current?.highlight({ square: m.to as Square, color: REACH });
-      if (hint) for (const s of [hint.slice(0, 2), hint.slice(2, 4)]) board.current?.highlight({ square: s as Square, color: HINT });
-    }, 60);
-  }, []);
+  const piece = collectPiece(task.fen);
+
+  // Your piece in hand, with a dot on every square it can reach: the lesson is how each piece moves.
+  const shade = React.useCallback(
+    (f: string, hint?: string) => {
+      setTimeout(() => {
+        const at = collectMoves(f).find((m) => m.piece === piece)?.from;
+        if (at) board.current?.pick(at as Square);
+        if (hint) for (const s of [hint.slice(0, 2), hint.slice(2, 4)]) board.current?.highlight({ square: s as Square, color: HINT });
+      }, 60);
+    },
+    [piece]
+  );
 
   React.useEffect(() => {
     board.current?.resetBoard(task.fen);
@@ -56,7 +88,8 @@ function Collect({ task, size, onDone }: { task: CollectTask; size: number; onDo
     setBusy(true);
     if (move.captured === 'k') {
       // chess.js would let a piece take the king; the rules don't.
-      setMessage('Kings are never taken. Go for the pawns.');
+      play('wrong');
+      setSay({ text: 'Kings are never taken. Go for the pawns.', tone: 'wrong' });
       setTimeout(() => {
         board.current?.resetBoard(fen);
         shade(fen);
@@ -73,15 +106,17 @@ function Collect({ task, size, onDone }: { task: CollectTask; size: number; onDo
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setFinished(true);
       setBusy(false);
-      setMessage(
-        n <= task.best
-          ? `All taken in ${n} ${n === 1 ? 'move' : 'moves'}: the shortest way.`
-          : `All taken in ${n} moves${hints ? ', counting hints' : ''}. It can be done in ${task.best}.`
-      );
+      play('right');
+      setSay({
+        text:
+          n <= task.best
+            ? `All taken in ${n} ${n === 1 ? 'move' : 'moves'}: the shortest way.`
+            : `All taken in ${n} moves${hints ? ', counting hints' : ''}. It can be done in ${task.best}.`,
+      });
       onDone(n);
       return;
     }
-    setMessage(move.captured ? `Got one. ${pawnsLeft(next)} to go.` : undefined);
+    setSay(move.captured ? { text: `Got one. ${pawnsLeft(next)} to go.`, tone: 'right' } : undefined);
     // Black never moves: hand the turn straight back.
     setTimeout(() => {
       board.current?.resetBoard(next, { lastMove: { from: move.from, to: move.to } });
@@ -96,7 +131,7 @@ function Collect({ task, size, onDone }: { task: CollectTask; size: number; onDo
     setHints(0);
     setHinted(false);
     setFinished(false);
-    setMessage(undefined);
+    setSay(undefined);
     board.current?.resetBoard(task.fen);
     shade(task.fen);
   }
@@ -105,7 +140,7 @@ function Collect({ task, size, onDone }: { task: CollectTask; size: number; onDo
     const route = shortestCollect(fen);
     if (!route?.first) {
       // A pawn pushed past its target can't go back: say so rather than point at nothing.
-      setMessage("This can't be finished from here. Tap Start again.");
+      setSay({ text: 'This can’t be finished from here. Start again.', tone: 'wrong' });
       return;
     }
     board.current?.resetBoard(fen);
@@ -115,36 +150,32 @@ function Collect({ task, size, onDone }: { task: CollectTask; size: number; onDo
       setHints((h) => h + 1);
       setMoves((m) => m + 1);
     }
-    setMessage('Try the yellow move. A hint counts as a move.');
+    setSay({ text: 'Try the yellow move. A hint counts as a move.', tone: 'hint' });
   }
 
   return (
-    <View className="gap-3">
-      <Text className="font-bold">{task.prompt}</Text>
-      <View className="items-center">
-        <Chessboard ref={board} boardSize={size} fen={task.fen} gestureEnabled={!finished && !busy} colors={BOARD_COLORS} durations={{ move: 120 }} onMove={onMove} />
-      </View>
-      <Text className="text-center text-sm text-muted-foreground">
-        {message ?? (moves ? `${moves} ${moves === 1 ? 'move' : 'moves'} so far` : 'Shaded squares: where your piece can go.')}
-      </Text>
-      <View className="flex-row gap-2">
-        <Button variant="outline" className="flex-1" disabled={busy} onPress={restart}>
-          <Text>Start again</Text>
-        </Button>
-        {!finished && (
-          <Button variant="outline" className="flex-1" disabled={busy} onPress={hint}>
-            <Text>Show me</Text>
-          </Button>
-        )}
-      </View>
-    </View>
+    <StageBody
+      still={still}
+      prompt={<Prompt side="w" piece={piece} eyebrow={eyebrow} title={task.prompt} />}
+      board={<Chessboard ref={board} boardSize={size} fen={task.fen} gestureEnabled={!finished && !busy} onMove={onMove} />}
+      say={say ?? { text: moves ? `${moves} ${moves === 1 ? 'move' : 'moves'} so far.` : (idea ?? `The dots show where your ${NAME[piece]} can go.`) }}
+      actions={
+        <Controls
+          items={[
+            { label: 'Start again', icon: RotateCcw, off: busy || !moves, onPress: restart },
+            { label: 'Show me', icon: Eye, off: busy, onPress: hint },
+          ]}
+        />
+      }
+      sheet={finished ? sheet(say?.text) : undefined}
+    />
   );
 }
 
-function MoveGoal({ task, size, onDone }: { task: MoveTask; size: number; onDone: () => void }) {
+function MoveGoal({ task, size, still, eyebrow, idea, onDone, sheet }: Props<MoveTask>) {
   const board = React.useRef<ChessboardRef>(null);
-  const [message, setMessage] = React.useState<string>();
-  const [misses, setMisses] = React.useState(0);
+  const [say, setSay] = React.useState<Said>();
+  const [badge, setBadge] = React.useState<BoardBadge>();
   const [finished, setFinished] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const reset = React.useCallback(() => board.current?.resetBoard(task.fen, { lastMove: sq(task.lastMove) }), [task]);
@@ -157,18 +188,21 @@ function MoveGoal({ task, size, onDone }: { task: MoveTask; size: number; onDone
     if (r.ok) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setFinished(true);
-      setMessage(task.goal === 'mate' ? 'Checkmate!' : 'Yes, that’s it.');
+      setBadge({ square: move.to, mark: 'right' });
+      play('right');
       onDone();
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    setMisses((n) => n + 1);
-    setMessage(r.message);
+    play('wrong');
+    setBadge({ square: move.to, mark: 'wrong' });
+    setSay({ text: r.message, tone: 'wrong' });
     setBusy(true);
     setTimeout(() => {
+      setBadge(undefined);
       reset();
       setBusy(false);
-    }, 600);
+    }, 750);
   }
 
   function hint() {
@@ -177,52 +211,55 @@ function MoveGoal({ task, size, onDone }: { task: MoveTask; size: number; onDone
     setTimeout(() => {
       for (const s of m ? [m.slice(0, 2), m.slice(2, 4)] : []) board.current?.highlight({ square: s as Square, color: HINT });
     }, 60);
-    setMessage('Play the yellow move.');
+    setSay({ text: 'Play the yellow move.', tone: 'hint' });
   }
 
   return (
-    <View className="gap-3">
-      <Text className="font-bold">{task.prompt}</Text>
-      <View className="items-center">
-        <Chessboard ref={board} boardSize={size} fen={task.fen} gestureEnabled={!finished && !busy} colors={BOARD_COLORS} durations={{ move: 120 }} onMove={onMove} />
-      </View>
-      {message && <Text className="text-center text-sm text-muted-foreground">{message}</Text>}
-      {!finished && misses >= 1 && (
-        <Button variant="outline" disabled={busy} onPress={hint}>
-          <Text>Show me</Text>
-        </Button>
-      )}
-    </View>
+    <StageBody
+      still={still}
+      prompt={<Prompt side="w" eyebrow={eyebrow} title={task.prompt} />}
+      board={<Chessboard ref={board} boardSize={size} fen={task.fen} gestureEnabled={!finished && !busy} badge={badge} onMove={onMove} />}
+      say={say ?? (idea ? { text: idea } : undefined)}
+      actions={<Controls items={[{ label: 'Show me', icon: Eye, off: busy, onPress: hint }]} />}
+      sheet={finished ? sheet(task.goal === 'mate' ? 'Checkmate!' : undefined) : undefined}
+    />
   );
 }
 
-function Quiz({ task, size, onDone }: { task: QuizTask; size: number; onDone: () => void }) {
-  const [picked, setPicked] = React.useState<number>();
-  const right = picked === task.answer;
+function Quiz({ task, size, still, eyebrow, idea, onDone, sheet }: Props<QuizTask>) {
+  const [wrong, setWrong] = React.useState<number[]>([]);
+  const [right, setRight] = React.useState(false);
   return (
-    <View className="gap-3">
-      <Text className="font-bold">{task.prompt}</Text>
-      <View className="items-center">
-        <Chessboard boardSize={size} fen={task.fen} gestureEnabled={false} colors={BOARD_COLORS} />
-      </View>
-      <View className="gap-2">
-        {task.options.map((o, i) => (
-          <Button
-            key={o}
-            variant={picked === i ? (right ? 'default' : 'secondary') : 'outline'}
-            disabled={right}
-            onPress={() => {
-              setPicked(i);
-              Haptics.notificationAsync(i === task.answer ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error);
-              if (i === task.answer) onDone();
-            }}>
-            <Text>{o}</Text>
-          </Button>
-        ))}
-      </View>
-      {picked !== undefined && (
-        <Text className={cn('text-sm', right ? 'text-foreground' : 'text-muted-foreground')}>{right ? task.explain : 'Not quite. Look again and try another answer.'}</Text>
-      )}
-    </View>
+    <StageBody
+      still={still}
+      prompt={
+        <Prompt eyebrow={eyebrow} title={task.prompt}>
+          {idea}
+        </Prompt>
+      }
+      board={<Chessboard boardSize={size} fen={task.fen} gestureEnabled={false} />}
+      say={wrong.length ? { text: 'Not quite. Look again.', tone: 'wrong' } : undefined}
+      actions={
+        <View className="gap-2.5">
+          {task.options.map((o, i) => (
+            <Button
+              key={o}
+              variant="secondary"
+              disabled={wrong.includes(i)}
+              onPress={() => {
+                const ok = i === task.answer;
+                Haptics.notificationAsync(ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error);
+                play(ok ? 'right' : 'wrong');
+                if (!ok) return setWrong((w) => [...w, i]);
+                setRight(true);
+                onDone();
+              }}>
+              <Text>{o}</Text>
+            </Button>
+          ))}
+        </View>
+      }
+      sheet={right ? sheet(task.explain) : undefined}
+    />
   );
 }

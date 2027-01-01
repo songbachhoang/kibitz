@@ -10,7 +10,15 @@ import { ActivityIndicator, View } from 'react-native';
  * Chess.com and Lichess usernames. Each filled-in name is checked with its site before saving (and
  * saved as the site spells it); the first fetch of games starts right after.
  */
-export function UsernameForm({ submitLabel, onSaved }: { submitLabel: string; onSaved: () => void }) {
+export function UsernameForm({
+  submitLabel,
+  quiet,
+  onSaved,
+}: {
+  submitLabel: string;
+  /** The button comes once there's something to save. */ quiet?: boolean;
+  onSaved: () => void;
+}) {
   const saved = getAccount();
   const [names, setNames] = React.useState<Usernames>({ chesscom: saved.chesscom ?? '', lichess: saved.lichess ?? '' });
   const [errors, setErrors] = React.useState<Partial<Record<Site, string>>>({});
@@ -70,10 +78,12 @@ export function UsernameForm({ submitLabel, onSaved }: { submitLabel: string; on
       <Text className="text-sm text-muted-foreground">
         Fill in one or both. They stay on this phone and are only sent to Chess.com or Lichess to fetch your games.
       </Text>
-      <Button onPress={submit} disabled={busy || (!filled.length && !changed)}>
-        {busy && <ActivityIndicator size="small" />}
-        <Text>{busy ? 'Checking…' : submitLabel}</Text>
-      </Button>
+      {(!quiet || changed) && (
+        <Button onPress={submit} disabled={busy || (!filled.length && !changed)}>
+          {busy && <ActivityIndicator size="small" />}
+          <Text>{busy ? 'Checking…' : submitLabel}</Text>
+        </Button>
+      )}
     </View>
   );
 }

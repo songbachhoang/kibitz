@@ -236,6 +236,12 @@ export function sanWords(san: string) {
   return `${piece} ${verb}${promo ? `, becomes a ${PIECE[promo[1]]}` : ""}${check}`;
 }
 
+/** A move at the start of a sentence: "Knight to f3" for a player just starting, "Nf3" otherwise. */
+export function moveSaid(san: string, words: boolean) {
+  const said = words ? sanWords(san) : san;
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
 /** A beginner's takeaway: one habit to carry into the next game, and the Basics page behind it. */
 export function beginnerHabit(theme: Theme | "clean"): { heading: string; habit: string; concept: string } {
   if (theme === "development" || theme === "king-safety")

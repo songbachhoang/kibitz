@@ -1,8 +1,7 @@
 import { LessonGame } from '@/components/lesson-game';
 import { LessonLine } from '@/components/lesson-line';
 import { PlayItOut } from '@/components/play-it-out';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
+import { StageEmpty } from '@/components/stage';
 import { noteOpened } from '@/lib/activity';
 import { useLevel } from '@/lib/level';
 import { useLessonView } from '@/lib/opening-progress';
@@ -10,7 +9,7 @@ import { recordOpeningStep } from '@/lib/store';
 import { branchLine, gameLine, learnLine } from '@lib/opening-lesson';
 import { getOpeningLesson } from '@lib/opening-lessons';
 import { getOpening } from '@lib/opening-plans';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { View } from 'react-native';
 
@@ -34,15 +33,7 @@ export default function LearnScreen() {
   const finish = React.useCallback(() => recordOpeningStep(id, key), [id, key]);
 
   if (!lesson || !opening || !step) {
-    return (
-      <View className="flex-1 items-center justify-center gap-4 p-6">
-        <Stack.Screen options={{ title: 'Lesson' }} />
-        <Text className="text-center text-muted-foreground">This lesson isn’t in the library.</Text>
-        <Button onPress={() => router.back()}>
-          <Text>Back</Text>
-        </Button>
-      </View>
-    );
+    return <StageEmpty>This lesson isn’t in the library.</StageEmpty>;
   }
 
   const goal = step.branch?.goal ?? lesson.learned;
@@ -52,7 +43,6 @@ export default function LearnScreen() {
   const after = next && next.key !== key ? next : undefined;
   return (
     <View className="flex-1">
-      <Stack.Screen options={{ title: opening.name }} />
       {step.kind === 'game' ? (
         <LessonGame key={key} game={lesson.game} line={line} side={lesson.side} onSeen={finish} onDone={leave} />
       ) : (

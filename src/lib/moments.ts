@@ -2,7 +2,7 @@
 // runs into. The answer is never named before it's found: notes that would give it away are held back.
 import { forSide, playLine } from "./analysis";
 import { explainMove } from "./explain";
-import { sanWords } from "./levels";
+import { moveSaid, sanWords } from "./levels";
 import { mistakeMoments, type Lesson, type TurningPoint } from "./lesson";
 import { pliesBefore } from "./pgn";
 import { habitFor, plainFor, plainHint, plainNote, type Habit, type Plain } from "./plain";
@@ -58,7 +58,7 @@ export function reviewMoments(review: Pick<Review, "moves" | "evals">, lesson: P
 }
 
 /** "23.Rxc7" or "Rxc7" as words, for a player just starting. */
-export const inPlainWords = (label: string) => sanWords(label.replace(/^\d+(\.|…)\s*/, ""));
+export const inPlainWords = (label: string) => sanWords(label.replace(/^\d+[.…]+\s*/, ""));
 
 /** "Move 22: knight to d6, check": a moment's name for a player just starting. */
 export const plainLabel = (m: Pick<Moment, "fen" | "played">) => `Move ${m.fen.split(" ")[5]}: ${sanWords(m.played.san)}`;
@@ -94,10 +94,10 @@ export function swing(m: Pick<Moment, "kind" | "cls" | "winBefore" | "winAfter" 
 export function prompt(m: Pick<Moment, "kind" | "winBefore">): string {
   if (m.kind === "highlight") return "You found a strong move here. Find it again.";
   const s = stateOf(m.winBefore);
-  if (s === 4) return "You're winning here. Find the move that keeps it that way.";
-  if (s === 3) return "You're better here. Find the move that keeps your lead.";
-  if (s === 2) return "It's about level. Find a better move than the one you played.";
-  return "You're under pressure. Find the move that holds on.";
+  if (s === 4) return "You're winning here. Keep the win.";
+  if (s === 3) return "You're better here. Keep your lead.";
+  if (s === 2) return "The game is about level. Find a better move.";
+  return "You're under pressure. Find the best defence.";
 }
 
 const NUDGE: Record<Theme, string> = {
@@ -126,16 +126,31 @@ export function nudge(m: Pick<Moment, "kind" | "cls" | "theme" | "played" | "pla
   return NUDGE[m.theme ?? "prophylaxis"];
 }
 
-const listed = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
-
-/** The game in two lines: how the opening went, and what it turned on. */
-export function story(review: Pick<Review, "moves" | "evals">, lesson: Pick<Lesson, "side">, moments: Moment[], who?: string, beginner = false): string {
+/** The game in two lines: how the opening went, and the move that changed the most. */
+export function story(
+  review: Pick<Review, "moves" | "evals">,
+  lesson: Pick<Lesson, "side"> & Partial<Pick<Lesson, "result">>,
+  moments: Moment[],
+  who?: string,
+  beginner = false,
+): string {
   const parts: string[] = [];
   const next = review.moves.findIndex((m) => m.phase !== "opening"); // the first move after the opening
-  if (next > 0) parts.push(`${who ?? "You"} came out of the opening ${STATES[stateOf(forSide(review.evals[next], lesson.side))]}.`);
-  const bad = moments.filter((m) => m.kind === "mistake").map((m) => (beginner ? `move ${m.fen.split(" ")[5]}` : `${m.label}${m.mark}`));
-  if (bad.length) parts.push(`The game turned on ${listed(bad)}.`);
-  else parts.push(`No mistake of ${who ? `${who}’s` : "yours"} changed the game.`);
+  const opened = next > 0 ? stateOf(forSide(review.evals[next], lesson.side)) : undefined;
+  if (opened !== undefined) parts.push(`${who ?? "You"} came out of the opening ${STATES[opened]}.`);
+  const bad = moments.filter((m) => m.kind === "mistake");
+  if (bad.length) {
+    const worst = bad.reduce((a, b) => (b.winBefore - b.winAfter > a.winBefore - a.winAfter ? b : a));
+    const at = beginner ? `move ${worst.fen.split(" ")[5]}` : `${worst.label}${worst.mark}`;
+    const [a, b] = [stateOf(worst.winBefore), stateOf(worst.winAfter)];
+    const were = who ? `${who} was` : "You were";
+    const later = worst.ply - 1 > next; // the opening's own mistake has been told
+    if (a >= 3 && b < a) parts.push(`${were} ${STATES[a]} until ${at}. ${b <= 2 ? "That one move gave it away" : "That one move gave part of it back"}${worst.escaped ? ", but they missed it" : ""}.`);
+    else if (a === 2 && b < 2) parts.push(`${later && opened === 2 ? "It stayed level" : "The game was level"} until ${at}${worst.escaped ? ", and even that they missed" : ""}.`);
+    else if (a < 2) parts.push(`${were} already under pressure when ${at} made it worse.`);
+    else parts.push(`The game turned on ${at}.`);
+    if (lesson.result === "won" && b < 2) parts.push(`${who ?? "You"} still turned it round and won.`);
+  } else parts.push(`No mistake of ${who ? `${who}’s` : "yours"} changed the game.`);
   return parts.join(" ");
 }
 
@@ -155,8 +170,7 @@ export type TryVerdict = {
 
 /** "Qc2 works too.", or "Queen to c2 works too." for a player just starting. */
 export function worksToo(san: string, beginner = false) {
-  const said = beginner ? sanWords(san) : san;
-  return `${said.charAt(0).toUpperCase()}${said.slice(1)} works too.`;
+  return `${moveSaid(san, beginner)} works too.`;
 }
 
 /** How much of your winning chances a try may cost and still count as found (a "good" move or better). */

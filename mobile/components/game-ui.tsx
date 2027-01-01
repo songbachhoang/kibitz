@@ -1,11 +1,17 @@
+import { Bar } from '@/components/bar';
+import type { PieceCode } from '@/components/board/geometry';
+import { PieceTile } from '@/components/piece-tile';
+import { Panel, Raised } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
+import { pop } from '@/lib/motion';
 import { MOVE_COLOR, MOVE_GLYPH } from '@/lib/move-badge';
 import { useStreak } from '@/lib/streak';
 import { THEME } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { MoveReview } from '@lib/types';
 import * as Haptics from 'expo-haptics';
-import { Flame, Star } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Flame, Settings, Star } from 'lucide-react-native';
 import * as React from 'react';
 import { Platform, Pressable, View, type PressableProps } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
@@ -17,13 +23,13 @@ import Svg, { Circle } from 'react-native-svg';
 const night = THEME.dark;
 
 /** Big rounded title for a tab screen (tabs have no navigation bar), with actions on the right. */
-export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: React.ReactNode }) {
+/** The top of a tab: the title, then your streak and settings, always in the same places. */
+export function ScreenHeader({ title, extra, bare }: { title: string; extra?: React.ReactNode; bare?: boolean }) {
   const insets = useSafeAreaInsets();
   // On iOS the scroll view's automatic inset already clears the status bar; Android needs it here.
   return (
-    <View style={{ paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + 8 }} className="flex-row items-end justify-between gap-3 pb-3">
+    <View style={{ paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + 8 }} className="flex-row items-center justify-between gap-3 pb-3">
       <View className="flex-1 gap-0.5">
-        {subtitle ? <Text className="text-sm font-semibold text-muted-foreground">{subtitle}</Text> : null}
         <Text
           className="text-[34px] font-black leading-[40px] tracking-tight"
           accessibilityRole="header"
@@ -33,7 +39,15 @@ export function ScreenHeader({ title, subtitle, right }: { title: string; subtit
           {title}
         </Text>
       </View>
-      {right ? <View className="flex-row items-center gap-2 pb-1">{right}</View> : null}
+      {bare ? null : (
+        <View className="flex-row items-center gap-2">
+          {extra}
+          <StreakPill onPress={() => router.push('/you')} />
+          <IconButton onPress={() => router.push('/settings')} accessibilityLabel="Settings">
+            <Settings size={18} color={THEME.dark.foreground} />
+          </IconButton>
+        </View>
+      )}
     </View>
   );
 }
@@ -129,50 +143,65 @@ export function AccuracyRing({ value, size = 48, stroke = 5 }: { value: number; 
   );
 }
 
+/** Over the buttons at the foot of a screen: what scrolls under them fades out. */
+export const FADE = {
+  position: 'absolute',
+  left: 0,
+  right: 0,
+  top: -28,
+  height: 28,
+  experimental_backgroundImage: 'linear-gradient(to bottom, rgba(14,19,32,0), rgba(14,19,32,1))',
+} as const;
+
 /** Buttons kept at the bottom of the screen, clear of the home indicator. */
 export function Footer({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ paddingBottom: Math.max(insets.bottom, 12) }} className="flex-row gap-3 border-t border-border bg-background px-4 pt-3">
+    <View style={{ paddingBottom: Math.max(insets.bottom, 12) }} className="flex-row gap-3 bg-background px-4 pt-2">
+      <View pointerEvents="none" style={FADE} />
       {children}
     </View>
   );
 }
 
-/** Small uppercase heading over a group of cards. */
+/** Heading over a group of cards. */
 export function SectionTitle({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <Text className={cn('mt-2 text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground', className)}>{children}</Text>;
+  return (
+    <Text className={cn('mt-2 text-[19px] font-black leading-6 tracking-tight', className)} accessibilityRole="header">
+      {children}
+    </Text>
+  );
 }
 
-/** A colourful square tile with an icon, for menus of things to do. */
+/** A quiet line over a title: whose game, which set. */
+export function Eyebrow({ children, className, ...props }: React.ComponentProps<typeof Text>) {
+  return (
+    <Text className={cn('text-[13px] font-bold text-muted-foreground', className)} {...props}>
+      {children}
+    </Text>
+  );
+}
+
+/** A card with a piece on a coloured tile, for menus of things to do. */
 export function Tile({
   title,
   detail,
-  icon,
+  piece,
   color,
   onPress,
   badge,
 }: {
   title: string;
   detail?: string;
-  icon: React.ReactNode;
+  piece: PieceCode;
   color: string;
   onPress: () => void;
   badge?: string;
 }) {
   return (
-    <Pressable
-      onPress={() => {
-        Haptics.selectionAsync().catch(() => undefined);
-        onPress();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={[title, detail, badge].filter(Boolean).join(', ')}
-      className="flex-1 gap-3 rounded-2xl border-b-4 border-black/30 bg-card p-4 active:mt-[2px] active:border-b-2">
+    <Raised onPress={onPress} accessibilityLabel={[title, detail, badge].filter(Boolean).join(', ')} className="flex-1 gap-2.5 rounded-2xl bg-card p-3.5">
       <View className="flex-row items-start justify-between">
-        <View style={{ backgroundColor: color }} className="size-11 items-center justify-center rounded-xl">
-          {icon}
-        </View>
+        <PieceTile piece={piece} color={color} size={48} />
         {badge ? (
           <View className="rounded-full bg-gold px-2 py-0.5">
             <Text className="text-xs font-black text-[#2b1d00]">{badge}</Text>
@@ -189,7 +218,7 @@ export function Tile({
           </Text>
         ) : null}
       </View>
-    </Pressable>
+    </Raised>
   );
 }
 
@@ -233,9 +262,7 @@ export function LevelRow({
             {done}/{total}
           </Text>
         </View>
-        <View className="h-2 overflow-hidden rounded-full bg-secondary">
-          <View style={{ width: `${Math.min(100, (done / total) * 100)}%`, backgroundColor: complete ? night.gold : color }} className="h-full rounded-full" />
-        </View>
+        <Bar value={done / total} color={complete ? night.gold : color} />
       </View>
     </Pressable>
   );
@@ -250,11 +277,7 @@ export function AccuracyBars({ values }: { values: number[] }) {
         v == null ? (
           <View key={i} className="h-2 flex-1 rounded-md bg-secondary" />
         ) : (
-          <View
-            key={i}
-            style={{ height: `${Math.max(10, ((v - 20) / 80) * 100)}%`, backgroundColor: accuracyColor(v) }}
-            className="flex-1 rounded-md"
-          />
+          <View key={i} style={{ height: `${Math.max(10, ((v - 20) / 80) * 100)}%`, backgroundColor: accuracyColor(v) }} className="flex-1 rounded-md" />
         )
       )}
     </View>
@@ -266,29 +289,29 @@ export const LEVEL_COLORS = ['#2ed17a', '#5b8cff', '#ff8a3d', '#8b5cf6', '#2dd4b
 
 /** How a puzzle went, as a banner that pops in: gold for first try, green when found, plain when shown. */
 export function ResultBanner({ grade, title, children }: { grade: 'first-try' | 'solved' | 'revealed'; title?: string; children?: React.ReactNode }) {
-  const look = {
-    'first-try': { bg: 'bg-gold/15 border-gold-lip', text: 'text-gold', title: 'First try!', icon: '★' },
-    solved: { bg: 'bg-primary/15 border-primary-lip', text: 'text-primary', title: 'Found it', icon: '✓' },
-    revealed: { bg: 'bg-secondary border-black/30', text: 'text-foreground', title: 'Here’s the answer', icon: '→' },
-  }[grade];
+  const look = (
+    {
+      'first-try': { tone: 'gold', text: 'text-gold', title: 'First try!', icon: '★' },
+      solved: { tone: 'primary', text: 'text-primary', title: 'Found it', icon: '✓' },
+      revealed: { tone: 'card', text: 'text-foreground', title: 'Here’s the answer', icon: '→' },
+    } as const
+  )[grade];
   return (
-    <Animated.View entering={ZoomIn.springify().damping(14)} className={cn('flex-row items-center gap-3 rounded-2xl border-b-4 px-4 py-3', look.bg)}>
-      <Text className={cn('text-2xl font-black', look.text)}>{look.icon}</Text>
-      <View className="flex-1 gap-0.5">
-        <Text className={cn('text-lg font-black', look.text)}>{title ?? look.title}</Text>
-        {children}
-      </View>
+    <Animated.View entering={pop()}>
+      <Panel tone={look.tone} className="flex-row items-center gap-3 rounded-2xl px-4 py-3">
+        <Text className={cn('text-2xl font-black', look.text)}>{look.icon}</Text>
+        <View className="flex-1 gap-0.5">
+          <Text className={cn('text-lg font-black', look.text)}>{title ?? look.title}</Text>
+          {children}
+        </View>
+      </Panel>
     </Animated.View>
   );
 }
 
 /** A thick progress bar for a run of puzzles or steps. */
 export function RunBar({ done, total }: { done: number; total: number }) {
-  return (
-    <View className="h-3 overflow-hidden rounded-full bg-secondary" accessibilityLabel={`${done} of ${total} done`}>
-      <View style={{ width: `${total ? Math.min(100, (done / total) * 100) : 0}%` }} className="h-full rounded-full bg-primary" />
-    </View>
-  );
+  return <Bar value={total ? done / total : 0} height={12} label={`${done} of ${total} done`} />;
 }
 
 /** A small pill for how a puzzle went, in the grade's colour. */

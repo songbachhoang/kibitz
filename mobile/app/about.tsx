@@ -52,7 +52,7 @@ export default function AboutScreen() {
           </Pressable>
         </Card>
         <View className="gap-2">
-          <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Built with</Text>
+          <Text className="text-[19px] font-black leading-6 tracking-tight">Built with</Text>
           <Card className="gap-0 py-1">
             {CREDITS.map((c, i) => (
               <Pressable

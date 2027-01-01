@@ -42,13 +42,19 @@ export default function PlayBotScreen() {
                 i > 0 && 'border-t border-border',
                 b.id === bot.id && 'bg-primary/10'
               )}>
-              <BotTile bot={b} />
-              <View className="flex-1">
-                <Text className="font-extrabold">
-                  {b.who}
-                  {b.id === suggested.id ? <Text className="text-sm font-bold text-primary"> · your level</Text> : null}
+              <BotTile bot={b} size={60} />
+              <View className="flex-1 gap-0.5">
+                <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+                  <Text className="text-[17px] font-black">{b.name}</Text>
+                  {b.id === suggested.id ? (
+                    <View className="rounded-full bg-primary/20 px-2 py-0.5">
+                      <Text className="text-xs font-extrabold text-primary">Your level</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Text className="text-[13px] leading-[18px] text-muted-foreground">
+                  {b.who}. {b.plays}
                 </Text>
-                <Text className="text-sm text-muted-foreground">{b.plays}</Text>
               </View>
               {b.id === bot.id && <Icon as={Check} size={22} strokeWidth={3} className="text-primary" />}
             </Pressable>

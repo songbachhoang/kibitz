@@ -448,9 +448,9 @@ export const keyFen = (e: Endgame) => e.key.fen ?? e.start;
 export function goalText(e: Endgame) {
   const side = userSide(e) === "w" ? "White" : "Black";
   if (e.goal === "hold") {
-    return `You play ${side}. Hold the draw: reach a drawn result, or last ${HOLD_MOVES} moves with Stockfish still seeing a draw.`;
+    return `You play ${side}. Get a draw, or keep it level for ${HOLD_MOVES} moves.`;
   }
-  if (e.win === "mate") return `You play ${side}. Win: give checkmate before the fifty-move rule.`;
+  if (e.win === "mate") return `You play ${side}. Give checkmate within 50 moves.`;
   const haveQueen = material(e.start)[userSide(e)].includes("q");
   return `You play ${side}. Win: ${haveQueen ? "win their last pawn" : "queen a pawn"} with the win still on the board.`;
 }

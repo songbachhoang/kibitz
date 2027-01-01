@@ -1,3 +1,4 @@
+import { setSoundOn, useSoundOn } from '@/lib/sound';
 import { BackupSection } from '@/components/backup';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,9 +13,9 @@ import { pickLevel, useLevelInfo } from '@/lib/level';
 import { getDeck } from '@/lib/store';
 import { SITE_NAME } from '@lib/importers';
 import { LEVELS } from '@lib/levels';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as React from 'react';
-import { Linking, ScrollView, Switch, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Switch, View } from 'react-native';
 
 // Your level, usernames, notifications, backup and the development screen. Shown as a sheet over the home screen.
 export default function SettingsScreen() {
@@ -38,6 +39,8 @@ export default function SettingsScreen() {
     }
   }
 
+  const sound = useSoundOn();
+
   async function setNewGames(on: boolean) {
     if (on && (await permissionBlocked())) return Linking.openSettings();
     updateAccount({ newGames: on });
@@ -47,13 +50,22 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView contentContainerClassName="gap-6 p-4 pb-12" keyboardShouldPersistTaps="handled">
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" className="px-2">
+              <Text className="text-[17px] font-extrabold text-primary">Done</Text>
+            </Pressable>
+          ),
+        }}
+      />
       <View className="gap-3">
-        <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your level</Text>
+        <Text className="text-[19px] font-black leading-6 tracking-tight">Your level</Text>
         <LevelSegment value={level} onChange={(l) => pickLevel(l, rated)} />
         <Text className="text-sm text-muted-foreground">
           {rated
             ? picked
-              ? `You picked this. Your ${SITE_NAME[rated.site]} rating (${rated.rating}) says ${LEVELS[rated.level].name}: tap it to follow your rating again.`
+              ? `You chose this level. Your ${SITE_NAME[rated.site]} rating (${rated.rating}) fits ${LEVELS[rated.level].name}: tap it to follow your rating.`
               : `Set from your ${SITE_NAME[rated.site]} rating (${rated.rating}), and it moves as you do.`
             : hasUsername(account)
               ? 'Your rating sets this once you have a rated game.'
@@ -63,13 +75,25 @@ export default function SettingsScreen() {
       </View>
 
       <View className="gap-3">
-        <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Your accounts</Text>
+        <Text className="text-[19px] font-black leading-6 tracking-tight">Your accounts</Text>
         {/* A fresh form when a restored backup changes the names. */}
-        <UsernameForm key={`${account.chesscom} ${account.lichess}`} submitLabel="Save" onSaved={() => router.back()} />
+        <UsernameForm key={`${account.chesscom} ${account.lichess}`} submitLabel="Save" quiet onSaved={() => router.back()} />
       </View>
 
       <View className="gap-3">
-        <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">Notifications</Text>
+        <Text className="text-[19px] font-black leading-6 tracking-tight">Board</Text>
+        <Card className="gap-0 py-0">
+          <Row
+            title="Sounds"
+            detail="Moves, captures and answers. They stay quiet when your phone is on silent."
+            value={sound}
+            onChange={async (v) => setSoundOn(v)}
+          />
+        </Card>
+      </View>
+
+      <View className="gap-3">
+        <Text className="text-[19px] font-black leading-6 tracking-tight">Notifications</Text>
         <Card className="gap-0 py-0">
           <Row
             title="Reminders"
@@ -93,7 +117,7 @@ export default function SettingsScreen() {
       <BackupSection />
 
       <View className="gap-2">
-        <Text className="text-[13px] font-extrabold uppercase tracking-widest text-muted-foreground">On this phone</Text>
+        <Text className="text-[19px] font-black leading-6 tracking-tight">On this phone</Text>
         <Text className="text-sm text-muted-foreground">
           {cached.toLocaleString()} positions cached, so games you've reviewed before come back instantly. Nothing is sent anywhere.
         </Text>

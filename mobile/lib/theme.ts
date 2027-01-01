@@ -36,8 +36,8 @@ export const TONE: Record<Tone, string> = {
 /** SF Pro Rounded on iOS; Android keeps its system font. */
 export const ROUNDED = Platform.OS === 'ios' ? 'ui-rounded' : undefined;
 
-/** Board squares: night blue, matching the palette. */
-export const BOARD_COLORS = { white: '#c9d4ea', black: '#5d74a3', lastMoveHighlight: 'rgba(255, 200, 61, 0.5)', checkmateHighlight: '#ff4d57' };
+/** Board squares: the app icon's. */
+export const BOARD_COLORS = { white: '#dfe6f3', black: '#7b93bb', lastMoveHighlight: 'rgba(255, 200, 61, 0.5)', checkmateHighlight: '#ff4d57' };
 
 const nav: Theme = {
   ...DarkTheme,

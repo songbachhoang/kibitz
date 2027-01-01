@@ -8,6 +8,27 @@ Product plan with mock-ups: https://claude.ai/artifact/9pjGpCzKEBooqV7WKsQfjU
 Native app plan, screens and style sample: https://claude.ai/artifact/4t523hxetx8Ypqs288cR66
 Review redesign plan, before/after notes and wireframes: https://claude.ai/artifact/6qrnPccmZa2XtXHzwgjjH1
 
+## 2026-12-31: the polish pass (Bach: "at the level where someone who does this for a living would be impressed"; merged 2026-12-31: #53)
+
+Every screen rebuilt or redrawn on one set of parts, then looked at frame by frame on the iPhone simulator, criticised by
+a fresh pair of eyes, and gone over again. References: Chess.com's review, Duolingo Chess.
+
+- [x] **Our own board** (`mobile/components/board/`), instead of the library: own chess set (`scripts/make-pieces.mjs`), pieces
+      that lift under the finger, slide, tip over at mate; ticks and crosses on the square; arrows step aside while you hold a piece
+- [x] **Sounds** made for it (`scripts/make-sounds.mjs`), played by a small native module (`modules/board-sounds`); they follow the
+      silent switch and can be turned off in Settings
+- [x] **One stage** for everything you solve (`components/stage.tsx`): board edge to edge and always in the same place, the coach
+      says the idea, the hint and what was wrong, the answer slides up with the way on under your thumb
+- [x] Buttons and cards you press down; bars that move; one control for picking one of a few (`components/segmented.tsx`)
+- [x] Review: the story of the game names the move that decided it, a graph you can tap, your own move shown as a red arrow
+- [x] Bot games on the same stage: faces, captured pieces, who's ahead, the bot speaks
+- [x] Beginners read moves in words everywhere it matters, and get four first openings instead of six
+- [x] Lists show the real position of every lesson, trap, ending and game
+- [x] Release build played through before upload: found and fixed the board jumping back to the start after an opening from memory
+- [x] 1.0.3 (build 32) uploaded to TestFlight 2026-12-31. Not submitted to the App Store: that waits for Bach's yes
+- [ ] Not checked: the sounds by ear, haptics on a real phone, small phones, the new look on Android (its sound module compiles)
+- [ ] Still weak: VoiceOver reads the board as one picture, so it can't be played without seeing it
+
 ## 2026-12-23: play a bot, both sides, Chess960 (approved by Bach, "Build it", with the green options; merged 2026-12-23: #30, #31, #32)
 
 Plan with wireframes and three decisions: https://claude.ai/artifact/WVTPyhzYzc45oQC1gaVfM2
@@ -338,7 +359,7 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
       sure two-bishop win at +2.3. The next endgame suggested follows your level. PR #40, merged;
       TestFlight build 23 uploaded the same day
 - [x] App Store 1.0.1 (build 22): lesson stars, Lichess accuracy, 40 traps. Submitted 2026-12-26, **live 2026-12-27**.
-- [ ] App Store 1.0.2 (build 31): everything merged since build 22 (PRs #40 to #52). **Submitted for review 2026-12-27**, goes live by itself once approved. The next upload is build 32, and 1.0.3 once this one is approved.
+- [x] App Store 1.0.2 (build 31): everything merged since build 22 (PRs #40 to #52). Submitted 2026-12-27, **live 2026-12-28**. The next one is 1.0.3 (build 32, the polish pass).
 - [x] LiveSoft apps page links to the App Store (live 2026-12-26, ontariostartupstudio/livesoftca#76)
       Apple may ask for a screen recording from a real iPhone, as for other new apps on this account: only Bach can record it.
 - [ ] Waiting on Bach: `matewise.app` was registered on 2026-12-23, not needed now that links use LiveSoft; wider trademark
@@ -696,7 +717,7 @@ Monthly report and weekly plan; iOS/Android app with a share extension.
 
 Status 2026-12-27: Your openings and items 1 to 7 are merged (PRs #45 to #52). `main` is the same code as TestFlight
 build 30 (1.0.1). They go out in
-1.0.2 (build 31, with Apple since 2026-12-27). Checked in the iPhone simulator and on the
+1.0.2 (build 31, live since 2026-12-28). Checked in the iPhone simulator and on the
 Android 14 emulator; not yet on a real phone.
 
 What the market says, from eight pages (App Store listings and reviews, review write-ups; few reviews each, so a hint

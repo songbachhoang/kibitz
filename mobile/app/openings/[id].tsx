@@ -1,4 +1,5 @@
 import { Footer, SectionTitle } from '@/components/game-ui';
+import { Row, Section } from '@/components/list';
 import { PlanList } from '@/components/plan-list';
 import { StaticBoard } from '@/components/static-board';
 import { Button } from '@/components/ui/button';
@@ -7,8 +8,10 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useLevel } from '@/lib/level';
 import { useLessonView, useYourOpening, type StepView } from '@/lib/opening-progress';
+import { trapPosition } from '@/lib/positions';
 import { cn } from '@/lib/utils';
 import { learnLine, replyShares, type Score, type YourOpening } from '@lib/opening-lesson';
+import { sanWords } from '@lib/levels';
 import { getOpeningLesson, type OpeningLesson } from '@lib/opening-lessons';
 import { getOpening, numbered } from '@lib/opening-plans';
 import { linesFor, moveLabel } from '@lib/opening-trainer';
@@ -50,6 +53,7 @@ export default function OpeningScreen() {
 
   const row = (s: StepView, first: boolean) => (
     <StepRow
+      beginner={beginner}
       key={s.key}
       step={s}
       first={first}
@@ -114,24 +118,21 @@ export default function OpeningScreen() {
           </Button>
         )}
         {!!o.structures?.length && (
-          <View className="gap-2">
-            <SectionTitle>Structures it often leads to</SectionTitle>
-            {o.structures.map((s) => (
-              <Button key={s} variant="outline" onPress={() => router.push(`/structures/${s}`)}>
-                <Text>{getStructure(s)?.name}</Text>
-              </Button>
-            ))}
-          </View>
+          <Section title="Structures it often leads to">
+            {o.structures.map((id, i) => {
+              const s = getStructure(id);
+              return (
+                s && <Row key={id} first={i === 0} position={s.example} title={s.name} body={s.summary} onPress={() => router.push(`/structures/${id}`)} />
+              );
+            })}
+          </Section>
         )}
         {traps.length > 0 && (
-          <View className="gap-2">
-            <SectionTitle>Traps in this opening</SectionTitle>
-            {traps.map((t) => (
-              <Button key={t.id} variant="outline" onPress={() => router.push(`/traps/${t.id}`)}>
-                <Text>{t.name}</Text>
-              </Button>
+          <Section title="Traps in this opening">
+            {traps.map((t, i) => (
+              <Row key={t.id} first={i === 0} position={trapPosition(t)} title={t.name} onPress={() => router.push(`/traps/${t.id}`)} />
             ))}
-          </View>
+          </Section>
         )}
       </ScrollView>
       <Footer>
@@ -153,7 +154,23 @@ function shareOf(lesson: OpeningLesson, s: StepView, shares: Record<string, numb
   return n ? `${n}%` : undefined;
 }
 
-function StepRow({ step, first, current, aside, onPress }: { step: StepView; first: boolean; current: boolean; aside?: string; onPress: () => void }) {
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function StepRow({
+  step,
+  beginner,
+  first,
+  current,
+  aside,
+  onPress,
+}: {
+  step: StepView;
+  beginner: boolean;
+  first: boolean;
+  current: boolean;
+  aside?: string;
+  onPress: () => void;
+}) {
   return (
     <Pressable
       onPress={() => {
@@ -172,10 +189,18 @@ function StepRow({ step, first, current, aside, onPress }: { step: StepView; fir
         ) : null}
       </View>
       <View className="flex-1">
-        <Text className="font-extrabold">{step.title}</Text>
-        <Text className="text-sm text-muted-foreground">{step.detail}</Text>
+        <Text className="font-extrabold">{beginner && step.branch ? step.branch.name : step.title}</Text>
+        <Text className="text-sm text-muted-foreground">
+          {beginner && step.branch ? `${capital(sanWords(step.branch.moves[0][0]))}. ` : ''}
+          {step.detail}
+        </Text>
       </View>
-      {aside && <Text className="font-extrabold tabular-nums text-gold">{aside}</Text>}
+      {aside && (
+        <View className="items-end">
+          <Text className="font-extrabold tabular-nums">{aside}</Text>
+          <Text className="text-[12px] text-muted-foreground">of games</Text>
+        </View>
+      )}
       <Icon as={ChevronRight} size={20} className="text-muted-foreground" />
     </Pressable>
   );

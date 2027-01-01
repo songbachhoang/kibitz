@@ -1,42 +1,43 @@
 import { TextClassContext } from '@/components/ui/text';
+import { Raised, type Lip } from '@/components/ui/raised';
 import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
-import * as Haptics from 'expo-haptics';
-import { Platform, Pressable, type GestureResponderEvent } from 'react-native';
+import { Platform, Pressable, type PressableProps, type View } from 'react-native';
 
-// Chunky, game-style buttons: a darker lip under the face that sinks when pressed (the lip shrinks
-// and the face moves down by the same amount, so nothing below shifts), and a light haptic tap.
-const LIP = 'border-b-4 active:mt-[2px] active:border-b-2';
-
-const buttonVariants = cva('group shrink-0 flex-row items-center justify-center gap-2 rounded-xl', {
+// Chunky keys: see raised.tsx. Text-only buttons (ghost, link) stay flat.
+const buttonVariants = cva('group shrink-0 flex-row items-center justify-center gap-2 rounded-2xl', {
   variants: {
     variant: {
-      default: cn('bg-primary border-primary-lip', LIP),
-      destructive: cn('bg-destructive border-red-800', LIP),
-      outline: cn('bg-card border-2 border-border active:bg-accent'),
-      secondary: cn('bg-secondary border-secondary-lip', LIP),
-      gold: cn('bg-gold border-gold-lip', LIP),
+      default: 'bg-primary',
+      destructive: 'bg-destructive',
+      outline: 'border-2 border-border bg-card',
+      secondary: 'bg-secondary',
+      gold: 'bg-gold',
       ghost: 'active:bg-accent',
       link: '',
     },
     size: {
-      default: 'h-[52px] px-5',
-      sm: 'h-10 gap-1.5 rounded-lg px-3',
+      default: 'h-[50px] px-5',
+      sm: 'h-9 gap-1.5 rounded-xl px-3.5',
       lg: 'h-14 px-6',
-      icon: 'h-12 w-12',
+      icon: 'size-12',
     },
   },
-  compoundVariants: [
-    // Small buttons get a smaller lip.
-    { size: 'sm', variant: ['default', 'secondary', 'destructive', 'gold'], className: 'border-b-[3px] active:border-b active:mt-[2px]' },
-  ],
   defaultVariants: {
     variant: 'default',
     size: 'default',
   },
 });
 
-const buttonTextVariants = cva(cn('text-foreground text-base font-bold', Platform.select({ web: 'pointer-events-none' })), {
+const LIPS: Partial<Record<NonNullable<ButtonProps['variant']>, Lip>> = {
+  default: 'primary',
+  destructive: 'destructive',
+  outline: 'outline',
+  secondary: 'secondary',
+  gold: 'gold',
+};
+
+const buttonTextVariants = cva(cn('text-foreground text-base font-extrabold', Platform.select({ web: 'pointer-events-none' })), {
   variants: {
     variant: {
       default: 'text-primary-foreground',
@@ -60,23 +61,20 @@ const buttonTextVariants = cva(cn('text-foreground text-base font-bold', Platfor
   },
 });
 
-type ButtonProps = React.ComponentProps<typeof Pressable> & React.RefAttributes<typeof Pressable> & VariantProps<typeof buttonVariants>;
+type ButtonProps = PressableProps & React.RefAttributes<View> & { className?: string } & VariantProps<typeof buttonVariants>;
 
-function Button({ className, variant, size, onPressIn, ...props }: ButtonProps) {
-  const pressIn = (e: GestureResponderEvent) => {
-    if (variant !== 'link' && variant !== 'ghost') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-    onPressIn?.(e);
-  };
+function Button({ className, variant, size, ...props }: ButtonProps) {
+  // A button that can't be pressed yet is grey, not a washed-out version of itself.
+  const shown = props.disabled && (variant ?? 'default') !== 'ghost' && variant !== 'link' ? 'secondary' : (variant ?? 'default');
+  const lip = LIPS[shown];
+  const look = cn(buttonVariants({ variant: shown, size }), className);
   return (
-    <TextClassContext.Provider value={buttonTextVariants({ variant, size })}>
-      <Pressable
-        className={cn(props.disabled && 'opacity-50', buttonVariants({ variant, size }), className)}
-        role="button"
-        onPressIn={pressIn}
-        {...props}
-        // Never undefined: Android goes on calling a button disabled once it has been.
-        disabled={!!props.disabled}
-      />
+    <TextClassContext.Provider value={cn(buttonTextVariants({ variant: shown, size }), props.disabled && 'text-muted-foreground')}>
+      {lip ? (
+        <Raised lip={lip} depth={size === 'sm' ? 3 : 4} feel="click" className={look} {...props} />
+      ) : (
+        <Pressable role="button" className={cn(props.disabled && 'opacity-50', look)} {...props} disabled={!!props.disabled} />
+      )}
     </TextClassContext.Provider>
   );
 }

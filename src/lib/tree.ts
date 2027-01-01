@@ -345,7 +345,7 @@ export function toSaved(b: Board, now: number): GameMeta {
     result,
     endTime: now,
     ...(is960(b.tree.start) ? { variant: "chess960" as const } : { opening: openingAt(b.tree, lineEnd(b.tree, [])) }),
-    from: b.game && !madeHere(b.game) ? `From ${b.game.white} vs ${b.game.black}` : "Both sides",
+    from: b.game && !madeHere(b.game) ? `From ${b.game.white} vs ${b.game.black}` : "Free board",
   };
 }
 

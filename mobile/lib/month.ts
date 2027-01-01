@@ -1,3 +1,4 @@
+import { useStore } from '@/lib/use-store';
 import { getAccount, getReview, hasUsername, listGames, SITES, useAccount, useMyGames, type MyGame } from '@/lib/my-games';
 import { useLevel } from '@/lib/level';
 import { getDays } from '@/lib/streak';
@@ -186,7 +187,7 @@ export function useMonth(month: Month, wanted = true): MonthState {
   const beginner = level === 'beginner';
   const games = useMyGames();
   const account = useAccount();
-  const saved = React.useSyncExternalStore(subscribe, () => read(month));
+  const saved = useStore(subscribe, () => read(month));
   const [error, setError] = React.useState<string>();
   const [run, setRun] = React.useState(0);
   const from = React.useMemo(() => madeFrom(games, month, beginner), [games, month, beginner, account]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -212,7 +213,7 @@ export function useMonth(month: Month, wanted = true): MonthState {
 export const useLastMonth = (now: number) => {
   const month = addMonths(monthOf(now), -1);
   const account = useAccount();
-  const saved = React.useSyncExternalStore(subscribe, () => read(month));
+  const saved = useStore(subscribe, () => read(month));
   return saved?.names === namesOf(account) ? saved.view : undefined;
 };
 
@@ -235,7 +236,7 @@ export function markSeen(month: Month) {
   Storage.setItemSync(SEEN, JSON.stringify(seen));
   changed();
 }
-export const useSeen = () => React.useSyncExternalStore(subscribe, getSeen);
+export const useSeen = () => useStore(subscribe, getSeen);
 
 /** The last month's report for Home: in the first week of a month, until you've opened it. */
 export function useMonthCard(now: number): MonthView | undefined {

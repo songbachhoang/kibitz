@@ -1,6 +1,7 @@
 import { Row, Section } from '@/components/list';
 import { Text } from '@/components/ui/text';
 import { startPlay, usePlayPrefs } from '@/lib/play';
+import { openingPosition } from '@/lib/positions';
 import { useOpeningProgress } from '@/lib/store';
 import { learnLine } from '@lib/opening-lesson';
 import { getOpeningLesson } from '@lib/opening-lessons';
@@ -21,8 +22,9 @@ export default function PlayOpeningsScreen() {
       <Row
         key={o.id}
         first={i === 0}
+        position={openingPosition(o.id)}
         title={o.name}
-        aside={lesson.side === 'b' ? 'Black' : 'White'}
+        aside={`You play ${lesson.side === 'b' ? 'Black' : 'White'}`}
         body={numbered(lesson.learn.map(([san]) => san).join(' '))}
         onPress={() =>
           startPlay({

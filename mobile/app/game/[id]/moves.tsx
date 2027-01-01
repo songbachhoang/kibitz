@@ -1,3 +1,4 @@
+import { PIECE_IMAGE } from '@/components/board/pieces';
 import { EvalBar, forBottom } from '@/components/eval-bar';
 import { MoveIcon } from '@/components/game-ui';
 import { ScenarioButton, ScenarioCard, useScene } from '@/components/scenario';
@@ -12,7 +13,7 @@ import { BOARD_COLORS } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { CLASS_LABEL } from '@lib/analysis';
 import { sanWords } from '@lib/levels';
-import { namesMove } from '@lib/moments';
+import { namesMove, stateOf } from '@lib/moments';
 import { parseGame, pliesBefore } from '@lib/pgn';
 import { habitFor, plainFor, plainText } from '@lib/plain';
 import { inWords, scenarios, type Scenario } from '@lib/scenarios';
@@ -21,14 +22,15 @@ import * as Haptics from 'expo-haptics';
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, GitBranch, Zap } from 'lucide-react-native';
 import * as React from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Chessboard, { type ChessboardRef } from '@/components/chess-board';
 
 // Every move of a reviewed game on the board: its label, the note, and the lines behind the flagged
 // ones to play out. The review itself opens on its moments (index.tsx); this is the rest of the game.
 
 const FLAGGED: MoveClass[] = ['inaccuracy', 'mistake', 'blunder'];
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+/** Who's better, by White's chances (stateOf). */
+const STANDING = ['Black is winning', 'Black is better', 'About level', 'White is better', 'White is winning'];
 
 export default function MovesScreen() {
   const { id, ply } = useLocalSearchParams<{ id: string; ply?: string }>();
@@ -63,6 +65,7 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
   const total = parsed.moves.length;
   const before = pliesBefore(parsed.fens[0]); // a game started from a lesson's position keeps its move numbers
   // Slips: your inaccuracies, mistakes and blunders (both sides' when it isn't your game).
+  const standing = stateOf(forBottom(review.evals[ply], 'w'));
   const slips = review.moves.filter((m) => FLAGGED.includes(m.cls) && (!side || m.color === side)).map((m) => m.ply);
   const nextSlip = slips.find((p) => p > ply) ?? slips[0];
   const go = (p: number) => {
@@ -72,7 +75,10 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
     setPly(to);
   };
   const lines = mr ? scenarios(review, mr, side).map((l) => (beginner ? inWords(l, !side || mr.color === side) : l)) : [];
-  const plain = React.useMemo(() => (beginner ? plainFor(review, ply, !side || review.moves[ply - 1]?.color === side) : undefined), [beginner, review, ply, side]);
+  const plain = React.useMemo(
+    () => (beginner ? plainFor(review, ply, !side || review.moves[ply - 1]?.color === side) : undefined),
+    [beginner, review, ply, side]
+  );
   // While a scenario is on the board, the arrows step through it instead of the game.
   const step = (d: number) => {
     if (!scene) return go(ply + d);
@@ -87,7 +93,7 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
       <ScrollView ref={scroll} contentContainerClassName="gap-3 px-4 pb-12 pt-1" contentInsetAdjustmentBehavior="automatic">
         <PlayerBar name={name(top)} you={false} color={top} accuracy={review.accuracy[top]} />
         <View className="flex-row gap-2">
-          <EvalBar height={boardSize} share={forBottom(review.evals[ply], bottom)} />
+          <EvalBar height={boardSize} share={forBottom(review.evals[ply], bottom)} bottom={bottom} />
           <View className="overflow-hidden rounded-[6px]">
             <Chessboard
               ref={board}
@@ -114,24 +120,22 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
           <Button variant="secondary" className="flex-1" onPress={() => step(1)} accessibilityLabel="Next move">
             <Icon as={ChevronRight} size={26} className="text-foreground" />
           </Button>
-          {slips.length > 0 && nextSlip !== undefined ? (
-            <Button variant="gold" size="icon" onPress={() => go(nextSlip)} accessibilityLabel="Next slip">
-              <Icon as={Zap} size={22} className="text-[#2b1d00]" />
-            </Button>
-          ) : (
-            <Button variant="secondary" size="icon" onPress={() => go(total)} accessibilityLabel="End">
-              <Icon as={ChevronsRight} size={22} className="text-foreground" />
-            </Button>
-          )}
+          <Button variant="secondary" size="icon" onPress={() => go(total)} accessibilityLabel="End">
+            <Icon as={ChevronsRight} size={22} className="text-foreground" />
+          </Button>
         </View>
         <Text className="text-center text-xs font-semibold tabular-nums text-muted-foreground">
           {scene
             ? `Line · move ${scene.step} of ${scene.s.moves.length}`
-            : ply === 0
-              ? 'Start position'
-              : `Move ${Math.ceil((before + ply) / 2)} · ${ply} of ${total}`}
-          {!scene && slips.length ? ` · ${plural(slips.length, 'slip')}` : ''}
+            : `${ply === 0 ? 'Start position' : `Move ${Math.ceil((before + ply) / 2)} of ${Math.ceil((before + total) / 2)}`} · ${STANDING[standing]}`}
         </Text>
+
+        {nextSlip !== undefined && !scene && (
+          <Button variant="secondary" onPress={() => go(nextSlip)}>
+            <Icon as={Zap} size={19} className="text-gold" fill="#ffc83d" />
+            <Text>{slips.length === 1 ? 'Go to the mistake' : nextSlip > ply ? 'Next mistake' : 'Back to the first mistake'}</Text>
+          </Button>
+        )}
 
         {mr && (
           <Card className="gap-2 px-4 py-4" style={{ borderLeftWidth: 4, borderLeftColor: MOVE_COLOR[mr.cls] }}>
@@ -201,16 +205,16 @@ function Moves({ game, review, start }: { game: MyGame; review: Review; start: n
 function PlayerBar({ name, you, color, accuracy }: { name: string; you: boolean; color: Side; accuracy?: number | null }) {
   return (
     <View className="flex-row items-center gap-2.5">
-      <View className={cn('size-8 items-center justify-center rounded-lg', color === 'w' ? 'bg-[#e8edf7]' : 'bg-[#0b1020] border border-border')}>
-        <Text className={cn('text-xs font-black', color === 'w' ? 'text-[#0b1020]' : 'text-foreground')}>{color === 'w' ? 'W' : 'B'}</Text>
+      <View style={{ backgroundColor: color === 'w' ? BOARD_COLORS.black : BOARD_COLORS.white }} className="size-8 items-center justify-center rounded-[10px]">
+        <Image source={PIECE_IMAGE[`${color}k`]} style={{ width: 27, height: 27 }} fadeDuration={0} />
       </View>
       <Text className="flex-1 font-extrabold" numberOfLines={1}>
         {you && name !== 'You' ? `You · ${name}` : name}
       </Text>
       {accuracy != null && (
-        <View className="rounded-full bg-secondary px-2.5 py-1">
-          <Text className="text-xs font-black tabular-nums">{accuracy}%</Text>
-        </View>
+        <Text className="text-[13px] font-bold tabular-nums text-muted-foreground">
+          Accuracy <Text className="text-[15px] font-black">{accuracy}</Text>
+        </Text>
       )}
     </View>
   );

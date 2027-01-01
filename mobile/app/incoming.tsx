@@ -69,7 +69,12 @@ function Incoming() {
       if (arrived) open(arrived);
       else setStep({ at: 'who', ref: got.ref, tried: names });
     } catch (e) {
-      if (live.current) setStep({ at: 'failed', message: e instanceof Error ? e.message : 'That couldn’t be opened.', again: !(e instanceof ImportError && e.status < 429) && asked });
+      if (live.current)
+        setStep({
+          at: 'failed',
+          message: e instanceof Error ? e.message : 'That couldn’t be opened.',
+          again: !(e instanceof ImportError && e.status < 429) && asked,
+        });
     }
   }, [text, open]);
 
@@ -96,7 +101,7 @@ function Incoming() {
       )}
       {step.at === 'position' && (
         <>
-          <Text className="text-center text-muted-foreground">Both sides has moves you haven’t saved. This position takes their place.</Text>
+          <Text className="text-center text-muted-foreground">The free board has moves you haven’t saved. This position takes their place.</Text>
           <Button onPress={() => router.replace({ pathname: '/board', params: { fen: step.fen } })}>
             <Text>Open the position</Text>
           </Button>
