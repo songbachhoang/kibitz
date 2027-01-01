@@ -27,6 +27,7 @@ neighbours is a jump you see.
       and the buttons come back after it
 - [x] Drill: the list under the board glides when the coach says more or less, and keeps its place under the answer
 - [x] Traps: the clip lies over the puzzle and fades away from it
+- [x] New App Store pictures with the new look (`docs/app-store/`); they go up with 1.0.4
 - [ ] Not checked: on a real phone, on Android, with Reduce Motion on; the end of a basics lesson and of a review run (same
       parts as the workout's end, which was filmed)
 
