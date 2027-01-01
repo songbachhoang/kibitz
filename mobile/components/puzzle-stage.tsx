@@ -25,7 +25,6 @@ function told(steps: Step[], beginner: boolean) {
 
 /** One puzzle on the stage: what's asked, its board, hint, answer and skip, then how it went. Key it by puzzle id. */
 export function PuzzleStage({
-  still,
   eyebrow,
   title,
   ask,
@@ -34,7 +33,6 @@ export function PuzzleStage({
   below,
   ...solving
 }: Omit<Solving, 'size'> & {
-  still?: boolean;
   eyebrow?: string;
   title: string;
   /** What the coach says before you try. */
@@ -49,7 +47,6 @@ export function PuzzleStage({
   const answer = React.useMemo(() => (solving.outcome ? told(p.steps, beginner) : undefined), [solving.outcome, p.steps, beginner]);
   return (
     <StageBody
-      still={still}
       prompt={
         answer ? (
           <Prompt

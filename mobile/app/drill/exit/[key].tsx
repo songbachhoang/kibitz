@@ -44,7 +44,6 @@ export default function ExitDrillScreen() {
     <Stage done={index + (outcome ? 1 : 0)} total={groups.length} count={`${index + 1}/${groups.length}`}>
       <PuzzleStage
         key={puzzle.id}
-        still
         puzzle={puzzle}
         eyebrow={group.opening ?? 'Your games'}
         title="Find the book move"

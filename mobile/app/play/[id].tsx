@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { createNativeEngine } from '@/engine/native-engine';
 import { useLevel } from '@/lib/level';
+import { appear, vanish } from '@/lib/motion';
 import { finishPlay, getPlay, reopenPlay, savePlay, setPrefs, startPlay } from '@/lib/play';
 import { play as playSound } from '@/lib/sound';
 import { BOARD_COLORS } from '@/lib/theme';
@@ -27,6 +28,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Flag, Lightbulb, Undo2 } from 'lucide-react-native';
 import * as React from 'react';
 import { Alert, Image, Pressable, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 // A game against a bot. The game is its moves (src/lib/play.ts), saved after each of yours; the bot
 // answers whenever it's its turn. When it ends it joins your games, ready to review.
@@ -254,7 +256,6 @@ function Play({ initial }: { initial: PlayGame }) {
   return (
     <Stage title={g.from?.title}>
       <StageBody
-        still
         prompt={
           <View className="h-[84px] flex-row items-center gap-3 px-4">
             <Turn on={!end && !mine} radius={18}>
@@ -298,15 +299,17 @@ function Play({ initial }: { initial: PlayGame }) {
             </View>
             {!end && mine && !hinting && <CastleButtons fen={fen} onCastle={(uci) => board.current?.move(sq(uci))} />}
             {!started && !end && (
-              <BotChips
-                value={g.bot}
-                onChange={(id) => {
-                  const next = { ...now.current.g, bot: id };
-                  change(next);
-                  savePlay(next);
-                  setPrefs({ bot: id });
-                }}
-              />
+              <Animated.View entering={appear} exiting={vanish}>
+                <BotChips
+                  value={g.bot}
+                  onChange={(id) => {
+                    const next = { ...now.current.g, bot: id };
+                    change(next);
+                    savePlay(next);
+                    setPrefs({ bot: id });
+                  }}
+                />
+              </Animated.View>
             )}
             {g.from?.plan && !end && (
               <CoachSays>

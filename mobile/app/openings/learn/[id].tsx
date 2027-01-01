@@ -22,6 +22,7 @@ export default function LearnScreen() {
   const beginner = useLevel() === 'beginner';
   const { steps, next } = useLessonView(id);
   const [key, setKey] = React.useState(wanted ?? next?.key ?? 'build');
+  const [first] = React.useState(key); // the step it opened on
   const step = steps.find((s) => s.key === key);
   const line = React.useMemo(() => {
     if (!lesson || !step) return [];
@@ -44,10 +45,11 @@ export default function LearnScreen() {
   return (
     <View className="flex-1">
       {step.kind === 'game' ? (
-        <LessonGame key={key} game={lesson.game} line={line} side={lesson.side} onSeen={finish} onDone={leave} />
+        <LessonGame key={key} follows={key !== first} game={lesson.game} line={line} side={lesson.side} onSeen={finish} onDone={leave} />
       ) : (
         <LessonLine
           key={key}
+          follows={key !== first}
           title={step.branch?.name ?? opening.name}
           line={line}
           side={lesson.side}

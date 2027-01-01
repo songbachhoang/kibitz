@@ -32,7 +32,6 @@ const sq = (uci?: string) => (uci ? { from: uci.slice(0, 2) as Square, to: uci.s
 type Props<T> = {
   task: T;
   size: number;
-  still?: boolean;
   /** Over the prompt: the lesson. */
   eyebrow: string;
   /** Under it: the idea, on the first task. */
@@ -53,7 +52,7 @@ export function TaskView(props: Props<Task>) {
   return <Quiz {...props} task={task} />;
 }
 
-function Collect({ task, size, still, eyebrow, idea, onDone, sheet }: Props<CollectTask>) {
+function Collect({ task, size, eyebrow, idea, onDone, sheet }: Props<CollectTask>) {
   const board = React.useRef<ChessboardRef>(null);
   const [fen, setFen] = React.useState(task.fen);
   // Moves played, plus one for each hint: otherwise "Show me" would play the shortest way for you.
@@ -155,7 +154,6 @@ function Collect({ task, size, still, eyebrow, idea, onDone, sheet }: Props<Coll
 
   return (
     <StageBody
-      still={still}
       prompt={<Prompt side="w" piece={piece} eyebrow={eyebrow} title={task.prompt} />}
       board={<Chessboard ref={board} boardSize={size} fen={task.fen} gestureEnabled={!finished && !busy} onMove={onMove} />}
       say={say ?? { text: moves ? `${moves} ${moves === 1 ? 'move' : 'moves'} so far.` : (idea ?? `The dots show where your ${NAME[piece]} can go.`) }}
@@ -172,7 +170,7 @@ function Collect({ task, size, still, eyebrow, idea, onDone, sheet }: Props<Coll
   );
 }
 
-function MoveGoal({ task, size, still, eyebrow, idea, onDone, sheet }: Props<MoveTask>) {
+function MoveGoal({ task, size, eyebrow, idea, onDone, sheet }: Props<MoveTask>) {
   const board = React.useRef<ChessboardRef>(null);
   const [say, setSay] = React.useState<Said>();
   const [badge, setBadge] = React.useState<BoardBadge>();
@@ -216,7 +214,6 @@ function MoveGoal({ task, size, still, eyebrow, idea, onDone, sheet }: Props<Mov
 
   return (
     <StageBody
-      still={still}
       prompt={<Prompt side="w" eyebrow={eyebrow} title={task.prompt} />}
       board={<Chessboard ref={board} boardSize={size} fen={task.fen} gestureEnabled={!finished && !busy} badge={badge} onMove={onMove} />}
       say={say ?? (idea ? { text: idea } : undefined)}
@@ -226,12 +223,11 @@ function MoveGoal({ task, size, still, eyebrow, idea, onDone, sheet }: Props<Mov
   );
 }
 
-function Quiz({ task, size, still, eyebrow, idea, onDone, sheet }: Props<QuizTask>) {
+function Quiz({ task, size, eyebrow, idea, onDone, sheet }: Props<QuizTask>) {
   const [wrong, setWrong] = React.useState<number[]>([]);
   const [right, setRight] = React.useState(false);
   return (
     <StageBody
-      still={still}
       prompt={
         <Prompt eyebrow={eyebrow} title={task.prompt}>
           {idea}

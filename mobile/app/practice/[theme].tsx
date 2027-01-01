@@ -27,7 +27,6 @@ export default function PracticeScreen() {
     return first === -1 ? 0 : first;
   });
   const [outcome, setOutcome] = React.useState<Grade>();
-  const [seen, setSeen] = React.useState(0);
   React.useEffect(() => {
     if (valid) noteOpened('theme', valid);
   }, [valid]);
@@ -50,14 +49,12 @@ export default function PracticeScreen() {
     const done = new Set(getPractice()[valid!]?.solved);
     const order = puzzles.map((_, k) => (i + 1 + k) % puzzles.length);
     setI(order.find((k) => !done.has(puzzles[k].id)) ?? order[0]);
-    setSeen((n) => n + 1);
   }
 
   return (
     <Stage done={solved} total={puzzles.length} count={`${solved}/${puzzles.length}`}>
       <PuzzleStage
         key={p.id}
-        still={!seen}
         puzzle={p}
         eyebrow={`${THEMES[valid].topic}${p.rating ? ` · ${beginner ? howHard(p.rating) : p.rating}` : ''}`}
         ask={AIM[valid]}

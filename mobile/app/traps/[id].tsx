@@ -4,6 +4,7 @@ import { PlayItOut } from '@/components/play-it-out';
 import { PuzzleStage } from '@/components/puzzle-stage';
 import { ResultSheet, Stage, StageEmpty } from '@/components/stage';
 import { Text } from '@/components/ui/text';
+import { uncover } from '@/lib/motion';
 import { fetchTrapClip, sendTrapClip } from '@/lib/share';
 import { getTraps, recordTrap } from '@/lib/store';
 import { formatEval } from '@lib/analysis';
@@ -14,6 +15,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { BookOpen, Play, Share2 } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 // One trap: the board plays the moves that lead into it, then you find the punish, then why it works
 // and how not to fall for it. After that the whole trap can be watched, or sent as a video.
@@ -85,14 +87,13 @@ function TrapLesson({ t }: { t: Trap }) {
 
   const found = TRAPS.filter((x) => getTraps()[x.id]?.found).length;
   return (
-    <>
-      {clip && <TrapClip key={clip} trap={t} part={clip} onDone={watched} />}
-      <View className="flex-1" style={clip && { display: 'none' }}>
+    <View className="flex-1 bg-background">
+      {/* Not collapsable: a wrapper that comes and goes would put the puzzle back on top of the fading clip. */}
+      <View collapsable={false} className="flex-1" accessibilityElementsHidden={!!clip} importantForAccessibility={clip ? 'no-hide-descendants' : 'auto'}>
         <Stage done={found} total={TRAPS.length} count={`${found}/${TRAPS.length}`}>
           {asked && (
             <View className="flex-1">
               <PuzzleStage
-                still
                 puzzle={puzzle}
                 eyebrow={`${t.name} · they played ${mistake}`}
                 title={`Punish it as ${COLOR[l.trapper]}`}
@@ -153,7 +154,13 @@ function TrapLesson({ t }: { t: Trap }) {
           )}
         </Stage>
       </View>
-    </>
+      {clip && (
+        // Over the puzzle, and fades away from it: the board under it stands the same.
+        <Animated.View key={clip} exiting={uncover} className="absolute inset-0">
+          <TrapClip trap={t} part={clip} onDone={watched} />
+        </Animated.View>
+      )}
+    </View>
   );
 }
 

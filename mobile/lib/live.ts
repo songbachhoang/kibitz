@@ -1,4 +1,5 @@
 import { createNativeEngine } from '@/engine/native-engine';
+import { SLIDE_MS } from '@/lib/motion';
 import type { Engine, EngineLine } from '@lib/uci';
 import { useFocusEffect } from 'expo-router';
 import * as React from 'react';
@@ -12,7 +13,8 @@ const MAX_MS = 15_000;
 /** The lines change many times a second at first: too fast to read, and every change costs a redraw. */
 const REDRAW_MS = 220;
 
-export type Live = { lines: EngineLine[]; failed: boolean };
+/** `before`: what it saw in the last position, until it has something to say about this one. */
+export type Live = { lines: EngineLine[]; failed: boolean; before?: { fen: string; lines: EngineLine[] } };
 const NOTHING: EngineLine[] = [];
 
 /** What the engine sees in `fen`, or nothing while `fen` is undefined. */
@@ -25,8 +27,10 @@ export function useLive(fen: string | undefined): Live {
   // One engine for the whole app: hold it only while this screen is in front.
   useFocusEffect(
     React.useCallback(() => {
-      setFocused(true);
+      // The engine takes every core it can get, so it starts once the screen has slid in.
+      const wait = setTimeout(() => setFocused(true), SLIDE_MS);
       return () => {
+        clearTimeout(wait);
         setFocused(false);
         // Before the engine goes: a search that fails starts another, which would end the next screen's.
         watching.current?.();
@@ -70,5 +74,6 @@ export function useLive(fen: string | undefined): Live {
     };
   }, [fen, focused]);
 
-  return seen.fen === fen ? { lines: seen.lines, failed: !!seen.failed } : { lines: NOTHING, failed: false };
+  if (seen.fen === fen) return { lines: seen.lines, failed: !!seen.failed };
+  return { lines: NOTHING, failed: false, before: seen.fen && seen.lines.length ? { fen: seen.fen, lines: seen.lines } : undefined };
 }

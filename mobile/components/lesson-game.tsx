@@ -25,7 +25,7 @@ const HINT = 'rgba(255, 200, 61, 0.55)';
 const sq = (uci: string) => ({ from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square });
 const RESULT = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw' };
 
-export function LessonGame({ game, line, side, onSeen, onDone }: { game: FamousGame; line: LineMove[]; side: Side; onSeen: () => void; onDone: () => void }) {
+export function LessonGame({ follows, game, line, side, onSeen, onDone }: { follows?: boolean; game: FamousGame; line: LineMove[]; side: Side; onSeen: () => void; onDone: () => void }) {
   const beginner = useLevel() === 'beginner';
   const size = useStageBoard(200);
   const [badge, setBadge] = React.useState<BoardBadge>();
@@ -133,9 +133,8 @@ export function LessonGame({ game, line, side, onSeen, onDone }: { game: FamousG
 
   const piece = new Chess(answer.before).get(sq(answer.uci).from);
   return (
-    <Stage done={at} total={line.length} count={`${Math.ceil(at / 2)}/${Math.ceil(line.length / 2)}`}>
+    <Stage follows={follows} done={at} total={line.length} count={`${Math.ceil(at / 2)}/${Math.ceil(line.length / 2)}`}>
       <StageBody
-        still
         prompt={
           <View className="h-[84px] justify-center">
             <Prompt

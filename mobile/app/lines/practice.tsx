@@ -65,7 +65,6 @@ export default function LinePracticeScreen() {
     <Stage done={at + (outcome ? 1 : 0)} total={items.length} count={`${at + 1}/${items.length}`}>
       <PuzzleStage
         key={`${item.key}:${at}`}
-        still={!at}
         puzzle={puzzle}
         eyebrow={!beginner && item.path.length > 1 ? pathText(item.path) : 'Your openings'}
         title={move ? 'What do you play?' : 'What do you open with?'}

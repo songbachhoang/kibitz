@@ -7,6 +7,7 @@ import { Controls, Prompt, ResultSheet, Stage, StageBody, useStageBoard } from '
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { recordLessonMiss } from '@/lib/drill';
+import { settle } from '@/lib/motion';
 import { play as playSound } from '@/lib/sound';
 import { cn } from '@/lib/utils';
 import { moveSaid, sanWords } from '@lib/levels';
@@ -17,6 +18,7 @@ import * as Haptics from 'expo-haptics';
 import { Lightbulb, Play, RotateCcw } from 'lucide-react-native';
 import * as React from 'react';
 import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 // One line of an opening lesson, twice: first each move is shown with an arrow and its reason and you
 // play it; then you play the same moves from memory. The other side's moves are played for you.
@@ -38,7 +40,10 @@ export function LessonLine({
   onLearned,
   next,
   after,
+  follows,
 }: {
+  /** It takes the place of another lesson on the screen. */
+  follows?: boolean;
   title: string;
   line: LineMove[];
   side: Side;
@@ -61,7 +66,7 @@ export function LessonLine({
     setMemory(m);
     setRun((r) => r + 1);
   };
-  return <Run key={`${memory}:${run}`} {...{ title, line, side, opening, goal, beginner, memory, onLearned, next, after }} onStart={start} />;
+  return <Run key={`${memory}:${run}`} {...{ title, line, side, opening, goal, beginner, memory, onLearned, next, after }} follows={follows || run > 0} onStart={start} />;
 }
 
 function Run({
@@ -75,6 +80,7 @@ function Run({
   onLearned,
   next,
   after,
+  follows,
   onStart,
 }: Omit<Parameters<typeof LessonLine>[0], 'memory'> & { memory: boolean; onStart: (memory: boolean) => void }) {
   // Fixed for the run: recording that it's learned hands the lesson down anew, and the board must stay on the last move.
@@ -191,9 +197,8 @@ function Run({
   const words = cur && mine && !memory && beginner ? sanWords(cur.san).replace(/^./, (c) => c.toUpperCase()) : undefined;
 
   return (
-    <Stage done={at} total={line.length}>
+    <Stage follows={follows} done={at} total={line.length}>
       <StageBody
-        still
         prompt={
           <View className="h-[84px] justify-center">
             <Prompt
@@ -221,22 +226,24 @@ function Run({
         say={null}
         below={
           done ? undefined : (
-            <CoachSays className="min-h-[52px] gap-2 justify-center">
-              {prev && prev.color !== side && mine && (
-                <View className="flex-row gap-2">
-                  {prev.mistake && <MoveIcon cls="mistake" size={22} />}
-                  <Text className="flex-1 leading-6 text-muted-foreground">
-                    <Text className="font-extrabold text-foreground">{prev.label}</Text> {prev.note}
+            <CoachSays className="min-h-[52px] justify-center">
+              <Animated.View key={`${at}:${message}`} entering={settle} className="gap-2">
+                {prev && prev.color !== side && mine && (
+                  <View className="flex-row gap-2">
+                    {prev.mistake && <MoveIcon cls="mistake" size={22} />}
+                    <Text className="flex-1 leading-6 text-muted-foreground">
+                      <Text className="font-extrabold text-foreground">{prev.label}</Text> {prev.note}
+                    </Text>
+                  </View>
+                )}
+                {mine ? (
+                  <Text className={cn('leading-6', message ? 'font-bold text-gold' : 'font-semibold')} accessibilityLiveRegion="polite">
+                    {message ?? (memory ? 'What do you play?' : cur.note)}
                   </Text>
-                </View>
-              )}
-              {mine ? (
-                <Text className={cn('leading-6', message ? 'font-bold text-gold' : 'font-semibold')} accessibilityLiveRegion="polite">
-                  {message ?? (memory ? 'What do you play?' : cur.note)}
-                </Text>
-              ) : (
-                <Text className="leading-6 text-muted-foreground">{prev && !memory ? prev.note : 'Watch what they play.'}</Text>
-              )}
+                ) : (
+                  <Text className="leading-6 text-muted-foreground">{prev && !memory ? prev.note : 'Watch what they play.'}</Text>
+                )}
+              </Animated.View>
             </CoachSays>
           )
         }

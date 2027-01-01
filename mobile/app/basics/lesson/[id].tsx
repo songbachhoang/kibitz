@@ -10,6 +10,7 @@ export default function BasicsLessonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const lesson = getLesson(id);
   const [step, setStep] = React.useState(0);
+  const [again, setAgain] = React.useState(false);
   const [done, setDone] = React.useState<Record<number, boolean>>({});
   // The fewest moves for each task that counts them, this time through.
   const [counted, setCounted] = React.useState<Record<number, number>>({});
@@ -42,6 +43,7 @@ export default function BasicsLessonScreen() {
 
   function go(to: number) {
     if (to === 0) {
+      setAgain(true);
       setDone({});
       setCounted({});
     }
@@ -65,10 +67,9 @@ export default function BasicsLessonScreen() {
       />
     );
   return (
-    <Stage done={step + (done[step] ? 1 : 0)} total={total} count={`${step + 1}/${total}`}>
+    <Stage follows={again} done={step + (done[step] ? 1 : 0)} total={total} count={`${step + 1}/${total}`}>
       <TaskView
         key={`${lesson.id}:${step}`}
-        still={!step}
         task={task}
         size={boardSize}
         eyebrow={`${lesson.title} · lesson ${index + 1} of ${lessons.length}`}

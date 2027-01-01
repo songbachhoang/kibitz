@@ -1,6 +1,6 @@
 # App Store listing
 
-What is entered in App Store Connect: 1.0.0 on 2026-12-24, 1.0.1 on 2026-12-26 1.0.2 on 2026-12-27 and 1.0.3 on 2027-01-01 (only What's New changed). Pictures are in this folder, 1320×2868, in store order.
+What is entered in App Store Connect: 1.0.0 on 2026-12-24, 1.0.1 on 2026-12-26, 1.0.2 on 2026-12-27 and 1.0.3 on 2027-01-01 (only What's New changed). Pictures are in this folder, 1320×2868, in store order. They were made on 2027-01-01 with the new look and go up with 1.0.4; the store shows the December ones until then.
 
 - **Name:** Matewise: Chess Review
 - **Subtitle:** Turn mistakes into lessons
@@ -10,6 +10,12 @@ What is entered in App Store Connect: 1.0.0 on 2026-12-24, 1.0.1 on 2026-12-26 1
 - **App privacy:** Data Not Collected
 - **Release:** automatic after approval
 - **Keywords:** `analysis,lessons,puzzles,openings,tactics,coach,blunder,trainer,engine,learn,endgame,chess960,bot`
+
+## What's New in 1.0.4 (not entered yet)
+
+• Smoother from start to finish: the next puzzle fades in on the board instead of jumping, and answers slide up without cutting the board off.
+• When a review finishes, its accuracy rings fill and the graph's marks appear one by one.
+• Fixed: blinking hints, lists that jumped, and a stutter when a new review opened.
 
 ## What's New in 1.0.3
 

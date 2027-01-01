@@ -64,7 +64,8 @@ export function EvalGraph({ evals, side, marks, who = 'you', onMark }: Props) {
           </Svg>
         )}
         {w > 0 &&
-          marks.map((m, i) => (
+          // Left to right, as the game went.
+          [...marks].sort((a, b) => a.ply - b.ply).map((m, i) => (
             <Animated.View key={m.ply} entering={pop(250 + i * 90)} style={{ position: 'absolute', left: x(m.ply) - DOT / 2, top: Math.max(3, Math.min(H - DOT - 3, y(m.ply) - DOT / 2)) }}>
               <Pressable
                 onPress={() => onMark?.(m.ply)}

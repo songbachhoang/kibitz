@@ -14,7 +14,7 @@ import { router } from 'expo-router';
 import { Flame, Settings, Star } from 'lucide-react-native';
 import * as React from 'react';
 import { Platform, Pressable, View, type PressableProps } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedProps, useSharedValue, withDelay, withTiming, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -114,27 +114,27 @@ export function MoveIcon({ cls, size = 22 }: { cls: MoveReview['cls']; size?: nu
 }
 
 // For Lichess's way of counting, where most games land between 60 and 90 and one bad blunder costs a lot.
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const accuracyColor = (value: number) => (value >= 80 ? night.primary : value >= 60 ? night.gold : '#ff8a3d');
 
 /** Accuracy as a ring that fills up, with the number in the middle. */
-export function AccuracyRing({ value, size = 48, stroke = 5 }: { value: number; size?: number; stroke?: number }) {
+/** `fills`: the ring runs round to its value as it arrives. */
+export function AccuracyRing({ value, size = 48, stroke = 5, fills }: { value: number; size?: number; stroke?: number; fills?: boolean }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const color = accuracyColor(value);
+  const part = Math.max(0, Math.min(100, value)) / 100;
+  const at = useSharedValue(fills ? 0 : 1);
+  React.useEffect(() => {
+    if (fills) at.value = withDelay(320, withTiming(1, { duration: 800, easing: Easing.out(Easing.cubic) }));
+  }, [fills, at]);
+  // No dot where the round end of an empty ring would be.
+  const run = useAnimatedProps(() => ({ strokeDasharray: [c * part * at.value, c], strokeOpacity: at.value > 0 ? 1 : 0 }));
   return (
     <View style={{ width: size, height: size }} className="items-center justify-center" accessibilityLabel={`${value}% accuracy`}>
       <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={night.secondary} strokeWidth={stroke} fill="none" />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={color}
-          strokeWidth={stroke}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={`${(c * Math.max(0, Math.min(100, value))) / 100} ${c}`}
-        />
+        <AnimatedCircle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round" animatedProps={run} />
       </Svg>
       <Text style={{ fontSize: size * 0.3 }} className="font-black tabular-nums">
         {value}

@@ -200,7 +200,6 @@ function Play({ e }: { e: Endgame }) {
   return (
     <Stage count={moves ? `${plural(moves, 'move')}` : undefined}>
       <StageBody
-        still
         prompt={
           <Prompt side={user} eyebrow={e.title} title={`${user === 'w' ? 'White' : 'Black'} to play and ${e.goal === 'win' ? 'win' : 'draw'}`}>
             {moves ? undefined : goalText(e).replace(/^You play \w+\. /, '')}

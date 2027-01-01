@@ -1,5 +1,7 @@
 import { col, row } from '@/components/board/geometry';
+import { appear, vanish } from '@/lib/motion';
 import * as React from 'react';
+import Animated from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 export type Arrow = { from: string; to: string; color: string };
@@ -44,11 +46,15 @@ export function arrowPath(a: Point, b: Point): string {
 /** Arrows drawn over a board of the same size, from square to square. Touches go through to the board. */
 export function BoardArrows({ size, flipped, arrows }: { size: number; flipped?: boolean; arrows: Arrow[] }) {
   const at = (sq: string) => (flipped ? { x: 7.5 - col(sq), y: 7.5 - row(sq) } : { x: col(sq) + 0.5, y: row(sq) + 0.5 });
+  if (!arrows.length) return null;
   return (
-    <Svg width={size} height={size} viewBox="0 0 8 8" style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
-      {arrows.map(({ from, to, color }) => (
-        <Path key={from + to + color} d={arrowPath(at(from), at(to))} fill={color} stroke={color} strokeWidth={0.05} strokeLinejoin="round" opacity={0.86} />
-      ))}
-    </Svg>
+    // New arrows fade in; the key makes each set a new one.
+    <Animated.View key={arrows.map((a) => a.from + a.to + a.color).join()} entering={appear} exiting={vanish} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+      <Svg width={size} height={size} viewBox="0 0 8 8">
+        {arrows.map(({ from, to, color }) => (
+          <Path key={from + to + color} d={arrowPath(at(from), at(to))} fill={color} stroke={color} strokeWidth={0.05} strokeLinejoin="round" opacity={0.86} />
+        ))}
+      </Svg>
+    </Animated.View>
   );
 }
