@@ -25,7 +25,7 @@ a fresh pair of eyes, and gone over again. References: Chess.com's review, Duoli
 - [x] Beginners read moves in words everywhere it matters, and get four first openings instead of six
 - [x] Lists show the real position of every lesson, trap, ending and game
 - [x] Release build played through before upload: found and fixed the board jumping back to the start after an opening from memory
-- [x] 1.0.3 (build 32) uploaded to TestFlight 2026-12-31. Not submitted to the App Store: that waits for Bach's yes
+- [x] 1.0.3 (build 32) uploaded to TestFlight 2026-12-31, submitted to the App Store 2027-01-01
 - [ ] Not checked: the sounds by ear, haptics on a real phone, small phones, the new look on Android (its sound module compiles)
 - [ ] Still weak: VoiceOver reads the board as one picture, so it can't be played without seeing it
 
@@ -359,7 +359,9 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
       sure two-bishop win at +2.3. The next endgame suggested follows your level. PR #40, merged;
       TestFlight build 23 uploaded the same day
 - [x] App Store 1.0.1 (build 22): lesson stars, Lichess accuracy, 40 traps. Submitted 2026-12-26, **live 2026-12-27**.
-- [x] App Store 1.0.2 (build 31): everything merged since build 22 (PRs #40 to #52). Submitted 2026-12-27, **live 2026-12-28**. The next one is 1.0.3 (build 32, the polish pass).
+- [x] App Store 1.0.2 (build 31): everything merged since build 22 (PRs #40 to #52). Submitted 2026-12-27, **live 2026-12-28**.
+- [ ] App Store 1.0.3 (build 32): the polish pass (#53). **Submitted for review 2027-01-01**, goes live by itself once approved. The next upload is build 33, and 1.0.4 once this one is approved.
+- [ ] The five store pictures still show the old look and board. They can only change with the next version.
 - [x] LiveSoft apps page links to the App Store (live 2026-12-26, ontariostartupstudio/livesoftca#76)
       Apple may ask for a screen recording from a real iPhone, as for other new apps on this account: only Bach can record it.
 - [ ] Waiting on Bach: `matewise.app` was registered on 2026-12-23, not needed now that links use LiveSoft; wider trademark

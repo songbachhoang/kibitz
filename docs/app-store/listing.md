@@ -1,6 +1,6 @@
 # App Store listing
 
-What is entered in App Store Connect: 1.0.0 on 2026-12-24, 1.0.1 on 2026-12-26 and 1.0.2 on 2026-12-27 (only What's New changed). Pictures are in this folder, 1320×2868, in store order.
+What is entered in App Store Connect: 1.0.0 on 2026-12-24, 1.0.1 on 2026-12-26 1.0.2 on 2026-12-27 and 1.0.3 on 2027-01-01 (only What's New changed). Pictures are in this folder, 1320×2868, in store order.
 
 - **Name:** Matewise: Chess Review
 - **Subtitle:** Turn mistakes into lessons
@@ -10,6 +10,16 @@ What is entered in App Store Connect: 1.0.0 on 2026-12-24, 1.0.1 on 2026-12-26 a
 - **App privacy:** Data Not Collected
 - **Release:** automatic after approval
 - **Keywords:** `analysis,lessons,puzzles,openings,tactics,coach,blunder,trainer,engine,learn,endgame,chess960,bot`
+
+## What's New in 1.0.3
+
+• A new board and chess set. Pieces lift under your finger and slide, and the king tips over at checkmate.
+• Sounds for moves, captures and answers. They follow your silent switch, and you can turn them off in Settings.
+• Puzzles, lessons and reviews now work the same way: your coach gives the idea and the hints under the board, and the answer comes up with the next step.
+• Reviews tell you which move decided the game, and show the move you played while you look for a better one.
+• Bots have faces, and you can see captured pieces and who is ahead.
+• Just starting? Moves are now in words, like "knight to f3", in many more places.
+• Fixed: the board no longer jumps back to the start when you finish an opening from memory.
 
 ## What's New in 1.0.2
 
