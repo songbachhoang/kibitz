@@ -28,7 +28,8 @@ neighbours is a jump you see.
 - [x] Drill: the list under the board glides when the coach says more or less, and keeps its place under the answer
 - [x] Traps: the clip lies over the puzzle and fades away from it
 - [x] New App Store pictures with the new look (`docs/app-store/`); they go up with 1.0.4
-- [ ] Not checked: on a real phone, on Android, with Reduce Motion on; the end of a basics lesson and of a review run (same
+- [x] With Reduce Motion on (simulator): traps, clip, endgame panel and Try again, drill, workout and review all show everything
+- [ ] Not checked: on a real phone, on Android; the end of a basics lesson and of a review run (same
       parts as the workout's end, which was filmed)
 
 ## 2026-12-31: the polish pass (Bach: "at the level where someone who does this for a living would be impressed"; merged 2026-12-31: #53)
