@@ -92,7 +92,7 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
   const over = React.useMemo(() => endOf(fen), [fen]);
   const number = React.useMemo(() => startNumber(tree.start), [tree.start]);
   const opening = React.useMemo(() => openingAt(tree, path), [tree, path]) ?? (number === undefined ? undefined : titleOf(number));
-  const { lines, failed } = useLive(on && !over ? fen : undefined);
+  const { lines, failed, before } = useLive(on && !over ? fen : undefined);
   const next = kidsAt(tree, path)[0];
   const dirty = tree.kids.length > 0 && tree !== saved;
 
@@ -250,6 +250,13 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
             <Text className="text-sm text-muted-foreground">Stockfish stopped. Play a move, or turn analysis off and on.</Text>
           ) : best ? (
             lines.map((l, i) => <LiveLine key={i} line={l} fen={fen} turn={turn} onPress={() => l.pv[0] && (tick(), play(l.pv[0]))} />)
+          ) : before ? (
+            // The last position's lines, dimmed, rather than a blink at every move.
+            <View className="gap-1.5 opacity-40" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              {before.lines.map((l, i) => (
+                <LiveLine key={i} line={l} fen={before.fen} turn={before.fen.split(' ')[1] as Side} />
+              ))}
+            </View>
           ) : (
             <Text className="text-sm text-muted-foreground">Stockfish is looking…</Text>
           )}
@@ -257,7 +264,8 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
 
         {!over && <CastleButtons fen={fen} onCastle={play} />}
 
-        <Card className="gap-1 px-3 py-3">
+        {/* As tall with one move in it as with the words before the first. */}
+        <Card className="min-h-[65px] justify-center gap-1 px-3 py-3">
           {opening && <Text className="px-1.5 text-xs font-bold text-muted-foreground">{opening}</Text>}
           {tree.kids.length ? (
             <MoveList tree={tree} path={path} onPick={go} />
@@ -265,21 +273,6 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
             <Text className="px-1.5 text-sm text-muted-foreground">Move either side. Go back and try another move, and it becomes a side line.</Text>
           )}
         </Card>
-
-        {last && (
-          <View className="flex-row gap-2">
-            {!onMainLine(path) && (
-              <Button size="sm" variant="outline" className="flex-1" onPress={() => setB({ ...b, ...makeMain(tree, path) })}>
-                <Icon as={CornerLeftUp} size={16} className="text-foreground" />
-                <Text>Make it the main line</Text>
-              </Button>
-            )}
-            <Button size="sm" variant="outline" className="flex-1" onPress={remove}>
-              <Icon as={Trash2} size={16} className="text-foreground" />
-              <Text>Delete from {last.san}</Text>
-            </Button>
-          </View>
-        )}
 
         <View className="flex-row items-center justify-between rounded-2xl bg-card px-4 py-2.5">
           <Text className="font-bold">Show the best moves</Text>
@@ -296,6 +289,22 @@ function BothSides({ first, from }: { first: Board; from?: string }) {
         </View>
 
         <PlayItOut start={tree.start} moves={line.map((m) => m.uci)} side={turn} from={{ title: 'From your analysis' }} label="Play it out against a bot" />
+
+        {/* Last, so that the first move doesn't push the rest down. */}
+        {last && (
+          <View className="flex-row gap-2">
+            {!onMainLine(path) && (
+              <Button size="sm" variant="outline" className="flex-1" onPress={() => setB({ ...b, ...makeMain(tree, path) })}>
+                <Icon as={CornerLeftUp} size={16} className="text-foreground" />
+                <Text>Make it the main line</Text>
+              </Button>
+            )}
+            <Button size="sm" variant="outline" className="flex-1" onPress={remove}>
+              <Icon as={Trash2} size={16} className="text-foreground" />
+              <Text>Delete from {last.san}</Text>
+            </Button>
+          </View>
+        )}
       </ScrollView>
 
       <Modal
@@ -350,7 +359,7 @@ function endOf(fen: string): { text: string; winner?: Side } | undefined {
 }
 
 /** One of the engine's lines: its score, and its moves. Tap it to play the first. */
-function LiveLine({ line, fen, turn, onPress }: { line: EngineLine; fen: string; turn: Side; onPress: () => void }) {
+function LiveLine({ line, fen, turn, onPress }: { line: EngineLine; fen: string; turn: Side; onPress?: () => void }) {
   const text = React.useMemo(() => lineText(fen, line.pv), [fen, line.pv]);
   const score = forWhite(line, turn);
   const white = score.mate !== undefined ? score.mate > 0 : (score.cp ?? 0) >= 0;

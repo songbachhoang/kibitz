@@ -69,9 +69,8 @@ export function TrapClip({ trap, part, onDone }: { trap: Trap; part: 'lead' | 'a
 
   const said = part === 'all' && ended ? words.end : at <= lead ? words.tempt : 'The punish';
   return (
-    <Stage done={at} total={to} count={`${at}/${to}`}>
+    <Stage follows={part === 'all'} done={at} total={to} count={`${at}/${to}`}>
       <StageBody
-        still
         prompt={<Prompt side={trapLine(trap).trapper} eyebrow={trap.name} title={said} />}
         board={
           <Pressable

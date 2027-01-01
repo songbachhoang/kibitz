@@ -51,7 +51,6 @@ export default function ReviewScreen() {
     <Stage done={i + (outcome ? 1 : 0)} total={queue.length} count={`${i + 1}/${queue.length}`}>
       <PuzzleStage
         key={card.id}
-        still={!i}
         puzzle={card.puzzle}
         eyebrow={card.id.startsWith('line:') ? 'Your openings' : card.game}
         title={ask.title}

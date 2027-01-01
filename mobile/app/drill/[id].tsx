@@ -65,7 +65,6 @@ export default function DrillScreen() {
     <Stage done={lines.filter((l) => isLearned(l, drills[`${l.id}:${side}`])).length} total={lines.length} count={`Line ${i + 1}/${lines.length}`}>
       <PuzzleStage
         key={`${puzzle.id}:${run}`}
-        still={!run}
         puzzle={puzzle}
         eyebrow={`${opening.name} · as ${sideName}`}
         title={shortName(line)}

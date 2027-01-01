@@ -8,6 +8,23 @@ Product plan with mock-ups: https://claude.ai/artifact/9pjGpCzKEBooqV7WKsQfjU
 Native app plan, screens and style sample: https://claude.ai/artifact/4t523hxetx8Ypqs288cR66
 Review redesign plan, before/after notes and wireframes: https://claude.ai/artifact/6qrnPccmZa2XtXHzwgjjH1
 
+## 2027-01-01: the animation pass (Bach: "they were terrible before this version")
+
+Every screen filmed on the iPhone simulator and measured frame by frame: one frame that changes much more than its
+neighbours is a jump you see.
+
+- [x] Next puzzle, Skip, next task, next moment: the new one fades in on the board that's already there (the whole board used
+      to jump sideways and slide back)
+- [x] The end of a lesson, "Now from memory", next reply and a finished review fade in instead of cutting
+- [x] The answer panel slides over the page; on traps it used to cut the bottom half off the board before it arrived
+- [x] The coach's bubble no longer blinks empty at each message; the page no longer bounces when you drag a piece up
+- [x] Pieces take longer over longer moves; an unrelated position fades in instead of snapping; arrows fade
+- [x] Free board: the engine's lines stay, dimmed, until the new ones are in (they blinked at every move), and nothing below is
+      pushed down by the first move
+- [x] A new review and the free board start the engine after the screen has slid in: it took every core and the slide was lost
+- [x] A finished review: the accuracy rings fill and the marks on the graph pop in from left to right
+- [ ] Not checked: on a real phone, on Android, with Reduce Motion on
+
 ## 2026-12-31: the polish pass (Bach: "at the level where someone who does this for a living would be impressed"; merged 2026-12-31: #53)
 
 Every screen rebuilt or redrawn on one set of parts, then looked at frame by frame on the iPhone simulator, criticised by
@@ -360,7 +377,7 @@ Checklist, rename steps, listing draft and screenshot list: [docs/store-readines
       TestFlight build 23 uploaded the same day
 - [x] App Store 1.0.1 (build 22): lesson stars, Lichess accuracy, 40 traps. Submitted 2026-12-26, **live 2026-12-27**.
 - [x] App Store 1.0.2 (build 31): everything merged since build 22 (PRs #40 to #52). Submitted 2026-12-27, **live 2026-12-28**.
-- [ ] App Store 1.0.3 (build 32): the polish pass (#53). **Submitted for review 2027-01-01**, goes live by itself once approved. The next upload is build 33, and 1.0.4 once this one is approved.
+- [ ] App Store 1.0.3 (build 32): the polish pass (#53). **Submitted for review 2027-01-01**, goes live by itself once approved. The animation pass follows as 1.0.4 (build 33).
 - [ ] The five store pictures still show the old look and board. They can only change with the next version.
 - [x] LiveSoft apps page links to the App Store (live 2026-12-26, ontariostartupstudio/livesoftca#76)
       Apple may ask for a screen recording from a real iPhone, as for other new apps on this account: only Bach can record it.

@@ -86,7 +86,6 @@ export default function BlunderCheckScreen() {
     <Stage done={at + (picked ? 1 : 0)} total={round.length} count={`${at + 1}/${round.length}`}>
       <Position
         key={`${check.id}:${at}`}
-        still={!at}
         check={check}
         safe={safe}
         picked={picked}
@@ -102,9 +101,9 @@ export default function BlunderCheckScreen() {
   );
 }
 
-type PositionProps = { check: Asked; still: boolean; safe: Choice; picked?: Choice; beginner: boolean; onPick: (c: Choice) => void; next: string; onNext: () => void };
+type PositionProps = { check: Asked; safe: Choice; picked?: Choice; beginner: boolean; onPick: (c: Choice) => void; next: string; onNext: () => void };
 
-function Position({ check, still, safe, picked, beginner, onPick, next, onNext }: PositionProps) {
+function Position({ check, safe, picked, beginner, onPick, next, onNext }: PositionProps) {
   const size = useStageBoard(148);
   const board = React.useRef<ChessboardRef>(null);
   const base = React.useMemo(() => ({ fen: check.fen }), [check.fen]);
@@ -121,7 +120,6 @@ function Position({ check, still, safe, picked, beginner, onPick, next, onNext }
 
   return (
     <StageBody
-      still={still}
       prompt={<Prompt side={side} eyebrow={check.opponent ? `Your game vs ${check.opponent}` : 'A game on Lichess'} title="Which move is safe?" />}
       board={
         <View style={{ width: size, height: size }}>

@@ -23,7 +23,6 @@ export default function EasySetScreen() {
     return first === -1 ? 0 : first;
   });
   const [outcome, setOutcome] = React.useState<Grade>();
-  const [seen, setSeen] = React.useState(0);
   React.useEffect(() => {
     if (valid) noteOpened('easy', valid);
   }, [valid]);
@@ -46,14 +45,12 @@ export default function EasySetScreen() {
     const solvedNow = new Set(getBasics().puzzles[valid!]?.solved);
     const order = puzzles.map((_, k) => (i + 1 + k) % puzzles.length);
     setI(order.find((k) => !solvedNow.has(puzzles[k].id)) ?? order[0]);
-    setSeen((n) => n + 1);
   }
 
   return (
     <Stage done={solved} total={puzzles.length} count={`${solved}/${puzzles.length}`}>
       <PuzzleStage
         key={p.id}
-        still={!seen}
         puzzle={p}
         eyebrow={info.title}
         title={info.goal}

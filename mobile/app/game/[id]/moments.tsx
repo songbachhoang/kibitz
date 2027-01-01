@@ -87,7 +87,6 @@ function Moments({ replay, at, fresh }: { replay: Replay; at: number; fresh: boo
   const [grades, setGrades] = React.useState<Record<number, Grade>>(fresh ? {} : replay.tried);
   const evaluate = useTryEngine();
   const m = moments[i];
-  const [first] = React.useState(m?.ply); // the one the screen opened on: the others slide in
 
   const done = (moment: Moment, grade: Grade) => {
     setGrades((g) => ({ ...g, [moment.ply]: grade }));
@@ -113,7 +112,6 @@ function Moments({ replay, at, fresh }: { replay: Replay; at: number; fresh: boo
       }>
       <MomentStep
         key={m.ply}
-        still={m.ply === first}
         replay={replay}
         moment={m}
         // The habit is said once per theme, not on every moment.
@@ -185,7 +183,6 @@ function useTryEngine() {
 type Trying = 'look' | 'checking' | 'wrong' | 'unchecked' | 'found';
 
 function MomentStep({
-  still: opened,
   replay,
   moment: m,
   habit,
@@ -196,7 +193,6 @@ function MomentStep({
   last,
   onNext,
 }: {
-  still: boolean;
   replay: Replay;
   moment: Moment;
   habit: boolean;
@@ -353,8 +349,8 @@ function MomentStep({
 
   return (
     <StageBody
-      still={opened}
       scroll={scroll}
+      change={scene ? 'line' : grade ? 'answer' : 'ask'}
       prompt={
         grade ? (
           <View className="h-[84px] flex-row items-center gap-3 px-4">

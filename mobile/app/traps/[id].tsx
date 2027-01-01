@@ -92,7 +92,6 @@ function TrapLesson({ t }: { t: Trap }) {
           {asked && (
             <View className="flex-1">
               <PuzzleStage
-                still
                 puzzle={puzzle}
                 eyebrow={`${t.name} · they played ${mistake}`}
                 title={`Punish it as ${COLOR[l.trapper]}`}

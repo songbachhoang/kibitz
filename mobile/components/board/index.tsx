@@ -55,16 +55,20 @@ export type ChessboardProps = {
 };
 
 /** One piece on its way: columns and rows, from `x0,y0` to `x1,y1`. */
-type Drawn = { code: PieceCode; x0: number; y0: number; x1: number; y1: number; lift: number; leaves: boolean };
-type Scene = { pieces: Drawn[]; at: Placement; turn: string; last: Squares | null; check: Square | null; mate: boolean };
+type Drawn = { code: PieceCode; x0: number; y0: number; x1: number; y1: number; lift: number; leaves: boolean; comes?: boolean };
+/** `swap`: another position altogether. Its pieces come up as the old ones fade, each on its own square. */
+type Scene = { swap?: boolean; pieces: Drawn[]; at: Placement; turn: string; last: Squares | null; check: Square | null; mate: boolean };
 type Drag = { sq: Square; x: number; y: number };
 
 const LIFT = 1.55; // how much a dragged piece grows
 const ABOVE = 0.62; // how far above the finger it's held, in squares
 const MOVE_MS = 190;
 const DROP_MS = 90;
+const SWAP_MS = 220;
 const FALL_MS = 520;
 const EASE = Easing.bezier(0.3, 0.1, 0.2, 1);
+/** Further takes longer, though not in proportion: one square in 165 ms, the whole board in 245. */
+const paced = (ms: number, squares: number) => Math.round(ms * (0.8 + 0.07 * Math.min(7, squares)));
 
 const LABEL = matchFont({ fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'sans-serif', fontSize: 9.5, fontWeight: '700' });
 
@@ -104,6 +108,12 @@ const Labels = React.memo(function Labels({ cell, flipped, light, dark }: { cell
 /** Pieces standing still on their squares. */
 const standing = (at: Placement): Drawn[] =>
   (Object.keys(at) as Square[]).map((sq) => ({ code: at[sq]!, x0: col(sq), y0: row(sq), x1: col(sq), y1: row(sq), lift: 1, leaves: false }));
+
+/** From one position to one that has little to do with it: what's on the same square stays, the rest fades. */
+const swapped = (before: Placement, at: Placement): Drawn[] => [
+  ...standing(before).flatMap((p) => (at[squareAt(p.x1, p.y1)] === p.code ? [] : { ...p, leaves: true })),
+  ...standing(at).map((p) => ({ ...p, comes: before[squareAt(p.x1, p.y1)] !== p.code })),
+];
 
 /** The sound a move makes. */
 const soundOf = (m: Move) =>
@@ -169,30 +179,35 @@ export default function Chessboard({
   // ------------------------------------------------------------------------------------ positions
 
   /** Shows the position chess is on now, sliding there from the one before. */
-  const show = (opts: { last: Squares | null; move?: Squares; ms: number; landed?: (still: boolean) => void }) => {
+  const show = (opts: { last: Squares | null; move?: Squares; ms: number; landed?: (still: boolean) => void }): number => {
     const at = placement(chess.fen());
     lastMove.current = opts.last;
-    const trips = travel(now.current, at, opts.move);
+    const before = now.current;
+    const trips = travel(before, at, opts.move);
     now.current = at;
-    const moving = trips.filter((p) => p.from !== p.to).length;
-    const ms = moving > 4 ? 0 : opts.ms; // another position altogether: pieces flying everywhere say nothing
+    const moving = trips.filter((p) => p.from !== p.to);
+    const swap = moving.length > 4 && opts.ms > 0; // another position altogether: pieces flying everywhere say nothing
+    const ms = swap ? SWAP_MS : paced(opts.ms, Math.max(1, ...moving.map((p) => Math.max(Math.abs(col(p.from) - col(p.to)), Math.abs(row(p.from) - row(p.to))))));
     const next: Scene = {
+      swap,
       at,
       turn: chess.turn(),
       last: opts.last,
       check: kingInCheck(chess),
       mate: chess.isCheckmate(),
-      pieces: trips
-        .filter((p) => ms > 0 || !p.leaves)
-        .map(({ code, from, to, leaves }) => ({
-          code,
-          x0: ms ? col(from) : col(to),
-          y0: ms ? row(from) : row(to),
-          x1: col(to),
-          y1: row(to),
-          lift: 1,
-          leaves: !!leaves,
-        })),
+      pieces: swap
+        ? swapped(before, at)
+        : trips
+            .filter((p) => ms > 0 || !p.leaves)
+            .map(({ code, from, to, leaves }) => ({
+              code,
+              x0: ms ? col(from) : col(to),
+              y0: ms ? row(from) : row(to),
+              x1: col(to),
+              y1: row(to),
+              lift: 1,
+              leaves: !!leaves,
+            })),
     };
     const n = shows.current;
     // Something else was put on the board on the way: the move belongs to a position that's gone.
@@ -211,7 +226,7 @@ export default function Chessboard({
           p.y0 = d.y;
           p.lift = LIFT;
           held = true;
-        } else if (k < 1 && ms > 0) {
+        } else if (k < 1 && ms > 0 && !next.swap && !was.swap) {
           for (const q of was.pieces)
             if (q.x1 === p.x0 && q.y1 === p.y0 && q.code === p.code && !q.leaves) {
               p.x0 = q.x0 + (q.x1 - q.x0) * k;
@@ -234,7 +249,7 @@ export default function Chessboard({
         if (landed) scheduleOnRN(landed);
       });
     });
-    return moving > 0 && ms > 0;
+    return moving.length && !swap ? ms : 0;
   };
 
   const timers = React.useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -269,8 +284,8 @@ export default function Chessboard({
         if (still) onMove?.({ move });
         resolve(move);
       };
-      show({ last, move: last, ms: moveMs, landed });
-      soundIn(soundOf(move), byHand ? 0 : moveMs - 50);
+      const ms = show({ last, move: last, ms: moveMs, landed });
+      soundIn(soundOf(move), byHand ? 0 : ms - 50);
       if (byHand) Haptics.impactAsync(move.captured ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
     });
   };
@@ -304,9 +319,9 @@ export default function Chessboard({
     shows.current++;
     const last = opts?.lastMove ?? null;
     const was = now.current;
-    const moved = show({ last, move: opts?.slide ?? last ?? undefined, ms: opts?.still ? 0 : moveMs });
+    const ms = show({ last, move: opts?.slide ?? last ?? undefined, ms: opts?.still ? 0 : moveMs });
     // Stepping forward through a game sounds like playing it.
-    if (moved && last && was[last.from] && !now.current[last.from]) soundIn(kingInCheck(chess) ? 'check' : was[last.to] ? 'capture' : 'move', moveMs - 50);
+    if (ms && last && was[last.from] && !now.current[last.from]) soundIn(kingInCheck(chess) ? 'check' : was[last.to] ? 'capture' : 'move', ms - 50);
   };
 
   React.useImperativeHandle(ref, () => ({
@@ -399,9 +414,10 @@ export default function Chessboard({
       // Not a move: home again, from where the finger left it.
       scene.value = {
         ...scene.value,
+        swap: false,
         pieces: scene.value.pieces
           .filter((p) => !p.leaves)
-          .map((p) => (p.x1 === col(d.sq) && p.y1 === row(d.sq) ? { ...p, x0: d.x, y0: d.y, lift: LIFT } : { ...p, x0: p.x1, y0: p.y1, lift: 1 })),
+          .map((p) => (p.x1 === col(d.sq) && p.y1 === row(d.sq) ? { ...p, x0: d.x, y0: d.y, lift: LIFT, comes: false } : { ...p, x0: p.x1, y0: p.y1, lift: 1, comes: false })),
       };
       drag.value = null;
       t.value = 0;
@@ -559,7 +575,17 @@ export default function Chessboard({
       const moving: Drawn[] = [];
       for (const p of s.pieces) {
         if (p.leaves) {
-          if (k < 1) draw(canvas, p.code, p.x1, p.y1, 1, 0);
+          if (k < 1) {
+            if (s.swap) paint.setAlphaf(1 - k);
+            draw(canvas, p.code, p.x1, p.y1, 1, 0);
+            paint.setAlphaf(1);
+          }
+          continue;
+        }
+        if (p.comes && k < 1) {
+          paint.setAlphaf(k);
+          draw(canvas, p.code, p.x1, p.y1, 1, 0);
+          paint.setAlphaf(1);
           continue;
         }
         if (d && p.x1 === col(d.sq) && p.y1 === row(d.sq)) {

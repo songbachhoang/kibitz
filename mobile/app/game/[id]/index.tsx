@@ -12,6 +12,7 @@ import { Icon } from '@/components/ui/icon';
 import { Panel } from '@/components/ui/raised';
 import { Text } from '@/components/ui/text';
 import { useEngineInfo } from '@/engine/native-engine';
+import { pageUp, SLIDE_MS, stay } from '@/lib/motion';
 import { getReview, startReview, useGame, type MyGame, type ReviewRun } from '@/lib/my-games';
 import { gamePosition } from '@/lib/positions';
 import { noteReview, pickSide, useReplay, type Replay } from '@/lib/replay';
@@ -30,6 +31,7 @@ import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
 import { BookOpen, ChevronRight, ListOrdered, Shapes, Share2, TriangleAlert } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import Chessboard, { type ChessboardRef } from '@/components/chess-board';
 
 // A game's review, opened on what mattered: how it went, and the two to four moments to replay
@@ -61,7 +63,7 @@ export default function GameScreen() {
 function GameReview({ game }: { game: MyGame }) {
   const parsed = React.useMemo(() => parseGame(game.pgn), [game.pgn]);
   const [review, setReview] = React.useState<Review | undefined>(() => getReview(game.id));
-  const [run, setRun] = React.useState<Run | null>(null);
+  const [run, setRun] = React.useState<Run | null>(() => (getReview(game.id) ? null : { done: 0, total: parsed.fens.length, startedAt: 0 }));
   const current = React.useRef<ReviewRun | null>(null);
   const running = !!run && !run.finishedAt && !run.error;
 
@@ -90,8 +92,12 @@ function GameReview({ game }: { game: MyGame }) {
     beginRef.current = begin;
   });
   React.useEffect(() => {
-    if (!getReview(game.id)) beginRef.current();
-    return () => current.current?.cancel();
+    // The engine takes every core it can get, so it starts once the screen has slid in.
+    const wait = getReview(game.id) ? undefined : setTimeout(() => beginRef.current(), SLIDE_MS);
+    return () => {
+      clearTimeout(wait);
+      current.current?.cancel();
+    };
   }, [game.id]);
 
   const replay = useReplay(game, review);
@@ -109,9 +115,14 @@ function GameReview({ game }: { game: MyGame }) {
         }}
       />
       {run && (running || (run.error && !replay)) ? (
-        <Reviewing run={run} fens={parsed.fens} flipped={game.side === 'b'} onRetry={begin} />
+        <Animated.View key="making" exiting={stay} className="flex-1 bg-background">
+          <Reviewing run={run} fens={parsed.fens} flipped={game.side === 'b'} onRetry={begin} />
+        </Animated.View>
       ) : replay ? (
-        <Summary replay={replay} failed={run?.error} onAgain={begin} />
+        // Comes up over the board it was made on; straight there if it was made before.
+        <Animated.View key="made" entering={run ? pageUp : undefined} className="flex-1 bg-background">
+          <Summary replay={replay} fresh={!!run} failed={run?.error} onAgain={begin} />
+        </Animated.View>
       ) : null}
     </>
   );
@@ -175,7 +186,7 @@ function Reviewing({ run, fens, flipped, onRetry }: { run: Run; fens: string[]; 
   );
 }
 
-function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string; onAgain: () => void }) {
+function Summary({ replay, fresh, failed, onAgain }: { replay: Replay; fresh: boolean; failed?: string; onAgain: () => void }) {
   const { game, review, side, lesson, moments, tried, beginner } = replay;
   const other: Side = side === 'w' ? 'b' : 'w';
   const names = { w: game.white, b: game.black };
@@ -240,7 +251,7 @@ function Summary({ replay, failed, onAgain }: { replay: Replay; failed?: string;
           <View className="flex-row">
             {[side, other].map((s, i) => (
               <View key={s} className={cn('flex-1 items-center gap-2', i > 0 && 'border-l border-border')}>
-                <AccuracyRing value={review.accuracy[s] ?? 0} size={72} stroke={7} />
+                <AccuracyRing value={review.accuracy[s] ?? 0} size={72} stroke={7} fills={fresh} />
                 <Text className="px-3 text-center font-extrabold" numberOfLines={1}>
                   {s === side && !nobody ? 'You' : names[s]}
                 </Text>

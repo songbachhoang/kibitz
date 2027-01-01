@@ -4,7 +4,7 @@ import { PIECE_IMAGE } from '@/components/board/pieces';
 import { FADE, Stars } from '@/components/game-ui';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { pop, takePlace } from '@/lib/motion';
+import { comeUp, pop, settle, stay } from '@/lib/motion';
 import { play } from '@/lib/sound';
 import { BOARD_COLORS } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -14,7 +14,7 @@ import { router } from 'expo-router';
 import { BookOpen, X, type LucideIcon } from 'lucide-react-native';
 import * as React from 'react';
 import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeInDown, FadeOut, SlideInDown } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, FadeOut, LayoutAnimationConfig, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // The frame around everything you solve on a board: a way out and how far you are at the top, what's
@@ -33,8 +33,12 @@ export function useStageBoard(panel = PANEL) {
   return Math.floor(Math.max(240, Math.min(width - 16, room, 640)) / 8) * 8;
 }
 
+/** Whether something was on this stage before: then the next thing takes its place instead of just being there. */
+const Used = React.createContext<{ before: () => boolean; now: () => void } | null>(null);
+
 /** The top bar and the space under it. */
 export function Stage({
+  follows = false,
   done,
   total,
   count,
@@ -42,6 +46,8 @@ export function Stage({
   right,
   children,
 }: {
+  /** It takes the place of another stage. */
+  follows?: boolean;
   done?: number;
   total?: number;
   /** Instead of "3/10". */
@@ -52,8 +58,12 @@ export function Stage({
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const [used] = React.useState(() => {
+    let before = false;
+    return { before: () => before, now: () => void (before = true) };
+  });
   return (
-    <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+    <Animated.View entering={follows ? comeUp : undefined} className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <View style={{ height: TOP }} className="flex-row items-center gap-2 pl-2 pr-4">
         <Pressable
           onPress={() => router.back()}
@@ -76,8 +86,8 @@ export function Stage({
         ) : null}
         {right}
       </View>
-      {children}
-    </View>
+      <Used value={used}>{children}</Used>
+    </Animated.View>
   );
 }
 
@@ -138,7 +148,6 @@ export type Said = { text: string; tone?: 'wrong' | 'hint' | 'right' };
 
 /** One thing to solve: what's asked, its board, and either what you can do or how it went. Key it by the thing. */
 export function StageBody({
-  still,
   prompt,
   board,
   say,
@@ -146,10 +155,11 @@ export function StageBody({
   sheet,
   below,
   scroll,
+  change,
 }: {
   scroll?: React.Ref<ScrollView>;
-  /** The first one is simply there; the next ones slide in. */
-  still?: boolean;
+  /** Where the step turns into its answer without a sheet: a new value fades in the new heading and buttons. */
+  change?: string;
   prompt: React.ReactNode;
   board: React.ReactNode;
   /** Null where the page below says it instead. */
@@ -159,33 +169,59 @@ export function StageBody({
   below?: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const used = React.use(Used);
+  const [arrives] = React.useState(() => (used?.before() ? comeUp : undefined));
+  React.useEffect(() => used?.now(), [used]);
+  const [covered, setCovered] = React.useState(0);
   return (
-    <>
-      <ScrollView ref={scroll} className="flex-1" contentContainerClassName="pb-4" alwaysBounceVertical={!!below} showsVerticalScrollIndicator={false}>
-        <Animated.View entering={still ? undefined : takePlace} className="gap-3">
-          {prompt}
+    // Nothing slides: the board is where it was.
+    <Animated.View entering={arrives} exiting={stay} className="flex-1 bg-background">
+      <ScrollView ref={scroll} className="flex-1" contentContainerStyle={{ paddingBottom: 16 + (sheet ? covered : 0) }} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
+        <View className="gap-3">
+          <Change to={change}>{prompt}</Change>
           <View className="items-center">{board}</View>
           {sheet || say === null ? null : (
             <View className="px-4 pt-2">
               <Say said={say} />
             </View>
           )}
-        </Animated.View>
-        {below ? (
-          <Animated.View entering={FadeInDown.delay(60).duration(260)} className="px-4 pt-5">
-            {below}
-          </Animated.View>
-        ) : null}
+        </View>
+        {/* Fades in when it comes later; what's here from the start is simply there. */}
+        <LayoutAnimationConfig skipEntering>
+          {below ? (
+            <Animated.View entering={FadeInDown.delay(60).duration(260)} className="px-4 pt-5">
+              {below}
+            </Animated.View>
+          ) : null}
+        </LayoutAnimationConfig>
       </ScrollView>
-      {sheet || (
+      {sheet ? (
+        // Over the page, not under it: taking its space would cut the board off before it's there. What it
+        // covers can be scrolled up from behind it.
+        <View className="absolute inset-x-0 bottom-0" onLayout={(e) => setCovered(e.nativeEvent.layout.height)}>
+          {sheet}
+        </View>
+      ) : (
         // Still there while the answer comes up over them.
         <Animated.View exiting={FadeOut.duration(200)} className="gap-3 px-4 pt-2" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
           {/* What's under the buttons fades out before it gets to them. */}
           {below ? <View pointerEvents="none" style={FADE} /> : null}
-          {actions}
+          <Change to={change}>{actions}</Change>
         </Animated.View>
       )}
-    </>
+    </Animated.View>
+  );
+}
+
+/** What's new fades in over what was there, which stays until it's covered. */
+function Change({ to, children }: { to?: string; children: React.ReactNode }) {
+  if (!to) return children;
+  return (
+    <LayoutAnimationConfig skipEntering>
+      <Animated.View key={to} entering={comeUp} exiting={stay} className="bg-background">
+        {children}
+      </Animated.View>
+    </LayoutAnimationConfig>
   );
 }
 
@@ -195,7 +231,7 @@ export function Say({ said }: { said?: Said }) {
   const look = said.tone && SAY[said.tone];
   return (
     <CoachSays color={look?.bg}>
-      <Animated.View key={said.text} entering={FadeIn.duration(140)} accessibilityLiveRegion="polite">
+      <Animated.View key={said.text} entering={settle} accessibilityLiveRegion="polite">
         <Text className={cn('text-[16px] leading-[22px]', look && 'font-bold', look?.text)}>{said.text}</Text>
       </Animated.View>
     </CoachSays>
@@ -259,6 +295,7 @@ export function ResultSheet({
   return (
     <Animated.View
       entering={SlideInDown.delay(60).duration(300).easing(Easing.out(Easing.cubic))}
+      exiting={SlideOutDown.duration(220).easing(Easing.in(Easing.quad))}
       style={{
         backgroundColor: look.bg,
         borderTopLeftRadius: 28,
@@ -308,7 +345,7 @@ export function End({
   const insets = useSafeAreaInsets();
   React.useEffect(() => play('done'), []);
   return (
-    <View className="flex-1 bg-background px-5" style={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 14) }}>
+    <Animated.View entering={comeUp} className="flex-1 bg-background px-5" style={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 14) }}>
       <View className="flex-1 items-center justify-center gap-6">
         <Animated.View entering={pop()}>
           <CoachTile size={144} color={gold ? '#ffc83d' : '#2dd4bf'} />
@@ -322,7 +359,7 @@ export function End({
         {children}
       </View>
       <View className="gap-3">{buttons}</View>
-    </View>
+    </Animated.View>
   );
 }
 

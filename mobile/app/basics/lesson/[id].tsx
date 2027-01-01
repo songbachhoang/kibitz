@@ -68,7 +68,6 @@ export default function BasicsLessonScreen() {
     <Stage done={step + (done[step] ? 1 : 0)} total={total} count={`${step + 1}/${total}`}>
       <TaskView
         key={`${lesson.id}:${step}`}
-        still={!step}
         task={task}
         size={boardSize}
         eyebrow={`${lesson.title} · lesson ${index + 1} of ${lessons.length}`}

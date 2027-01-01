@@ -108,7 +108,6 @@ export default function WorkoutScreen() {
     <Stage done={at + (outcome ? 1 : 0)} total={steps.length} count={`${at + 1}/${steps.length}`}>
       <PuzzleStage
         key={`${step.id}:${at}`}
-        still={!at}
         puzzle={step.puzzle}
         eyebrow={`${label}${step.again ? ' · once more' : ''}`}
         title={text}
