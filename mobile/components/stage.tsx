@@ -14,7 +14,7 @@ import { router } from 'expo-router';
 import { BookOpen, X, type LucideIcon } from 'lucide-react-native';
 import * as React from 'react';
 import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, FadeInDown, FadeOut, LayoutAnimationConfig, SlideInDown, SlideOutDown } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LayoutAnimationConfig, LinearTransition, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // The frame around everything you solve on a board: a way out and how far you are at the top, what's
@@ -46,7 +46,7 @@ export function Stage({
   right,
   children,
 }: {
-  /** It takes the place of another stage. */
+  /** It takes the place of another stage, or of the end of the last run. */
   follows?: boolean;
   done?: number;
   total?: number;
@@ -63,7 +63,7 @@ export function Stage({
     return { before: () => before, now: () => void (before = true) };
   });
   return (
-    <Animated.View entering={follows ? comeUp : undefined} className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+    <Animated.View entering={follows ? comeUp : undefined} exiting={stay} className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <View style={{ height: TOP }} className="flex-row items-center gap-2 pl-2 pr-4">
         <Pressable
           onPress={() => router.back()}
@@ -146,6 +146,9 @@ export function Prompt({
 
 export type Said = { text: string; tone?: 'wrong' | 'hint' | 'right' };
 
+/** What's under the coach moves with what he says. */
+const GLIDE = LinearTransition.duration(200).easing(Easing.out(Easing.cubic));
+
 /** One thing to solve: what's asked, its board, and either what you can do or how it went. Key it by the thing. */
 export function StageBody({
   prompt,
@@ -180,35 +183,38 @@ export function StageBody({
         <View className="gap-3">
           <Change to={change}>{prompt}</Change>
           <View className="items-center">{board}</View>
-          {sheet || say === null ? null : (
+          {say === null || (sheet && !below) ? null : (
             <View className="px-4 pt-2">
-              <Say said={say} />
+              {/* Under a sheet it only keeps the place of what's below. */}
+              <Say said={sheet ? undefined : say} />
             </View>
           )}
         </View>
         {/* Fades in when it comes later; what's here from the start is simply there. */}
         <LayoutAnimationConfig skipEntering>
           {below ? (
-            <Animated.View entering={FadeInDown.delay(60).duration(260)} className="px-4 pt-5">
+            <Animated.View entering={FadeInDown.delay(60).duration(260)} layout={GLIDE} className="px-4 pt-5">
               {below}
             </Animated.View>
           ) : null}
         </LayoutAnimationConfig>
       </ScrollView>
-      {sheet ? (
-        // Over the page, not under it: taking its space would cut the board off before it's there. What it
-        // covers can be scrolled up from behind it.
-        <View className="absolute inset-x-0 bottom-0" onLayout={(e) => setCovered(e.nativeEvent.layout.height)}>
-          {sheet}
-        </View>
-      ) : (
-        // Still there while the answer comes up over them.
-        <Animated.View exiting={FadeOut.duration(200)} className="gap-3 px-4 pt-2" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
-          {/* What's under the buttons fades out before it gets to them. */}
-          {below ? <View pointerEvents="none" style={FADE} /> : null}
-          <Change to={change}>{actions}</Change>
-        </Animated.View>
-      )}
+      <LayoutAnimationConfig skipEntering>
+        {sheet ? (
+          // Over the page, not under it: taking its space would cut the board off before it's there. What it
+          // covers can be scrolled up from behind it.
+          <View className="absolute inset-x-0 bottom-0" onLayout={(e) => setCovered(e.nativeEvent.layout.height)}>
+            {sheet}
+          </View>
+        ) : (
+          // Still there while the answer comes up over them; back once it has gone down again.
+          <Animated.View entering={FadeIn.delay(170).duration(180)} exiting={FadeOut.duration(200)} className="gap-3 bg-background px-4 pt-2" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
+            {/* What's under the buttons fades out before it gets to them. */}
+            {below ? <View pointerEvents="none" style={FADE} /> : null}
+            <Change to={change}>{actions}</Change>
+          </Animated.View>
+        )}
+      </LayoutAnimationConfig>
     </Animated.View>
   );
 }
@@ -345,7 +351,7 @@ export function End({
   const insets = useSafeAreaInsets();
   React.useEffect(() => play('done'), []);
   return (
-    <Animated.View entering={comeUp} className="flex-1 bg-background px-5" style={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 14) }}>
+    <Animated.View entering={comeUp} exiting={stay} className="flex-1 bg-background px-5" style={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 14) }}>
       <View className="flex-1 items-center justify-center gap-6">
         <Animated.View entering={pop()}>
           <CoachTile size={144} color={gold ? '#ffc83d' : '#2dd4bf'} />

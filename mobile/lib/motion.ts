@@ -26,6 +26,9 @@ export const stay = () => {
   };
 };
 
+/** What lay over a page goes, and the page is there. */
+export const uncover = FadeOut.duration(CHANGE_MS).easing(Easing.inOut(Easing.quad));
+
 /** New words in the same place: a small step up. Opaque from the first frame, or the bubble would blink empty. */
 export const settle = () => {
   'worklet';

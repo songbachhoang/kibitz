@@ -40,6 +40,7 @@ export default function WorkoutScreen() {
   const beginner = level === 'beginner';
   const [steps, setSteps] = React.useState(() => newWorkout(level));
   const [at, setAt] = React.useState(0);
+  const [again, setAgain] = React.useState(false); // ten more
   const [outcome, setOutcome] = React.useState<Grade>();
   const [right, setRight] = React.useState(0);
   const [missed, setMissed] = React.useState({ all: 0, mine: 0 }); // `mine`: from your games and openings
@@ -73,6 +74,7 @@ export default function WorkoutScreen() {
         }
         again="Ten more"
         onAgain={() => {
+          setAgain(true);
           setSteps(newWorkout(level));
           setAt(0);
           setRight(0);
@@ -105,7 +107,7 @@ export default function WorkoutScreen() {
   const line = step.from.kind === 'line' ? step.from.item : undefined;
   const { label, text, ask } = heading(step, beginner);
   return (
-    <Stage done={at + (outcome ? 1 : 0)} total={steps.length} count={`${at + 1}/${steps.length}`}>
+    <Stage follows={again} done={at + (outcome ? 1 : 0)} total={steps.length} count={`${at + 1}/${steps.length}`}>
       <PuzzleStage
         key={`${step.id}:${at}`}
         puzzle={step.puzzle}

@@ -23,7 +23,12 @@ neighbours is a jump you see.
       pushed down by the first move
 - [x] A new review and the free board start the engine after the screen has slid in: it took every core and the slide was lost
 - [x] A finished review: the accuracy rings fill and the marks on the graph pop in from left to right
-- [ ] Not checked: on a real phone, on Android, with Reduce Motion on
+- [x] The end of a run and "Ten more" fade both ways; after "Go on playing after all" or "Try again" the panel goes down first
+      and the buttons come back after it
+- [x] Drill: the list under the board glides when the coach says more or less, and keeps its place under the answer
+- [x] Traps: the clip lies over the puzzle and fades away from it
+- [ ] Not checked: on a real phone, on Android, with Reduce Motion on; the end of a basics lesson and of a review run (same
+      parts as the workout's end, which was filmed)
 
 ## 2026-12-31: the polish pass (Bach: "at the level where someone who does this for a living would be impressed"; merged 2026-12-31: #53)
 

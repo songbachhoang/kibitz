@@ -49,6 +49,7 @@ export default function BlunderCheckScreen() {
   const level = useLevel();
   const [round, setRound] = React.useState(() => newRound(level));
   const [at, setAt] = React.useState(0);
+  const [again, setAgain] = React.useState(false); // ten more
   const [picked, setPicked] = React.useState<Choice>();
   const [right, setRight] = React.useState(0);
   const check = round[at];
@@ -63,6 +64,7 @@ export default function BlunderCheckScreen() {
         body={`${missed ? `${missed === 1 ? 'The one' : `The ${missed}`} you missed ${missed === 1 ? 'comes' : 'come'} back another day. ` : ''}In your next game, ask it before every move: what can they take or check after this?`}
         again="Ten more"
         onAgain={() => {
+          setAgain(true);
           setRound(newRound(level));
           setAt(0);
           setRight(0);
@@ -83,7 +85,7 @@ export default function BlunderCheckScreen() {
   }
 
   return (
-    <Stage done={at + (picked ? 1 : 0)} total={round.length} count={`${at + 1}/${round.length}`}>
+    <Stage follows={again} done={at + (picked ? 1 : 0)} total={round.length} count={`${at + 1}/${round.length}`}>
       <Position
         key={`${check.id}:${at}`}
         check={check}
